@@ -1,12 +1,30 @@
 # tsrs 7.1.0 performance with wasm2blood
 
-[Build and run the checker](README.md)
+[Build and run the checker](README.md) · [Latest KPIs](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) · [History](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) · [Repeat the comparison](#repeating-the-comparison)
 
-On four TypeScript entry points, a single check through wasm2blood took **1.49× the time of native tsrs on ARM64** and **1.48× on x64**. The largest repeatable improvements came from initialization and the Blood build. Rebuilding the Rust input with SIMD reduced elapsed time by another 1–2% on average. The published Wasm remains the default.
+## First standalone run
 
-## One check on one logical CPU
+[Run 52947980158](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158) used [blood-tsrs 91c00ad](https://github.com/kazhiramatsu/blood-tsrs/tree/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228) and [wasm2blood 9fc04f7](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f73acc50e428518a5707ed96e6eab242051). The [ARM64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578802) ran on a Neoverse N2. The [x64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578757) ran on an AMD EPYC 7763. The [combined report](https://github.com/kazhiramatsu/blood-tsrs/blob/d4697a389526fdc7d745089882addb4f30f32ed4/KPI.md) links to the individual samples for both CPUs.
 
-The [December 2026 comparison](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52925214186) used Linux ARM64 (Neoverse N2) and x64 (Xeon 6975P-C), Blood 0.0.28 and the published native Linux tsrs 7.1.0. The [input definitions](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/harness/blood/tsrs_fixtures.blood) pin the source revisions and flags. Two entry points come from the same date-fns tree. The main sample focuses on implementation files and excludes the earlier declaration-heavy Effect workload.
+| Geometric mean over four entry points on one logical CPU | ARM64 | x64 |
+|---|---:|---:|
+| blood-tsrs npm time / published native | 1.535× | 1.598× |
+| blood-tsrs npm time / Cargo release | 1.348× | 1.255× |
+| blood-tsrs npm peak RSS / published native | 1.082× | 1.081× |
+| SIMD time / npm time | 1.001× | 0.994× |
+| SIMD instructions / npm instructions | 0.980× | 0.974× |
+
+Each time ratio compares medians from the same 36-round group. One group contains published native, npm and SIMD. A separate group contains published native, Cargo release and npm. The instruction comparison uses retired user instructions on ARM64 and separate Cachegrind runs on x64. The SIMD builds executed fewer instructions on average, with little change in elapsed time.
+
+Peak memory varied by project. For date-fns, the native and npm executables used 43.39 and 39.17 MB on ARM64, and 45.85 and 41.08 MB on x64. The smaller inputs raised the four-entry average. With `TSRS_FAST=1`, four workers processed a balanced batch 2.352× as fast as one on ARM64 and 1.686× as fast on x64. With differently sized requests the speedups were 1.597× and 1.371×.
+
+## Earlier measurements in wasm2blood
+
+The original experiments below used their own builds and runners. For example, the x64 comparison used an Intel Xeon. A difference between runs can reflect the machine, compiler, profile or host. Use within-run comparisons to evaluate a change.
+
+### One check on one logical CPU
+
+The [original December 2026 comparison](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52925214186) used Linux ARM64 (Neoverse N2) and x64 (Xeon 6975P-C), Blood 0.0.28 and the published native Linux tsrs 7.1.0. The [input definitions](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/harness/blood/tsrs_fixtures.blood) pin the source revisions and flags. Two entry points come from the same date-fns tree. The main sample focuses on implementation files and excludes the earlier declaration-heavy Effect workload.
 
 | Source | Entry point | Project files | ARM64 native / npm / SIMD (ms) | x64 native / npm / SIMD (ms) |
 |---|---|---:|---:|---:|
@@ -30,7 +48,7 @@ We checked file lists, diagnostics and exit status separately. Each timed check 
 
 On date-fns, median peak RSS was 43.19 / 38.99 / 38.98 MB on ARM64 and 45.90 / 41.02 / 41.01 MB on x64. For the smaller jsonc-parser input, the native process used less memory on both CPUs.
 
-## Fast preset and independent checks
+### Fast preset and independent checks
 
 The [same run](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52925214186) checked both settings for 24 rounds. With the published Wasm, `TSRS_FAST=1` and the tsrs flag `--fast` produced matching diagnostic counters. `--fast false` overrode the environment. For example, date-fns reported 43,768 symbols in normal mode and 22,906 in fast mode on ARM64. The preset changes checker behavior. The converter's separate `--fast` bump allocator stays disabled.
 
@@ -51,7 +69,7 @@ For parallel work, we ran four independent checks on the date-fns locale entry p
 
 In a batch with the four differently sized inputs from the first table, four workers gave 1.575× on ARM64 and 1.350× on x64. The largest request limits how soon the batch can finish.
 
-## Which changes helped
+### Which changes helped
 
 Each row compares the new condition with its own control in the same job. The numbers are elapsed time ratios, so smaller is better. Runner CPUs and baselines varied. The rows overlap and should be read separately.
 
@@ -67,7 +85,7 @@ Each row compares the new condition with its own control in the same job. The nu
 
 tsrs already uses an [arena](https://github.com/oxc-project/tsrs/blob/v7.1.0/crates/tsrs_core/src/arena.rs) for nodes and symbols. In an [earlier declaration-heavy sample](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52904955527), adding a second bump allocator reduced instructions by 2–3% but raised peak RSS by about 29–38%. Time ratios were 1.011 on ARM64 and 1.023 on x64. The build uses `--keep-malloc`.
 
-## Rust and Wasm options
+### Rust and Wasm options
 
 | Change to the input, full checks | ARM64 | x64 |
 |---|---:|---:|
@@ -82,11 +100,11 @@ Rust `3` grew the `-Os` module from 10,201,598 to 13,189,078 bytes. With `--noCh
 
 The guarded calls barely changed date-fns instruction counts (500.35 → 500.49 million on ARM64 and 555.95 → 554.71 million on x64). The same rewrite gave a [0.997 time ratio in Wasmtime AOT](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52923315183) on ARM64. We left the rewrite out of the converter.
 
-## Comparing two hosts for the same Wasm
+### Comparing two hosts for the same Wasm
 
 In an [earlier ARM64 run](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52915879148), both hosts compiled the published module before timing. Wasmtime 52.0.1 AOT took 2.091× the published native time and wasm2blood took 1.601×. With `--noCheck` the ratios were 2.024 and 1.587. The Wasmtime host, file access, WASI and profile training differed. This comparison measures the two complete programs. It cannot separate Rust code generation from the cost of either host.
 
-## Where the native advantage remains
+### Where the native advantage remains
 
 The [published Linux build](https://github.com/oxc-project/tsrs/blob/v7.1.0/.github/workflows/release.yml#L130-L134) uses PGO and BOLT. In a [three-way ARM64 comparison](https://github.com/kazhiramatsu/wasm2blood/actions/runs/52917974707), an ordinary Cargo release build from the same revision took 1.148× the published native time. wasm2blood took 1.244× the Cargo release time. Matching that control would require reducing the elapsed time of the translated program by 19.6% (1 − 1/1.244). That comparison includes other build differences and does not isolate either tool.
 
@@ -111,6 +129,18 @@ b.ne 0x6bbc6c
 ```
 
 [`own`](https://github.com/kazhiramatsu/wasm2blood/blob/9fc04f7/runtime/memory.blood) checks the fixed view length `0x101000000`. The [32-bit reservation](https://github.com/kazhiramatsu/wasm2blood/blob/9fc04f7/runtime/memory32.blood) allows the compiler to eliminate many individual slice checks. The converter's `--strict` mode also checks the currently accessible pages. Replacing guest addresses with host pointers would require preserving aliasing, `memory.grow` and the applicable trap behavior. One future experiment could promote a temporary only after proving its address cannot escape and all accesses are accounted for. These measurements do not establish how much that would save.
+
+## Standalone package verification
+
+At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d511d592923df63b629881575095f08c8), all six Linux packages passed their checksum and execution checks. Each job extracted the archive and exercised the README example, including the fast flag, an ordered batch, the TS2322 diagnostic and exit status 2.
+
+| GitHub Actions build | Input Wasm SHA-256 | ARM64 executable | x64 executable |
+|---|---|---|---|
+| [npm](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947530810) | `7fe978aa6c8a` | [`acc4aa9fb07c`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947530810/job/163930787959) | [`55577cfe5ae3`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947530810/job/163930787987) |
+| [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688) | `7fe978aa6c8a` | [`2c4b86f5c34b`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233820) | [`75a546d3dbb5`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233739) |
+| [simd128](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813) | `16b2ec4e1797` | [`05fbe89fc232`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663282) | [`ce3c29be6fa8`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663277) |
+
+The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The [reproduction check](README.md#build-on-github-actions) applies to the input Wasm. Each executable has its own `SHA256SUMS` and `BUILD.txt`.
 
 ## Repeating the comparison
 

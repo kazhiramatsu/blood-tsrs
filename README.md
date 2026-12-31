@@ -11,6 +11,7 @@ blood-tsrs turns [tsrs 7.1.0](https://github.com/oxc-project/tsrs/tree/v7.1.0) i
 ## Why blood-tsrs?
 
 - **Deploy one executable.** Copy `tsrs` to a Linux runner. The TypeScript standard library declarations are built in.
+- **Keep diagnostics in order.** Check independent entry points in parallel and collect their output in the order you requested.
 - **Keep the project read-only.** Choose the directory the checker can read. Each request gets its own Wasm memory, file handles and output buffers.
 - **Make comparisons repeatable.** Pin the checker, converter and training data. Verify diagnostics, exit codes and input files before timing a check.
 
@@ -20,7 +21,7 @@ Use Linux x64 or ARM64 with `tar` and `sha256sum`. The builds run on Ubuntu 24.0
 
 ### 1. Get the executable
 
-Open [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml) and select a successful **Build tsrs 7.1.0 from npm** run. Download `tsrs-linux-X64` for x64 or `tsrs-linux-ARM64` for ARM64. Unzip the download, then run these commands in the directory containing the tarball.
+Choose a successful **Build tsrs 7.1.0 from npm** run in [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml). This [verified build](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947530810) is one example. Download `tsrs-linux-X64` for x64 or `tsrs-linux-ARM64` for ARM64. Unzip the download, then run these commands in the directory containing the tarball.
 
 ```sh
 name="tsrs-wasm2blood-7.1.0-linux-$(uname -m)-npm"
@@ -89,19 +90,27 @@ The [worker pool](host/app/main.blood) can finish the checks in either order. It
 
 ## Performance
 
-The [KPI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) compares the packaged executables with native tsrs on both CPU architectures. See [how to repeat the comparison](BENCHMARKS.md#repeating-the-comparison) for the inputs, raw timings and instruction counters.
+[Latest KPIs](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) · [Run history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) · [Method and earlier results](BENCHMARKS.md)
 
-The [December 2026 measurements](BENCHMARKS.md) used Linux ARM64 and x64 runners. The single-check comparison uses the published Wasm and native tsrs releases on one logical CPU. Values are geometric means of median elapsed time ratios over four TypeScript entry points.
+In the [first standalone run](BENCHMARKS.md#first-standalone-run), a single check took **1.535× the published native time on ARM64** and **1.598× on x64**. The default build uses the published Wasm. Each row below is the geometric mean of four per-entry ratios of medians on one logical CPU. Lower is better.
 
-| Measurement | ARM64 | x64 |
+| Single check | ARM64 | x64 |
 |---|---:|---:|
-| Single check, blood-tsrs time / published native time | 1.494× | 1.476× |
-| Same comparison with `--noCheck` | 1.416× | 1.474× |
-| Four independent checks, 1 worker → 4 workers | 118.98 → 49.45 ms | 97.29 → 55.19 ms |
-| Speedup with 4 workers | 2.41× | 1.76× |
-| Peak RSS for that batch, 1 worker → 4 workers | 29.15 → 56.32 MB | 31.32 → 57.70 MB |
+| Elapsed time / published native | 1.535× | 1.598× |
+| Elapsed time / Cargo release | 1.348× | 1.255× |
+| Peak RSS / published native | 1.082× | 1.081× |
+| Elapsed time with `--noCheck` / native with `--noCheck` | 1.470× | 1.540× |
+| Elapsed time with `TSRS_FAST=1` / default blood-tsrs | 1.019× | 1.007× |
 
-The batch uses four similarly sized date-fns locale entry points and `TSRS_FAST=1`. More workers used more memory. A [separate ARM64 comparison](BENCHMARKS.md#where-the-native-advantage-remains) measured 1.24× the elapsed time of an ordinary Cargo release build. The published native binary also uses PGO and BOLT.
+For four independent date-fns locale checks with `TSRS_FAST=1`, four workers reduced elapsed time and raised peak memory.
+
+| Batch of four checks | ARM64 | x64 |
+|---|---:|---:|
+| Elapsed time, 1 → 4 workers (ms) | 116.545 → 49.548 | 139.902 → 82.982 |
+| Speedup with 4 workers | 2.35× | 1.69× |
+| Peak RSS, 1 → 4 workers (MB) | 29.30 → 55.57 | 31.35 → 57.89 |
+
+The runners used a Neoverse N2 and an AMD EPYC 7763. The [earlier measurements](BENCHMARKS.md#one-check-on-one-logical-cpu) include a different x64 CPU. Compare variants within the same run.
 
 ## Compatibility & Limitations
 
@@ -131,7 +140,9 @@ Open [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/b
 | `source` | Rebuild from pinned Rust source and verify the npm digest |
 | `simd128` | Rebuild with `+simd128` and verify the SIMD digest |
 
-A build checks the version, a valid input and a two-request batch with a TS2322 diagnostic and exit status 2. Each tarball contains the executable, Wasm, `BUILD.txt` with revisions and flags, documentation, checksums and upstream notices. Save it before the CI artifact expires.
+A build checks the version, a valid input and a two-request batch with a TS2322 diagnostic and exit status 2. In the [six Linux builds](BENCHMARKS.md#standalone-package-verification), the source build reproduced the npm Wasm byte for byte. The executable hashes differed.
+
+Each tarball contains the executable, Wasm, `BUILD.txt` with revisions and flags, documentation, checksums and upstream notices. Save it before the CI artifact expires.
 
 <details>
 <summary>Reproduce the build in a Linux GitHub Actions job</summary>
@@ -158,7 +169,7 @@ The output is `target/harness/tsrs-wasm2blood-7.1.0-linux-<cpu>-<module>.tar.gz`
 
 ### CI and KPIs
 
-[CI](.github/workflows/check.yml) runs `./harness.sh check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. Changes to the build, host or measurements on `main` also run [KPI](.github/workflows/kpi.yml). The [measurement harness](harness/blood/kpi.blood) verifies both packages, source lists, diagnostics and exit codes. A completed run on `main` publishes its comparisons and history to the `kpi` branch.
+[CI](.github/workflows/check.yml) runs `./harness.sh check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. Changes to the build, host or measurements on `main` also run [KPI](.github/workflows/kpi.yml). The [measurement harness](harness/blood/kpi.blood) verifies both packages, source lists, diagnostics and exit codes. A successful run on `main` publishes its [comparisons](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) and [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) to the `kpi` branch.
 
 Use `./harness.sh lint` locally for type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Run full builds, tests and measurements on GitHub Actions.
 
