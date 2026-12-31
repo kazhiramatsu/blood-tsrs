@@ -1,0 +1,58 @@
+namespace harness
+
+// Pin the converter independently of the host. It includes the Blood runtime.
+const WASM2BLOOD_REVISION: str = "9fc04f73acc50e428518a5707ed96e6eab242051"
+
+pub struct Tools { root: str }
+
+fn tools() -> Tools needs { std.sys.Env } { Tools { root: std.sys.Env.var("HARNESS_ROOT") ?? ".." } }
+
+fn Tools.at(t: Tools, path: str) -> str { "${t.root}/$path" }
+fn Tools.programs(t: Tools, path: str) -> str { t.at("target/harness/$path") }
+fn Tools.blood(t: Tools, args: Vec<str>) -> Program { program(t.at(".tools/bin/blood"), args) }
+fn Tools.converter(t: Tools) -> str { t.at("target/wasm2blood") }
+
+fn platform() -> str {
+    match std.os.host_cpu() { .X86_64 => "linux-x86_64", _ => "linux-aarch64" }
+}
+
+fn Tools.build_converter(t: Tools) needs { Machine } fails { Failure } {
+    let dir = t.at(".tools/wasm2blood-$WASM2BLOOD_REVISION")
+    if !exists("$dir/ready") {
+        make_dir(dir)?
+        run(program("git", ["init", "-q"]).in_dir(dir))?
+        run(program("git", ["fetch", "-q", "--no-tags", "--depth", "1", "https://github.com/kazhiramatsu/wasm2blood.git", WASM2BLOOD_REVISION]).in_dir(dir))?
+        if output(program("git", ["rev-parse", "FETCH_HEAD"]).in_dir(dir))?.trim() != WASM2BLOOD_REVISION {
+            fail Failure { message: "unexpected wasm2blood revision" }
+        }
+        run(program("git", ["checkout", "-q", "FETCH_HEAD", "--", "converter"]).in_dir(dir))?
+        write_text("$dir/ready", WASM2BLOOD_REVISION)?
+    }
+    run(t.blood(["build", "--release", "-o", t.converter()]).in_dir("$dir/converter"))?
+}
+
+fn Tools.download(t: Tools, url: str, sha: str) -> str needs { Machine } fails { Failure } {
+    say("downloading $url")?
+    let path = t.at(".tools/download")
+    run(program("curl", ["-fsSL", "--retry", "2", "-o", "$path", "$url"]))?
+    let hash = std.crypto.Sha256.new()
+    hash.update(read_bytes(path)?)
+    let actual = std.enc.hex_str(hash.finish())
+    if actual != sha {
+        remove(path)?
+        fail Failure { message: "$url: expected SHA-256 $sha, got $actual" }
+    }
+    path
+}
+
+fn Tools.test_tools(t: Tools) needs { Machine } fails { Failure } {
+    let cpu = match std.os.host_cpu() { .X86_64 => "x86_64", _ => "aarch64" }
+    let sha = if cpu == "x86_64" { "cd8f0476b2cf39b5ea938b1617cfd26b288323049ba623db111b49da718fd4a1" }
+        else { "1646cc35fb7c740c466595608588ee82e98b09f46b3976c6c79340c942df5bda" }
+    let url = "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.264.0/wasm-tools-1.264.0-$cpu-linux.tar.gz"
+    let path = t.download(url, sha)?
+    let dir = t.at(".tools/wasm-tools")
+    make_dir(dir)?
+    run(program("tar", ["xf", path.clone(), "--strip-components=1", "-C", dir]))?
+    remove(path)?
+}

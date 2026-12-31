@@ -1,0 +1,88 @@
+name: Build tsrs
+run-name: Build tsrs 7.1.0 from ${{ inputs.module }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        description: "Wasm input (source reproduces npm, simd128 adds SIMD)"
+        type: choice
+        options: [npm, source, simd128]
+        default: npm
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  BUILD_FLAG: ${{ inputs.module == 'simd128' && '--simd128' || inputs.module == 'source' && '--from-source' || '' }}
+
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare the linker
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang lld
+      - name: Get and verify the Wasm input
+        run: ./harness.sh build --wasm-only ${BUILD_FLAG:+"$BUILD_FLAG"}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tsrs-input
+          path: target/harness/tsrs-input-${{ inputs.module }}/tsrs.wasm
+          if-no-files-found: error
+
+  build:
+    needs: wasm
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: tsrs-input
+          path: target/harness/tsrs-input-${{ inputs.module }}
+      - name: Prepare LLVM
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: Build and check the package
+        run: |
+          ulimit -s 262144
+          ./harness.sh build ${BUILD_FLAG:+"$BUILD_FLAG"}
+      - name: Verify the extracted archive and the command line
+        run: |
+          tar -xzf target/harness/tsrs-wasm2blood-*.tar.gz -C "$RUNNER_TEMP"
+          (
+            cd "$RUNNER_TEMP"/tsrs-wasm2blood-*/
+            sha256sum -c SHA256SUMS
+            test -x tsrs
+            TSRS_BENCH_ROOT="$PWD" ./tsrs --version | grep -F "tsrs 7.1.0"
+          )
+          root="$RUNNER_TEMP/test input"
+          mkdir -p "$root"
+          echo 'const n: number = 1' > "$root/ok.ts"
+          echo 'const n: string = 1' > "$root/bad.ts"
+          ./harness.sh run "$root" --noEmit --strict ok.ts
+          status=0
+          BLOOD_THREADS=2 TSRS_FAST=1 ./harness.sh run "$root" --noEmit ok.ts --blood-next --noEmit --pretty false bad.ts > "$RUNNER_TEMP/result" || status=$?
+          test "$status" -eq 2
+          grep -F 'TS2322' "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tsrs-linux-${{ runner.arch }}
+          path: target/harness/tsrs-wasm2blood-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0

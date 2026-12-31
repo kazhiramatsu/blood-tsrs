@@ -1,0 +1,47 @@
+namespace harness
+
+const USAGE: str = "Usage
+  ./harness.sh build [--from-source | --simd128] [--wasm-only]
+  ./harness.sh run PROJECT --noEmit FLAGS [--blood-next --noEmit FLAGS ...]
+  ./harness.sh setup
+  ./harness.sh check
+  ./harness.sh lint
+
+Run tsrs builds and tests on Linux in GitHub Actions."
+
+pub fn main() -> u8 {
+    provide { Machine } {
+        try { dispatch(std.os.args())? } catch {
+            Failure { message } => { warn("error: $message"); 1 }
+        }
+    }
+}
+
+priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
+    let t = tools()
+    if args.is_empty() || args[0] == "--help" || args[0] == "-h" { say(USAGE)?; return 0 }
+    let rest = args[1..args.len()].to_vec()
+    match args[0] {
+        "build" => t.package_tsrs(rest)?
+        "run" => return t.tsrs_run(rest)?
+        "lint" => t.lint()?
+        "setup" => t.build_converter()?
+        "check" => {
+            tsrs_ci()?
+            t.lint()?
+            t.build_converter()?
+            t.test_tools()?
+            if !watch(t.blood(["test", "--timeout", "180"]).in_dir(t.at("harness")))? { return 1 }
+        }
+        _ => { warn(USAGE); return 2 }
+    }
+    0
+}
+
+priv fn Tools.lint(t: Tools) needs { Machine } fails { Failure } {
+    for verb in ["check", "lint"] {
+        if !watch(t.blood([verb.clone(), "."]).in_dir(t.at("harness")))? {
+            fail Failure { message: "blood $verb failed" }
+        }
+    }
+}
