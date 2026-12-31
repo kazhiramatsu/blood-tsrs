@@ -2,6 +2,11 @@ name: Build tsrs
 run-name: Build tsrs 7.1.0 from ${{ inputs.module }}
 
 on:
+  workflow_call:
+    inputs:
+      module:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       module:
@@ -33,7 +38,7 @@ jobs:
         run: ./harness.sh build --wasm-only ${BUILD_FLAG:+"$BUILD_FLAG"}
       - uses: actions/upload-artifact@v7
         with:
-          name: tsrs-input
+          name: tsrs-input-${{ inputs.module }}
           path: target/harness/tsrs-input-${{ inputs.module }}/tsrs.wasm
           if-no-files-found: error
 
@@ -51,7 +56,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: tsrs-input
+          name: tsrs-input-${{ inputs.module }}
           path: target/harness/tsrs-input-${{ inputs.module }}
       - name: Prepare LLVM
         run: |
@@ -69,7 +74,19 @@ jobs:
             cd "$RUNNER_TEMP"/tsrs-wasm2blood-*/
             sha256sum -c SHA256SUMS
             test -x tsrs
-            TSRS_BENCH_ROOT="$PWD" ./tsrs --version | grep -F "tsrs 7.1.0"
+            grep -Fx "blood-tsrs $GITHUB_SHA" BUILD.txt
+            exe="$PWD/tsrs"
+            cd "$(mktemp -d)"
+            export TSRS_BENCH_ROOT="$PWD"
+            printf 'const n: number = 1\n' > ok.ts
+            printf 'const n: string = 1\n' > bad.ts
+            "$exe" --version | grep -F "tsrs 7.1.0"
+            "$exe" --noEmit --strict ok.ts
+            "$exe" --fast --noEmit --strict ok.ts
+            status=0
+            BLOOD_THREADS=2 "$exe" --blood-batch --noEmit --strict ok.ts --blood-next --noEmit --pretty false bad.ts > out || status=$?
+            test "$status" -eq 2
+            grep -F 'TS2322' out
           )
           root="$RUNNER_TEMP/test input"
           mkdir -p "$root"
@@ -82,7 +99,7 @@ jobs:
           grep -F 'TS2322' "$RUNNER_TEMP/result"
       - uses: actions/upload-artifact@v7
         with:
-          name: tsrs-linux-${{ runner.arch }}
+          name: tsrs-linux-${{ runner.arch }}${{ inputs.module != 'npm' && format('-{0}', inputs.module) || '' }}
           path: target/harness/tsrs-wasm2blood-*.tar.gz
           if-no-files-found: error
           compression-level: 0

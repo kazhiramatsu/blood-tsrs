@@ -1,7 +1,8 @@
-name: Check the host
+name: CI
 
 on:
   push:
+    branches-ignore: [kpi]
   pull_request:
   workflow_dispatch:
 

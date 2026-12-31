@@ -1,46 +1,138 @@
 # blood-tsrs
 
-Check TypeScript projects on Linux with [tsrs 7.1.0](https://github.com/oxc-project/tsrs/tree/v7.1.0) compiled from WebAssembly to Blood by [wasm2blood](https://github.com/kazhiramatsu/wasm2blood). The resulting executable runs on ARM64 or x64 without Node.js or a separate Wasm runtime.
+[![CI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) [![Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml)
 
-This project maintains the host, build and [performance comparisons](BENCHMARKS.md). The upstream team maintains the TypeScript checker. The host and measurements started in [wasm2blood](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/harness).
+## What is blood-tsrs?
 
-## Run the checker
+blood-tsrs turns [tsrs 7.1.0](https://github.com/oxc-project/tsrs/tree/v7.1.0) into a Linux executable that checks TypeScript projects without Node.js or a separate WebAssembly runtime.
 
-Open **Actions** in this repository and download an artifact from a successful [Build tsrs](.github/workflows/build.yml) run. Choose `tsrs-linux-ARM64` for ARM64 or `tsrs-linux-X64` for x64. Unzip the artifact and extract its tarball on Linux. For example, the x64 build of the published module uses the following paths.
+[Quick Start](#quick-start) · [Examples](#examples) · [Parallel checks](#parallel-checks-with-ordered-output) · [Performance](#performance) · [Limitations](#compatibility--limitations)
+
+## Why blood-tsrs?
+
+- **Deploy one executable.** Copy `tsrs` to a Linux runner. The TypeScript standard library declarations are built in.
+- **Keep the project read-only.** Choose the directory the checker can read. Each request gets its own Wasm memory, file handles and output buffers.
+- **Make comparisons repeatable.** Pin the checker, converter and training data. Verify diagnostics, exit codes and input files before timing a check.
+
+## Quick Start
+
+Use Linux x64 or ARM64 with `tar` and `sha256sum`. The builds run on Ubuntu 24.04. You need GitHub access to download an artifact.
+
+### 1. Get the executable
+
+Open [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml) and select a successful **Build tsrs 7.1.0 from npm** run. Download `tsrs-linux-X64` for x64 or `tsrs-linux-ARM64` for ARM64. Unzip the download, then run these commands in the directory containing the tarball.
 
 ```sh
-tar -xzf tsrs-wasm2blood-7.1.0-linux-x86_64-npm.tar.gz
-cd tsrs-wasm2blood-7.1.0-linux-x86_64-npm
+name="tsrs-wasm2blood-7.1.0-linux-$(uname -m)-npm"
+tar -xzf "$name.tar.gz"
+cd "$name"
 sha256sum -c SHA256SUMS
 exe="$PWD/tsrs"
 ```
 
-Set `PROJECT` to the absolute path of a trusted source tree. Keep it unchanged while the checker runs. The [host](host/imports.blood) is read-only and rejects parent traversal and symbolic links below the root. Use `--noEmit` for every check.
+### 2. Run your first check
 
 ```sh
-cd "$PROJECT"
+demo=$(mktemp -d)
+cd "$demo"
 export TSRS_BENCH_ROOT="$PWD"
-"$exe" --noEmit --strict src/main.ts
+printf 'const n: number = 1\n' > ok.ts
+"$exe" --version
+"$exe" --noEmit --strict ok.ts
 ```
 
-### Check several entry points in parallel
+The version includes `tsrs 7.1.0`. A successful check prints nothing and exits with status 0. Keep this shell open for the examples.
+
+## Examples
+
+### See a type error
 
 ```sh
-BLOOD_THREADS=2 TSRS_FAST=1 "$exe" --blood-batch \
-  --noEmit --strict src/main.ts --blood-next --noEmit --strict tests/check.ts
+printf 'const n: string = 1\n' > bad.ts
+"$exe" --noEmit --strict --pretty false bad.ts
 ```
 
-`--blood-next` separates independent requests. The [worker pool](host/app/main.blood) creates one instance per request, preserves output order and returns the first nonzero status in that order. A single request uses one worker. `TSRS_FAST=1` selects the tsrs `--fast` preset. All builds preserve the original allocator with `--keep-malloc`.
+The checker reports `TS2322` for `bad.ts` and exits with status 2.
 
-## Build on GitHub Actions
+### Check an existing project
 
-In **Actions**, select [Build tsrs](.github/workflows/build.yml), choose **Run workflow** and select the Wasm input. One x64 runner prepares the input. Both CPU jobs check its SHA-256 before translation. The build harness fetches [the pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/converter) and builds it with Blood 0.0.28. Only the converter package is checked out. No sibling checkout is required.
+Set `PROJECT` to an absolute path and choose an entry point. A subshell keeps the example project and its settings separate.
+
+```sh
+PROJECT=/absolute/path/to/project
+(
+  cd "$PROJECT" || exit 1
+  export TSRS_BENCH_ROOT="$PWD"
+  "$exe" --noEmit --strict src/main.ts
+)
+```
+
+### Try the tsrs fast preset
+
+```sh
+TSRS_FAST=1 "$exe" --noEmit --strict ok.ts
+"$exe" --fast --noEmit --strict ok.ts
+```
+
+These select the same tsrs preset. Use `--fast false` to override the environment. The preset changes compiler behavior and its effect on elapsed time [varies by project](BENCHMARKS.md#fast-preset-and-independent-checks).
+
+## Parallel checks with ordered output
+
+Run two independent checks in one process. Separate requests with `--blood-next` and include `--noEmit` in each one.
+
+```sh
+BLOOD_THREADS=2 "$exe" --blood-batch \
+  --noEmit --strict ok.ts --blood-next --noEmit --pretty false bad.ts
+```
+
+The [worker pool](host/app/main.blood) can finish the checks in either order. It replays stdout and stderr in **request order** and returns the first nonzero status in that order. Here only `bad.ts` reports an error, so the batch exits with status 2. A single check always runs on one worker.
+
+## Performance
+
+The [December 2026 measurements](BENCHMARKS.md) used Linux ARM64 and x64 runners. The single-check comparison uses the published Wasm and native tsrs releases on one logical CPU. Values are geometric means of median elapsed time ratios over four TypeScript entry points.
+
+| Measurement | ARM64 | x64 |
+|---|---:|---:|
+| Single check, blood-tsrs time / published native time | 1.494× | 1.476× |
+| Same comparison with `--noCheck` | 1.416× | 1.474× |
+| Four independent checks, 1 worker → 4 workers | 118.98 → 49.45 ms | 97.29 → 55.19 ms |
+| Speedup with 4 workers | 2.41× | 1.76× |
+| Peak RSS for that batch, 1 worker → 4 workers | 29.15 → 56.32 MB | 31.32 → 57.70 MB |
+
+The batch uses four similarly sized date-fns locale entry points and `TSRS_FAST=1`. More workers used more memory. A [separate ARM64 comparison](BENCHMARKS.md#where-the-native-advantage-remains) measured 1.24× the elapsed time of an ordinary Cargo release build. The published native binary also uses PGO and BOLT.
+
+## Compatibility & Limitations
+
+- The [Linux host](host/imports.blood) targets the file protocol in `@tsrs/wasm@7.1.0`. Builds are tested on Ubuntu 24.04 x64 and ARM64. The Linux host uses `/proc/self/fd`.
+- Run from a trusted, stable directory. Set `TSRS_BENCH_ROOT` to its absolute path. Parent traversal and symlinks below the root are rejected. Keep dependencies inside the root and leave the tree unchanged during checks.
+- Use `--noEmit`. The host does not write JavaScript, declarations or incremental build files. Each request starts fresh.
+- Parallelism applies to independent requests. A large request can determine the total duration of a batch.
+
+## How it works
+
+1. The [build script](harness/blood/tsrs_wasm.blood) verifies the Wasm input. The default comes from npm. Two optional builds compile pinned upstream Rust source for `wasm32-wasip1`.
+2. [wasm2blood](https://github.com/kazhiramatsu/wasm2blood) translates the module to Blood with `--keep-malloc --fs-import tsrs_host:fs`. The guest keeps its allocator. The host supplies file access to the selected import and its callers.
+3. Blood builds the [host and guest](harness/blood/tsrs.blood) with ThinLTO. Profile-guided optimization trains on `typescript@5.9.3/lib/typescript.d.ts`, separate from the measured projects.
+4. The [application](host/app/main.blood) sends each request to a new instance, collects diagnostics and closes that instance’s file handles.
+
+The upstream tsrs contributors maintain the checker. This host and its [first measurements](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/harness) started in wasm2blood, whose design draws on [@goccy’s wasm2go](https://github.com/goccy/wasm2go).
+
+## Development & License
+
+### Build on GitHub Actions
+
+Open [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml), choose **Run workflow** and select an input. An x64 job prepares the Wasm. Each platform verifies its SHA-256 before translation. The [build harness](harness/blood/tools.blood) fetches only the [pinned converter package](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/converter) and builds it with Blood 0.0.28. No sibling checkout is required.
 
 | Input | Source |
 |---|---|
-| `npm` | Published `@tsrs/wasm@7.1.0`. Start here. |
-| `source` | Rebuild the published module from the pinned Rust source and verify the same digest. |
-| `simd128` | Rebuild with `+simd128` and verify the separate SIMD digest. |
+| `npm` | Published `@tsrs/wasm@7.1.0` |
+| `source` | Rebuild from pinned Rust source and verify the npm digest |
+| `simd128` | Rebuild with `+simd128` and verify the SIMD digest |
+
+A build checks the version, a valid input and a two-request batch with a TS2322 diagnostic and exit status 2. Each tarball contains the executable, Wasm, `BUILD.txt` with revisions and flags, documentation, checksums and upstream notices. Save it before the CI artifact expires.
+
+<details>
+<summary>Reproduce the build in a Linux GitHub Actions job</summary>
 
 The [Blood build script](harness/blood/tsrs_build.blood) runs through `./harness.sh`. In a clean Ubuntu 24.04 GitHub Actions job with Clang 18, LLD 18, the Clang profile runtime and LLVM 18 on PATH, choose one of these commands.
 
@@ -58,16 +150,14 @@ Add `--wasm-only` to stop after writing `target/harness/tsrs-input-<module>/tsrs
 | npm and source | 10,201,598 | `7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f` |
 | simd128 | 10,170,886 | `16b2ec4e179774fdb269941290e7c9e32cfe4b7d2ea93fc2e10c8c5ea7eaadea` |
 
-The converter keeps the guest allocator and supplies `std.sys.Fs` to `tsrs_host:fs` and its callers. Blood uses ThinLTO for both the instrumented and final builds. Profile-guided optimization (PGO) trains on `typescript@5.9.3/lib/typescript.d.ts`, separate from the measured projects. A successful build checks the version, a valid input and a two-request batch with a TS2322 diagnostic and exit status 2.
+The output is `target/harness/tsrs-wasm2blood-7.1.0-linux-<cpu>-<module>.tar.gz`. In the same job, `./harness.sh run "$PROJECT" --noEmit src/main.ts` reuses the last executable or builds the published module on first use. It infers batch mode from `--blood-next`.
 
-Each job writes `target/harness/tsrs-wasm2blood-7.1.0-linux-<cpu>-<module>.tar.gz`. The archive contains the executable, input Wasm, `BUILD.txt` with pinned revisions and compiler flags, documentation, checksums and upstream `LICENSE` and `NOTICE` files. Save the tarball before the CI artifact expires.
+</details>
 
-In the same job, `./harness.sh run "$PROJECT" --noEmit src/main.ts` reuses the last built executable or builds the published module on first use. It infers batch mode from `--blood-next`.
+### CI and local development
 
-## Performance
+[CI](.github/workflows/check.yml) runs `./harness.sh check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. Use `./harness.sh lint` locally for type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Run full builds, tests and measurements on GitHub Actions.
 
-Over four TypeScript entry points on one logical CPU, the published module compiled by wasm2blood took 1.49× the elapsed time of published native tsrs on ARM64 and 1.48× on x64. In a separate ARM64 run it took 1.24× the time of a standard Cargo release build. The [benchmark report](BENCHMARKS.md) covers the compiler settings, workloads, worker counts and limitations of each comparison.
+### License
 
-## Development
-
-Use `./harness.sh lint` for local type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Building a checker and running host tests both set up the converter automatically. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to exercise output order, exit codes, directory handling and read-only imports. GitHub Actions runs them with `./harness.sh check`. Run full builds and performance measurements on GitHub Actions.
+The executable archives include the upstream tsrs [Apache License 2.0](https://github.com/oxc-project/tsrs/blob/v7.1.0/LICENSE) and [NOTICE](https://github.com/oxc-project/tsrs/blob/v7.1.0/NOTICE). This repository has no separate license file for its host and build scripts.
