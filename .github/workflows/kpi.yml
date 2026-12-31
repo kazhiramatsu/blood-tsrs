@@ -1,0 +1,127 @@
+name: KPI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "host/**"
+      - "harness/**"
+      - "harness.sh"
+      - ".github/workflows/build.yml"
+      - ".github/workflows/kpi.yml"
+
+permissions:
+  contents: read
+
+# Keep publication in commit order and leave PRs to the quick host tests.
+concurrency:
+  group: kpi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [npm, simd128]
+    uses: ./.github/workflows/build.yml
+    with:
+      module: ${{ matrix.module }}
+
+  measure:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    env:
+      TSRS_FAST: "0"
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tsrs-linux-${{ runner.arch }}*
+          merge-multiple: true
+          path: target/harness
+      - name: Prepare measurement tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang lld valgrind
+          sudo sysctl -w kernel.perf_event_paranoid=2
+          mkdir -p target/harness/kpi
+          { uname -srmo; lscpu; node --version; valgrind --version; } | tee target/harness/kpi/runner.txt
+          for archive in target/harness/tsrs-wasm2blood-*.tar.gz; do
+            tar -xzf "$archive" -C target/harness
+          done
+      - name: Verify the inputs and measure single checks, fast mode and parallel batches
+        run: |
+          ulimit -s 262144
+          ./harness.sh measure
+      - name: Show the measurements
+        if: always()
+        run: |
+          for report in target/harness/kpi/*/summary.md; do
+            if test -f "$report"; then
+              echo >> "$GITHUB_STEP_SUMMARY"
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kpi-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/kpi/
+            !target/harness/kpi/**/*.cg
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: files-${{ runner.arch }}
+          if-no-files-found: ignore
+          path: target/harness/bench/*.txt
+
+  publish:
+    needs: measure
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Open the results branch
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang lld
+          if git show-ref --verify --quiet refs/remotes/origin/kpi; then
+            git worktree add --detach "$RUNNER_TEMP/kpi" origin/kpi
+          else
+            git worktree add --orphan -b kpi "$RUNNER_TEMP/kpi"
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: kpi-ARM64
+          path: ${{ runner.temp }}/kpi/ARM64
+      - uses: actions/download-artifact@v8
+        with:
+          name: kpi-X64
+          path: ${{ runner.temp }}/kpi/X64
+      - name: Check both reports and append to history
+        run: |
+          ./harness.sh report "$RUNNER_TEMP/kpi"
+          cd "$RUNNER_TEMP/kpi"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add KPI.md history.tsv */commit.txt */runner.txt */metrics.tsv */*/summary.md */*/*.tsv
+          git commit -m "KPIs for ${GITHUB_SHA::7}"
+          git push origin HEAD:refs/heads/kpi
+          echo "[Combined KPIs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$(git rev-parse HEAD)/KPI.md)" >> "$GITHUB_STEP_SUMMARY"

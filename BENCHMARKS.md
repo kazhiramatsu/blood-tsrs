@@ -114,4 +114,25 @@ b.ne 0x6bbc6c
 
 ## Repeating the comparison
 
-The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](README.md#build-on-github-actions) in this repository packages the checker and validates its output. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the two reference hashes first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.
+### Run the current benchmarks
+
+Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. Changes to the host, harness and build or KPI workflows on `main` also start a run. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
+
+Each CPU job uses the npm and SIMD archives built from its own commit. The harness checks the archive hashes, build identities and Wasm digests, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
+
+| Suite | Processes per round | Rounds | Additional data |
+|---|---|---:|---|
+| `single` and `frontend` | Published native, blood-tsrs npm and SIMD on one CPU | 36 | `phases.tsv` for parse, bind and check times |
+| `cargo-single` and `cargo-frontend` | Published native, Cargo release and blood-tsrs npm on one CPU | 36 | Identical native standard libraries |
+| `fast` | Normal and fast for two engines, first unpinned native and Node, then pinned native and blood-tsrs | 24 | `presets.tsv` for environment and CLI overrides |
+| `parallel` | One, two and four workers for blood-tsrs and the native scheduler | 24 | `workers.tsv` for request order, worker IDs and exit status |
+
+The frontend suites pass `--noCheck`. A semantic error must disappear, while a syntax error still produces TS1109. All suites check file lists with `--listFiles` and test TS2322 separately. For the parallel comparison, each native worker runs a fresh process. Its peak RSS is the highest per-process peak reported by `wait4`. Concurrent native memory use can be higher.
+
+Download the `kpi-ARM64` and `kpi-X64` artifacts. Each suite contains `summary.md` and `times.tsv`. The timing helper records elapsed time and peak RSS, plus retired user instructions when available. The x64 SIMD comparison counts instructions in separate Cachegrind runs. The `files-ARM64` and `files-X64` artifacts contain the verified input lists.
+
+Only complete results from the same commit on both architectures enter `KPI.md` and `history.tsv` on the `kpi` branch. The ratios track changes over time. Diagnostic mismatches, missing measurements or inconsistent inputs fail the run. A ratio above one is valid data. Compare the CPU models in `runner.txt` before drawing conclusions about different runs.
+
+### Earlier measurements
+
+The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](README.md#build-on-github-actions) packages the checker and validates its output independently of the KPI run. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the two reference hashes first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.

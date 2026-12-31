@@ -1,0 +1,42 @@
+namespace harness
+
+// Check both the official native package and a standard release build
+// with the same revision and the same on-disk standard library.
+fn native_package(dir: str, arch: str) needs { Machine } fails { Failure } {
+    let integrity = if arch == "x64" {
+        "V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg=="
+    } else {
+        "/Ej76GLto1RIHJsQIKnkCqis0aIVi6BK0Y5WE+ZOAXCTlHiOOZFoQJP4BelIF5hM3wcO430xw/SkemjiuILPJw=="
+    }
+    npm_package("$dir/native", TsrsPackage { name: "@tsrs/linux-$arch-gnu", version: TSRS_VERSION, integrity })?
+}
+
+priv fn upstream(p: Program) needs { Machine } fails { Failure } {
+    say(p.shown())?
+    if !watch(p)? { fail Failure { message: "tsrs input build failed: ${p.path}" } }
+}
+
+// The public Linux binaries also use PGO and BOLT. Build a GNU CLI with
+// the upstream release profile and no training for a second native control.
+// It uses the exact same lib.*.d.ts files as the installed npm package.
+fn tsrs_plain_native(dir: str) -> Program needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let .Some(temp) = std.sys.Env.var("RUNNER_TEMP") else { fail Failure { message: "RUNNER_TEMP is required" } }
+    let target = if std.os.host_cpu() is .X86_64 { "x86_64-unknown-linux-gnu" } else { "aarch64-unknown-linux-gnu" }
+    let exe = "$dir/native/tsrs-plain"
+    if !exists(exe) {
+        let root = "$temp/tsrs-$TSRS_VERSION"
+        tsrs_checkout(root, "oxc-project/tsrs", TSRS_REVISION)?
+        let channel = "+1.100.1"
+        upstream(program("rustup", ["toolchain", "install", "1.100.1", "--profile", "minimal"]).in_dir(root))?
+        say(output(program("rustc", [channel.clone(), "--version"]).in_dir(root))?)?
+        let cargo = program("cargo", [
+            channel, "build", "--release", "--locked", "--target", target.clone(),
+            "-p", "tsrs_cli", "--bin", "tsrs", "--features", "tsrs_cli/noembed"
+        ]).in_dir(root).set("TSRS_TS_VERSION", "7.1.2").set("CARGO_TARGET_DIR", "$temp/plain-native")
+        upstream(cargo)?
+        run(program("cp", ["$temp/plain-native/$target/release/tsrs", exe.clone()]))?
+    }
+    say(output(program("sha256sum", ["$dir/native/tsrs", exe.clone()]))?)?
+    program(exe, ["--singleThreaded"]).set("RAYON_NUM_THREADS", "1").in_dir("$dir/inputs")
+}

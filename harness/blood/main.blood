@@ -5,13 +5,20 @@ const USAGE: str = "Usage
   ./harness.sh run PROJECT --noEmit FLAGS [--blood-next --noEmit FLAGS ...]
   ./harness.sh setup
   ./harness.sh check
+  ./harness.sh measure
+  ./harness.sh report DIRECTORY
   ./harness.sh lint
 
 Run tsrs builds and tests on Linux in GitHub Actions."
 
 pub fn main() -> u8 {
     provide { Machine } {
-        try { dispatch(std.os.args())? } catch {
+        let words = std.os.args()
+        try {
+            if !words.is_empty() && words[0] == "tsrs-native-batch" {
+                provide { std.tasks.PoolTasks } { tools().tsrs_native_batch(words[1..words.len()].to_vec())? }
+            } else { dispatch(words)? }
+        } catch {
             Failure { message } => { warn("error: $message"); 1 }
         }
     }
@@ -26,6 +33,8 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
         "run" => return t.tsrs_run(rest)?
         "lint" => t.lint()?
         "setup" => t.build_converter()?
+        "measure" => t.measure_tsrs()?
+        "report" => report_kpis(rest)?
         "check" => {
             tsrs_ci()?
             t.lint()?

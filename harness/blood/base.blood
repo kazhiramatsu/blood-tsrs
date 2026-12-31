@@ -137,3 +137,20 @@ fn watch(p: Program) -> bool needs { std.sys.Process, std.sys.Env } fails { Fail
     let done = std.sys.Process.run_status(c) catch { e => fail Failure { message: "${p.path}: ${e.kind}" } }
     done.status == .Code(0)
 }
+
+/// A number from text that is known to hold one.
+fn number(text: str) -> f64 fails { Failure } {
+    std.num.parse_f64(text.trim()) catch { _ => fail Failure { message: "\"$text\" is no number" } }
+}
+
+fn whole(text: str) -> u64 fails { Failure } {
+    std.num.parse_u64(text.trim()) catch { _ => fail Failure { message: "\"$text\" is no whole number" } }
+}
+
+fn fixed(x: f64, decimals: u64) -> str { std.text.fmt_f64_fixed(x, decimals) }
+
+/// The two parts of `text` around the first `mark`.
+fn cut(text: str, mark: str) -> Option<(str, str)> {
+    let .Ok(at) = try text.find(mark) else { return .None }
+    .Some((text[0..at].clone(), text[at + mark.len()..text.len()].clone()))
+}

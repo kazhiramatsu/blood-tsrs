@@ -1,0 +1,187 @@
+namespace harness
+
+// The native CLI accepts one request per process. Use the same Blood
+// scheduler and queue order as the Wasm host. Each native worker waits
+// for its child to finish before taking another request.
+priv fn native_check(exe: str, flags: Vec<str>) -> bool needs { std.sys.Process } {
+    let cmd = std.sys.command(exe)
+    cmd.args = flags.clone()
+    cmd.args.push("--singleThreaded")
+    let .Ok(done) = try std.sys.Process.run_status(cmd) else { return false }
+    done.status == .Code(0u8) && done.stdout.is_empty() && done.stderr.is_empty()
+}
+
+priv fn native_jobs(args: Vec<str>) -> Vec<Vec<str>> fails { Failure } {
+    let jobs: Vec<Vec<str>> = []
+    let job: Vec<str> = []
+    for i in 0..args.len() + 1 {
+        if i == args.len() || args[i] == "--blood-next" {
+            if !job.contains("--noEmit") { fail Failure { message: "invalid native batch item" } }
+            jobs.push(move job)
+            job = []
+        } else { job.push(args[i].clone()) }
+    }
+    jobs
+}
+
+fn Tools.tsrs_native_batch(t: Tools, args: Vec<str>) -> u8 needs { Machine, std.tasks.Tasks } fails { Failure } {
+    tsrs_ci()?
+    let jobs = native_jobs(args)?
+    let exe = t.programs("bench/native/tsrs")
+    let width = whole(std.sys.Env.var("BLOOD_THREADS") ?? "0")?
+    if std.tasks.Tasks.width() != width { return 1 }
+    let ok = std.tasks.par_map_dynamic(jobs, 1u64) { flags => native_check(exe, flags) }
+    if ok.contains(false) { 1u8 } else { 0u8 }
+}
+
+priv fn batch_program(exe: str, root: str, workers: u64, fast: str, jobs: Vec<Vec<str>>) -> Program {
+    let args: Vec<str> = []
+    for job in jobs {
+        if !args.is_empty() { args.push("--blood-next") }
+        for flag in job { args.push(flag.clone()) }
+    }
+    tsrs_request(exe, root, args).set("BLOOD_THREADS", "$workers").set("TSRS_FAST", fast)
+}
+
+priv fn Tools.native_program(t: Tools, root: str, workers: u64, fast: str, jobs: Vec<Vec<str>>) -> Program {
+    let p = batch_program(t.at("target/harness.exe"), root, workers, fast, jobs)
+    assert p.arguments[0] == "--blood-batch"
+    p.arguments[0] = "tsrs-native-batch"
+    p.set("RAYON_NUM_THREADS", "1")
+}
+
+test "both schedulers receive identical projects and flags in order" {
+    let t = Tools { root: "/temp" }
+    let jobs: Vec<Vec<str>> = [["--noEmit", "a.ts"], ["--noEmit", "a b.ts"], ["--noEmit", "c.ts"]]
+    let p = t.native_program("/project", 2, "1", jobs)
+    assert p.dir == "/project" && p.arguments[0] == "tsrs-native-batch"
+    assert p.environment.contains("RAYON_NUM_THREADS=1") && p.environment.contains("BLOOD_THREADS=2")
+    assert native_jobs(p.arguments[1..p.arguments.len()].to_vec())? == jobs
+}
+
+// Verify an untimed batch against the complete byte streams from separate
+// processes. Include an error between two successes and another error at the end.
+priv fn batch_verify(single: Program, jobs: Vec<Vec<str>>, fast: str, mut trace: str) needs { Machine } fails { Failure } {
+    let checks: Vec<Vec<str>> = []
+    for job in jobs {
+        let flags = job.clone()
+        flags.push("--listFiles")
+        checks.push(move flags)
+        if checks.len() == 1 { checks.push(["--noEmit", "--pretty", "false", "check.ts"]) }
+    }
+    checks.push(["--noEmit", "--pretty", "false", "second.ts"])
+    let expected = ""
+    for flags in checks {
+        let result = finish(single.clone().set("TSRS_FAST", fast).with(flags))?
+        let error = !flags.contains("--listFiles")
+        if !result.err.is_empty() || result.out.is_empty() || result.code != .Some(if error { 2u8 } else { 0u8 }) || (error && !result.out.contains("TS2322")) {
+            fail Failure { message: "unexpected single tsrs output: ${result.out}${result.err}" }
+        }
+        expected.push(result.out)
+    }
+    for width in [1u64, 2u64, 4u64] {
+        let p = batch_program(single.path, single.dir, width, fast, checks).set("TSRS_BENCH_TRACE", "1")
+        let got = finish(p)?
+        if got.code != .Some(2u8) || got.out != expected {
+            fail Failure { message: "$width workers: expected exit 2 and ${expected.len()} bytes, got ${got.code} and ${got.out.len()} bytes. ${got.err}" }
+        }
+        let ids: Vec<str> = []
+        let done = 0u64
+        for line in got.err.lines() {
+            let fields = line.split("\t")
+            if done >= checks.len() || fields.len() != 4 || fields[0] != "blood-worker" || fields[1] != "$width" {
+                fail Failure { message: "unexpected worker record for width $width: $line" }
+            }
+            let status = if checks[done].contains("--listFiles") { "0" } else { "2" }
+            if fields[3] != status { fail Failure { message: "wrong job status: $line" } }
+            if !ids.contains(fields[2]) { ids.push(fields[2].clone()) }
+            done += 1
+            trace.push("$fast\t$done\t$width\t${fields[2]}\t$status\n")
+        }
+        if done != checks.len() || ids.len() > width || (width > 1 && ids.len() < 2) {
+            fail Failure { message: "expected $width workers for ${checks.len()} checks, got ${got.err}" }
+        }
+        say("TSRS_FAST=$fast, BLOOD_THREADS=$width: ${ids.len()} distinct thread IDs, $done replies in order, ${expected.len()} bytes matched")?
+    }
+}
+
+fn Tools.tsrs_parallel(t: Tools, dir: str, out: str, arch: str, native: Program, single: Program, version: str, mut metrics: str) needs { Machine } fails { Failure } {
+    let root = single.dir
+    let rounds = BATCH_ROUNDS
+    make_dir(out)?
+    let verify: Vec<Engine> = [
+        Engine { name: "tsrs-1", program: native.clone().with(["--singleThreaded"]).set("RAYON_NUM_THREADS", "1") }
+        Engine { name: "wasm2blood", program: single.clone() }
+    ]
+    tsrs_smoke(root, version, native, verify)?
+    write_text("$root/second.ts", "const other: number = 'oops';\n")?
+    let projects: Vec<Vec<str>> = []
+    for (name, entry, minimum) in tsrs_projects() {
+        if entry.is_empty() { continue }
+        let flags = tsrs_flags(name, entry)
+        tsrs_verify(dir, name, entry, minimum, flags, verify)?
+        projects.push(move flags)
+    }
+    let mixed: Vec<Vec<str>> = []
+    let balanced: Vec<Vec<str>> = []
+    for k in [3u64, 2u64, 1u64, 0u64] { mixed.push(projects[k].clone()) }
+    for locale in ["de", "en-US", "fr", "ja"] {
+        let entry = "date-fns/src/locale/$locale/index.ts"
+        let flags = tsrs_flags(locale, entry)
+        tsrs_verify(dir, locale, entry, 5, flags, verify)?
+        balanced.push(move flags)
+    }
+    let batches = "Mixed checks the date-fns locales index, date-fns, TSDoc and jsonc-parser. Balanced checks four separate date-fns entry points (de, en-US, fr, ja)."
+    let trace = "TSRS_FAST\tjob\twidth\tthread_id\tstatus\n"
+    let log = "batch\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let report = "## Blood worker pool, tsrs $TSRS_VERSION, $arch, $rounds runs per width\n\n"
+    report.push("Both sides start one Blood scheduler per batch. $batches Time includes startup and all checks. See workers.tsv for the Wasm thread IDs.\n\n")
+    report.push("Each request uses a fresh Wasm instance or a separate native CLI with --singleThreaded and RAYON_NUM_THREADS=1. Native peak RSS is the largest per-process peak seen by wait4. It excludes the sum of concurrent children. ARM64 instructions include descendants.\n\n")
+    report.push("Every twelve rounds balance positions and predecessors.\n\n")
+    report.push("| Batch | Workers | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |\n|---|---:|---:|---:|---:|---:|---:|\n")
+    let ratios = "\nSpeedup over the same batch with one Blood worker. Higher is faster.\n\n| Batch | 2 workers | 4 workers | 4 workers, checks/s |\n|---|---:|---:|---:|\n"
+    let native_ratios = "\nTranslated time / native time at the same concurrency. A value above one favors native.\n\n| Batch | 1 worker | 2 workers | 4 workers |\n|---|---:|---:|---:|\n"
+    let counts = ""
+    if arch == "x64" { counts.push("\nSeparate Cachegrind runs for the Blood hosts, in millions of instructions.\n\n| Batch | 1 worker | 2 workers | 4 workers |\n|---|---:|---:|---:|\n") }
+    for fast in ["0", "1"] {
+        batch_verify(single, mixed, fast, mut trace)?
+        write_text("$out/workers.tsv", trace)?
+        for (kind, jobs) in [("mixed", mixed.clone()), ("balanced", balanced.clone())] {
+            let name = "$kind-fast$fast"
+            let engines: Vec<Engine> = []
+            for width in [1u64, 2u64, 4u64] {
+                engines.push(Engine { name: "blood-$width", program: batch_program(single.path, root, width, fast, jobs) })
+            }
+            for width in [1u64, 2u64, 4u64] {
+                let p = t.native_program(root, width, fast, jobs)
+                if !output(p)?.is_empty() { fail Failure { message: "unexpected native batch output" } }
+                engines.push(Engine { name: "native-$width", program: p })
+            }
+            let times = t.tsrs_times(name, engines, [], rounds, "", mut log)?
+            let ms: Vec<f64> = []
+            for j in 0..engines.len() {
+                let (line, median) = tsrs_row(name, engines[j].name, times[j])
+                report.push(line)
+                ms.push(median)
+            }
+            if fast == "1" {
+                metric(mut metrics, "$kind batch, 1 worker time / 4 workers", ms[0] / ms[2])
+                metric(mut metrics, "$kind batch, 4 workers peak RSS / 1 worker", peak(times[2]) / peak(times[0]))
+            }
+            ratios.push("| $name | ${fixed(ms[0] / ms[1], 3)}× | ${fixed(ms[0] / ms[2], 3)}× | ${fixed(1000.0 * jobs.len().to_f64() / ms[2], 2)} |\n")
+            native_ratios.push("| $name | ${fixed(ms[0] / ms[3], 3)}× | ${fixed(ms[1] / ms[4], 3)}× | ${fixed(ms[2] / ms[5], 3)}× |\n")
+            write_text("$out/times.tsv", log)?
+            write_text("$out/summary.md", "$report$ratios$native_ratios$counts")?
+            if arch == "x64" {
+                counts.push("| $name |")
+                for j in 0u64..3u64 {
+                    let n = tsrs_instructions(out, name, engines[j], [], "", times[j], true)?
+                    counts.push(" ${fixed(n, 2)} |")
+                }
+                counts.push("\n")
+            }
+        }
+    }
+    write_text("$out/summary.md", "$report$ratios$native_ratios$counts")?
+    say("$report$ratios$native_ratios$counts")?
+}

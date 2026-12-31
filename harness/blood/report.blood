@@ -1,0 +1,103 @@
+namespace harness
+
+// Each build publishes numbers only after every source-list, diagnostic,
+// package and worker check has passed on both platforms.
+priv fn metric_rows(text: str) -> Vec<(str, str)> fails { Failure } {
+    let lines = text.trim().lines()
+    if lines.is_empty() || lines[0] != "metric\tratio" { fail Failure { message: "missing KPI header" } }
+    let rows: Vec<(str, str)> = []
+    let names: Vec<str> = []
+    for i in 1..lines.len() {
+        let .Some((name, value)) = cut(lines[i], "\t") else { fail Failure { message: "malformed metric" } }
+        if name.is_empty() || names.contains(name) || !(number(value)? > 0.0) || fixed(number(value)?, 6) != value {
+            fail Failure { message: "duplicate or invalid KPI $name" }
+        }
+        names.push(name.clone())
+        rows.push((name, value))
+    }
+    rows
+}
+
+priv fn comparison_table(arm: str, x64: str, expected: u64) -> str fails { Failure } {
+    let a = metric_rows(arm)?
+    let b = metric_rows(x64)?
+    if a.len() != expected || b.len() != expected { fail Failure { message: "incomplete KPI run" } }
+    let report = "| Measurement | ARM64 | x64 |\n|---|---:|---:|\n"
+    for i in 0..a.len() {
+        if a[i].0 != b[i].0 { fail Failure { message: "different KPI definitions on the two platforms" } }
+        report.push("| ${a[i].0} | ${fixed(number(a[i].1)?, 3)}× | ${fixed(number(b[i].1)?, 3)}× |\n")
+    }
+    report
+}
+
+test "both CPU reports must have the same complete set of positive measurements" {
+    let a = "metric\tratio\nFull time\t1.500000\n"
+    let b = "metric\tratio\nFull time\t1.250000\n"
+    assert comparison_table(a, b, 1)?.contains("| Full time | 1.500× | 1.250× |")
+    assert (try comparison_table(a, b, 2)) is .Err(_)
+    assert (try comparison_table(a, b.replace("Full", "Fast"), 1)) is .Err(_)
+    assert (try comparison_table(a, b.replace("1.250000", "0.000000"), 1)) is .Err(_)
+    assert (try metric_rows("${a}Full time\t1.230000\n")) is .Err(_)
+}
+
+priv struct RunId { commit: str, id: str }
+
+priv fn append_history(previous: str, run: RunId, arm: str, x64: str) -> str fails { Failure } {
+    let RunId { commit, id } = run.clone()
+    let history = "commit\trun\tcpu\tmetric\tratio\n"
+    for line in previous.lines() {
+        if line.is_empty() || line.starts_with("commit\t") || line.starts_with("$commit\t$id\t") { continue }
+        history.push("$line\n")
+    }
+    for (cpu, data) in [("ARM64", arm.clone()), ("X64", x64.clone())] {
+        for (label, value) in metric_rows(data)? {
+            history.push("$commit\t$id\t$cpu\t$label\t$value\n")
+        }
+    }
+    history
+}
+
+test "replaying the same Actions run replaces its rows and retains earlier runs" {
+    let sample = "metric\tratio\nFull time\t1.000000\n"
+    let first = append_history("", RunId { commit: "abcd", id: "123" }, sample, sample)?
+    let again = append_history(first, RunId { commit: "abcd", id: "123" }, sample, sample)?
+    assert again == first
+    assert append_history(again, RunId { commit: "abcd", id: "124" }, sample, sample)?.trim().lines().len() == 5
+}
+
+fn report_kpis(args: Vec<str>) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    if args.len() != 1 { fail Failure { message: "expected report DIRECTORY" } }
+    let dir = args[0]
+    let .Some(id) = std.sys.Env.var("GITHUB_RUN_ID") else { fail Failure { message: "missing run ID" } }
+    let .Some(repo) = std.sys.Env.var("GITHUB_REPOSITORY") else { fail Failure { message: "missing repository" } }
+    let .Some(commit) = std.sys.Env.var("GITHUB_SHA") else { fail Failure { message: "missing commit" } }
+    let url = "${std.sys.Env.var("GITHUB_SERVER_URL") ?? "https://github.com"}/$repo"
+    for cpu in ["ARM64", "X64"] {
+        if read_text("$dir/$cpu/commit.txt")?.trim() != commit { fail Failure { message: "wrong $cpu commit" } }
+    }
+    let arm = read_text("$dir/ARM64/metrics.tsv")?
+    let x64 = read_text("$dir/X64/metrics.tsv")?
+    let table = comparison_table(arm, x64, KPI_COUNT)?
+    let report = "# blood-tsrs KPIs\n\n[${commit[0..7]}]($url/commit/$commit) · [Actions run $id]($url/actions/runs/$id) · [History](history.tsv) · [Method]($url/blob/$commit/BENCHMARKS.md)\n\n"
+    report.push("Each single-check ratio is the geometric mean of four ratios of medians, excluding startup. The baseline is the published tsrs CLI unless specified. A time ratio of 1.5 means the numerator took 50% longer. For 1 worker time / 4 workers, a larger ratio means more speedup. The batch rows use TSRS_FAST=1.\n\n")
+    report.push(table)
+    report.push("\n## Measurements\n\n| Suite | ARM64 | x64 |\n|---|---|---|\n")
+    for (name, path) in [
+        ("Full check", "single"), ("--noCheck", "frontend")
+        ("Cargo release", "cargo-single"), ("Cargo release with --noCheck", "cargo-frontend")
+        ("Fast preset", "fast"), ("Independent requests", "parallel")
+    ] {
+        for cpu in ["ARM64", "X64"] {
+            for file in ["summary.md", "times.tsv"] {
+                if !exists("$dir/$cpu/$path/$file") { fail Failure { message: "missing $cpu/$path/$file" } }
+            }
+        }
+        report.push("| $name | [Results](ARM64/$path/summary.md) · [Times](ARM64/$path/times.tsv) | [Results](X64/$path/summary.md) · [Times](X64/$path/times.tsv) |\n")
+    }
+    report.push("\nInstruction ratios use retired user instructions on ARM64 and separate Cachegrind runs on x64. See [ARM64](ARM64/runner.txt) and [x64](X64/runner.txt) runner details before comparing different runs.\n")
+    let previous = if exists("$dir/history.tsv") { read_text("$dir/history.tsv")? } else { "" }
+    write_text("$dir/history.tsv", append_history(previous, RunId { commit, id }, arm, x64)?)?
+    write_text("$dir/KPI.md", report)?
+    say(table)?
+}

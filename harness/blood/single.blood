@@ -1,0 +1,85 @@
+namespace harness
+
+@derive(Copy, Eq)
+enum Comparison { WasmInputs, NativeBuilds }
+
+// The native control in every triple is the published Linux CLI. Compare the
+// two Wasm variants in one triple and the two native builds in another.
+fn Tools.single(t: Tools, dir: str, out: str, arch: str, engines: Vec<Engine>, version: str, no_check: bool, comparison: Comparison, mut metrics: str) needs { Machine } fails { Failure } {
+    let cargo = comparison == .NativeBuilds
+    make_dir(out)?
+    let root = "$dir/inputs"
+    tsrs_smoke(root, version, engines[0].program, engines)?
+    if no_check { tsrs_check_front_end(root, engines)? }
+    let cpu = tsrs_pin()?
+    let task = if no_check { "--noCheck" } else { "Full check" }
+    let a = engines[1].name
+    let b = engines[2].name
+    let report = "## $task on $arch, tsrs $TSRS_VERSION\n\n"
+    report.push("All three commands share logical CPU $cpu. Each starts a fresh process with warm file caches. Native runs with --singleThreaded and RAYON_NUM_THREADS=1. Blood uses BLOOD_THREADS=1. TSRS_FAST is off.\n\n")
+    report.push("The $SINGLE_ROUNDS rounds rotate through all six orders. Times include process startup, file access and exit. Startup alone runs --version and is excluded from the geometric mean. File lists, diagnostics and exit codes are checked separately.\n\n")
+    if cargo {
+        report.push("Cargo release uses the upstream GNU CLI without PGO or BOLT. Both native commands use the same standard libraries.\n\n")
+    } else {
+        report.push("npm and simd128 are the two Blood executables. Both use ThinLTO and training on the TypeScript declarations.\n\n")
+    }
+    report.push("| Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
+    let ratios = "\nRatios of median elapsed times. Lower is faster for the numerator.\n\n| Project | $b / $a | $a / native | $b / native |\n|---|---:|---:|---:|\n"
+    let paired = "\nPaired rounds for $b against $a.\n\n| Project | Faster rounds | Median paired ratio | Peak MB ratio |\n|---|---:|---:|---:|\n"
+    let counts = ""
+    if !cargo {
+        let method = if arch == "x64" { "Separate Cachegrind runs, measured outside the timing loop" } else { "Median retired user instructions" }
+        counts.push("\n$method, in millions.\n\n| Project | npm | simd128 | simd128 / npm |\n|---|---:|---:|---:|\n")
+    }
+    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let sums: Vec<f64> = [0.0, 0.0, 0.0]
+    let rss = 0.0
+    let instructions = 0.0
+    let entries = 0u64
+    for (name, entry, minimum) in tsrs_projects() {
+        let startup = entry.is_empty()
+        let flags = tsrs_task_flags(name, entry, no_check)
+        if !startup { tsrs_verify(dir, name, entry, minimum, flags, engines)? }
+        let wanted = if startup { version } else { "" }
+        let times = t.tsrs_times(name, engines, flags, SINGLE_ROUNDS, wanted, mut log)?
+        let ms: Vec<f64> = []
+        for j in 0..engines.len() {
+            let (line, median) = tsrs_row(name, engines[j].name, times[j])
+            report.push(line)
+            ms.push(median)
+        }
+        let relative = [ms[2] / ms[1], ms[1] / ms[0], ms[2] / ms[0]]
+        ratios.push("| $name |")
+        for j in 0..relative.len() {
+            ratios.push(" ${fixed(relative[j], 3)}× |")
+            if !startup { sums[j] += std.f64.ln(relative[j]) }
+        }
+        ratios.push("\n")
+        paired.push(tsrs_pairs(name, times[1], times[2]))
+        if !startup {
+            entries += 1
+            rss += std.f64.ln(peak(times[1]) / peak(times[0]))
+        }
+        write_text("$out/times.tsv", log)?
+        if !cargo {
+            let normal = tsrs_instructions(out, name, engines[1], flags, wanted, times[1], arch == "x64")?
+            let simd = tsrs_instructions(out, name, engines[2], flags, wanted, times[2], arch == "x64")?
+            counts.push("| $name | ${fixed(normal, 2)} | ${fixed(simd, 2)} | ${fixed(simd / normal, 3)}× |\n")
+            if !startup { instructions += std.f64.ln(simd / normal) }
+        }
+    }
+    report.push("${ratios}| Geometric mean |")
+    for sum in sums { report.push(" ${fixed(geomean(sum, entries), 3)}× |") }
+    report.push("\n$paired$counts")
+    if cargo {
+        metric(mut metrics, "$task time / Cargo release", geomean(sums[0], entries))
+    } else {
+        metric(mut metrics, "$task time / published native", geomean(sums[1], entries))
+        metric(mut metrics, "$task SIMD time / published native", geomean(sums[2], entries))
+        metric(mut metrics, "$task peak RSS / published native", geomean(rss, entries))
+        metric(mut metrics, "$task SIMD instructions / npm", geomean(instructions, entries))
+    }
+    report.push(tsrs_phase_table(out, engines, SINGLE_ROUNDS, no_check)?)
+    write_text("$out/summary.md", report)?
+    say(report)?
+}

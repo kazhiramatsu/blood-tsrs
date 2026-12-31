@@ -1,6 +1,6 @@
 # blood-tsrs
 
-[![CI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) [![Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml)
+[![CI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) [![KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) [![Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml)
 
 ## What is blood-tsrs?
 
@@ -89,6 +89,8 @@ The [worker pool](host/app/main.blood) can finish the checks in either order. It
 
 ## Performance
 
+The [KPI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) compares the packaged executables with native tsrs on both CPU architectures. See [how to repeat the comparison](BENCHMARKS.md#repeating-the-comparison) for the inputs, raw timings and instruction counters.
+
 The [December 2026 measurements](BENCHMARKS.md) used Linux ARM64 and x64 runners. The single-check comparison uses the published Wasm and native tsrs releases on one logical CPU. Values are geometric means of median elapsed time ratios over four TypeScript entry points.
 
 | Measurement | ARM64 | x64 |
@@ -154,9 +156,11 @@ The output is `target/harness/tsrs-wasm2blood-7.1.0-linux-<cpu>-<module>.tar.gz`
 
 </details>
 
-### CI and local development
+### CI and KPIs
 
-[CI](.github/workflows/check.yml) runs `./harness.sh check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. Use `./harness.sh lint` locally for type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Run full builds, tests and measurements on GitHub Actions.
+[CI](.github/workflows/check.yml) runs `./harness.sh check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. Changes to the build, host or measurements on `main` also run [KPI](.github/workflows/kpi.yml). The [measurement harness](harness/blood/kpi.blood) verifies both packages, source lists, diagnostics and exit codes. A completed run on `main` publishes its comparisons and history to the `kpi` branch.
+
+Use `./harness.sh lint` locally for type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Run full builds, tests and measurements on GitHub Actions.
 
 ### License
 
