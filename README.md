@@ -6,7 +6,7 @@ This project maintains the host, build and [performance comparisons](BENCHMARKS.
 
 ## Run the checker
 
-Download an artifact from [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml). Choose `tsrs-linux-ARM64` for ARM64 or `tsrs-linux-X64` for x64. Unzip the artifact and extract its tarball on Linux. For example, the x64 build of the published module uses the following paths.
+Open **Actions** in this repository and download an artifact from a successful [Build tsrs](.github/workflows/build.yml) run. Choose `tsrs-linux-ARM64` for ARM64 or `tsrs-linux-X64` for x64. Unzip the artifact and extract its tarball on Linux. For example, the x64 build of the published module uses the following paths.
 
 ```sh
 tar -xzf tsrs-wasm2blood-7.1.0-linux-x86_64-npm.tar.gz
@@ -15,7 +15,7 @@ sha256sum -c SHA256SUMS
 exe="$PWD/tsrs"
 ```
 
-Set `PROJECT` to the absolute path of a trusted source tree. Keep it unchanged while the checker runs. The [host](https://github.com/kazhiramatsu/blood-tsrs/blob/main/host/imports.blood) is read-only and rejects parent traversal and symbolic links below the root. Use `--noEmit` for every check.
+Set `PROJECT` to the absolute path of a trusted source tree. Keep it unchanged while the checker runs. The [host](host/imports.blood) is read-only and rejects parent traversal and symbolic links below the root. Use `--noEmit` for every check.
 
 ```sh
 cd "$PROJECT"
@@ -30,11 +30,11 @@ BLOOD_THREADS=2 TSRS_FAST=1 "$exe" --blood-batch \
   --noEmit --strict src/main.ts --blood-next --noEmit --strict tests/check.ts
 ```
 
-`--blood-next` separates independent requests. The [worker pool](https://github.com/kazhiramatsu/blood-tsrs/blob/main/host/app/main.blood) creates one instance per request, preserves output order and returns the first nonzero status in that order. A single request uses one worker. `TSRS_FAST=1` selects the tsrs `--fast` preset. All builds preserve the original allocator with `--keep-malloc`.
+`--blood-next` separates independent requests. The [worker pool](host/app/main.blood) creates one instance per request, preserves output order and returns the first nonzero status in that order. A single request uses one worker. `TSRS_FAST=1` selects the tsrs `--fast` preset. All builds preserve the original allocator with `--keep-malloc`.
 
 ## Build on GitHub Actions
 
-Run [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/build.yml) manually. One x64 runner prepares the input. Both CPU jobs check its SHA-256 before translation. The build harness fetches [the pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/converter) and builds it with Blood 0.0.28. Only the converter package is checked out. No sibling checkout is required.
+In **Actions**, select [Build tsrs](.github/workflows/build.yml), choose **Run workflow** and select the Wasm input. One x64 runner prepares the input. Both CPU jobs check its SHA-256 before translation. The build harness fetches [the pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/converter) and builds it with Blood 0.0.28. Only the converter package is checked out. No sibling checkout is required.
 
 | Input | Source |
 |---|---|
@@ -42,7 +42,7 @@ Run [Build tsrs](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/bu
 | `source` | Rebuild the published module from the pinned Rust source and verify the same digest. |
 | `simd128` | Rebuild with `+simd128` and verify the separate SIMD digest. |
 
-The [Blood build script](https://github.com/kazhiramatsu/blood-tsrs/blob/main/harness/blood/tsrs_build.blood) runs through `./harness.sh`. In a clean Ubuntu 24.04 GitHub Actions job with Clang 18, LLD 18, the Clang profile runtime and LLVM 18 on PATH, choose one of these commands.
+The [Blood build script](harness/blood/tsrs_build.blood) runs through `./harness.sh`. In a clean Ubuntu 24.04 GitHub Actions job with Clang 18, LLD 18, the Clang profile runtime and LLVM 18 on PATH, choose one of these commands.
 
 ```sh
 ulimit -s 262144
@@ -51,7 +51,7 @@ ulimit -s 262144
 ./harness.sh build --simd128
 ```
 
-Add `--wasm-only` to stop after writing `target/harness/tsrs-input-<module>/tsrs.wasm`. The [source build](https://github.com/kazhiramatsu/blood-tsrs/blob/main/harness/blood/tsrs_wasm.blood) uses Git and rustup. It checks out [tsrs a65767f](https://github.com/oxc-project/tsrs/tree/a65767fabed748f84e7293abfa4c853a02f560be) under `RUNNER_TEMP` and follows the [release recipe](https://github.com/oxc-project/tsrs/blob/a65767fabed748f84e7293abfa4c853a02f560be/tools/wasm/build.sh). It uses Rust 1.100.1, `wasm32-wasip1`, `opt-level=s`, fat LTO, one codegen unit and Binaryen 133 `-Os`. The SIMD build adds `-C target-feature=+simd128`.
+Add `--wasm-only` to stop after writing `target/harness/tsrs-input-<module>/tsrs.wasm`. The [source build](harness/blood/tsrs_wasm.blood) uses Git and rustup. It checks out [tsrs a65767f](https://github.com/oxc-project/tsrs/tree/a65767fabed748f84e7293abfa4c853a02f560be) under `RUNNER_TEMP` and follows the [release recipe](https://github.com/oxc-project/tsrs/blob/a65767fabed748f84e7293abfa4c853a02f560be/tools/wasm/build.sh). It uses Rust 1.100.1, `wasm32-wasip1`, `opt-level=s`, fat LTO, one codegen unit and Binaryen 133 `-Os`. The SIMD build adds `-C target-feature=+simd128`.
 
 | Module | Bytes | SHA-256 |
 |---|---:|---|
@@ -70,4 +70,4 @@ Over four TypeScript entry points on one logical CPU, the published module compi
 
 ## Development
 
-Use `./harness.sh lint` for local type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. The build and check commands run this setup automatically. The [host tests](https://github.com/kazhiramatsu/blood-tsrs/blob/main/harness/blood/tsrs_host_tests.blood) use small Wasm modules to exercise output order, exit codes, directory handling and read-only imports. GitHub Actions runs them with `./harness.sh check`. Run full builds and performance measurements on GitHub Actions.
+Use `./harness.sh lint` for local type checking and linting. `./harness.sh setup` builds the pinned converter into `target/wasm2blood`. Building a checker and running host tests both set up the converter automatically. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to exercise output order, exit codes, directory handling and read-only imports. GitHub Actions runs them with `./harness.sh check`. Run full builds and performance measurements on GitHub Actions.

@@ -25,6 +25,21 @@ priv fn verify_tsrs(dir: str, exe: str) -> str needs { Machine } fails { Failure
     version.trim().clone()
 }
 
+// The archive contains the two guides. Pin links to source files to the
+// repository and commit that actually built the binary, including on forks.
+priv fn archive_readme(text: str, repo: str, commit: str) -> str {
+    let source = "$repo/blob/$commit"
+    text.replace("](host/", "]($source/host/")
+        .replace("](harness/", "]($source/harness/")
+        .replace("](.github/workflows/", "]($repo/actions/workflows/")
+}
+
+test "archive links point at the source commit while the report stays local" {
+    let guide = "[host](host/a) [build](harness/b) [action](.github/workflows/c) [data](BENCHMARKS.md)"
+    assert archive_readme(guide, "https://github.com/demo/repo", "v1") ==
+        "[host](https://github.com/demo/repo/blob/v1/host/a) [build](https://github.com/demo/repo/blob/v1/harness/b) [action](https://github.com/demo/repo/actions/workflows/c) [data](BENCHMARKS.md)"
+}
+
 fn Tools.package_tsrs(t: Tools, options: Vec<str>) needs { Machine } fails { Failure } {
     tsrs_ci()?
     let (input, only) = TsrsInput.parse(options)?
@@ -45,7 +60,10 @@ fn Tools.package_tsrs(t: Tools, options: Vec<str>) needs { Machine } fails { Fai
     let origin = if input == .Published { "@tsrs/wasm@$TSRS_VERSION" } else { "${input.label()}, Rust 1.100.1 -Os, Binaryen 133 -Os" }
     let info = "$version\n${platform()}\nblood-tsrs $commit\nwasm2blood $WASM2BLOOD_REVISION\ntsrs $TSRS_REVISION\ninput $origin\nBlood $blood --release --lto thin\nPGO typescript@5.9.3/lib/typescript.d.ts\n$llvm\n"
     write_text("$folder/BUILD.txt", info)?
-    run(program("cp", [t.at("README.md"), t.at("BENCHMARKS.md"), folder.clone()]))?
+    let .Some(project) = std.sys.Env.var("GITHUB_REPOSITORY") else { fail Failure { message: "missing GITHUB_REPOSITORY" } }
+    let server = std.sys.Env.var("GITHUB_SERVER_URL") ?? "https://github.com"
+    write_text("$folder/README.md", archive_readme(read_text(t.at("README.md"))?, "$server/$project", commit))?
+    run(program("cp", [t.at("BENCHMARKS.md"), folder.clone()]))?
     let upstream = "https://raw.githubusercontent.com/oxc-project/tsrs/$TSRS_REVISION"
     for (file, sha) in [
         ("LICENSE", "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47")
