@@ -6,7 +6,7 @@
 
 blood-tsrs lets you turn [tsrs 7.1.0](https://github.com/oxc-project/tsrs/tree/v7.1.0) into a native TypeScript checker on your own machine using [wasm2blood](https://github.com/kazhiramatsu/wasm2blood).
 
-[Quick Start](#quick-start) · [Examples](#examples) · [Parallel checks](#parallel-checks-with-ordered-output) · [Performance](#performance) · [Limitations](#compatibility--limitations)
+[Quick Start](#quick-start) · [Examples](#examples) · [Parallel checks](#parallel-checks-with-ordered-output) · [Performance](#performance) · [Limitations](#compatibility--limitations) · [CI and KPIs](#ci-and-kpis)
 
 ## Why blood-tsrs?
 
@@ -173,9 +173,13 @@ The [original verification](BENCHMARKS.md#standalone-build-verification) used a 
 
 ### CI and KPIs
 
-[CI](.github/workflows/check.yml) runs `./blood-tsrs check` on Linux x64 and ARM64. The [host tests](harness/blood/tsrs_host_tests.blood) use small Wasm modules to check output order, exit codes, directory handling and read-only imports. [Verify local build](.github/workflows/build.yml) runs the conversion and examples without the GitHub Actions environment variables used by CI.
+| Workflow | When it runs | What it checks |
+|---|---|---|
+| [CI](.github/workflows/check.yml) | Pushes except to `kpi`, pull requests and manual runs | `./blood-tsrs check` runs lint and [host tests](harness/blood/tsrs_host_tests.blood) on Linux x64 and ARM64. |
+| [Verify local build](.github/workflows/build.yml) | Manual, choose `npm`, `source` or `simd128` | Runs the [local commands](BENCHMARKS.md#standalone-build-verification) on both Linux architectures and Apple Silicon. |
+| [KPI](.github/workflows/kpi.yml) | Changes on `main` to the host, CLI, harness, build workflow or KPI workflow, plus manual runs | Builds and measures both Wasm variants on each Linux runner. Records [16 metrics per CPU](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) covering time, peak RSS, instructions and parallel checks. |
 
-[KPI](.github/workflows/kpi.yml) builds both variants on each measuring runner and checks their identities, digests, source lists, diagnostics and exit codes. It uploads only text reports and lists of input files. A successful run on `main` updates the [comparisons](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) and [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv). The workflows leave Wasm, generated code and binaries on the temporary runner.
+For a manual run, open [Actions](https://github.com/kazhiramatsu/blood-tsrs/actions), choose a workflow and select **Run workflow**. The KPI job validates input hashes, file lists, diagnostics and exit codes. It updates the [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) only when both CPUs report a complete set for the same commit on `main`. Only text reports and lists of input files are uploaded. The Wasm, Blood output and executables stay on the temporary runners.
 
 Use `./blood-tsrs lint` locally for type checking and linting. `./blood-tsrs setup` builds just the [pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/converter) into `target/wasm2blood`. The full test suite and measurements run in GitHub Actions.
 

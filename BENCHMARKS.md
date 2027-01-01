@@ -132,6 +132,10 @@ b.ne 0x6bbc6c
 
 ## Standalone build verification
 
+At [blood-tsrs b1753ec](https://github.com/kazhiramatsu/blood-tsrs/tree/b1753ec6ca2d91a4ccca1677ae3014af9d37d17d), [npm](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53090058461), [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53090061083) and [simd128](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53090063418) each passed on Linux x64, Linux ARM64 and macOS ARM64. All nine jobs ran `blood-tsrs convert`, `build` and the [CLI examples](README.md#examples) with `CI`, `GITHUB_ACTIONS`, `RUNNER_TEMP` and the GitHub repository identifiers unset. A modified input failed the digest check. Restoring the original input produced a working checker. Each job verified the executable, an ordered batch and the TS2322 exit status without uploading the build.
+
+### Earlier Linux builds
+
 At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d511d592923df63b629881575095f08c8), all six Linux builds passed their checksum and execution checks. Each job exercised the fast flag and an ordered batch with a TS2322 diagnostic and exit status 2. The links below record those historical checks. Use the [local build steps](README.md#quick-start) to generate your own executable.
 
 | GitHub Actions build | Input Wasm SHA-256 | ARM64 executable | x64 executable |
@@ -140,13 +144,13 @@ At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d
 | [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688) | `7fe978aa6c8a` | [`2c4b86f5c34b`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233820) | [`75a546d3dbb5`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233739) |
 | [simd128](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813) | `16b2ec4e1797` | [`05fbe89fc232`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663282) | [`ce3c29be6fa8`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663277) |
 
-The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The source Wasm for both CPUs was compiled on Linux x64. The final compilation ran separately on each CPU.
+The table shows SHA-256 prefixes. A single Linux x64 job prepared the source Wasm for both CPUs, matching the full digest of the npm input. The npm and source executables had different digests on each CPU.
 
 ## Repeating the comparison
 
 ### Run the current benchmarks
 
-Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. Changes to the host, harness and build or KPI workflows on `main` also start a run. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
+Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. A push to `main` starts a run when it changes the host, CLI, harness, build workflow or KPI workflow. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
 
 Each CPU job builds both variants from its own checkout with `./blood-tsrs build` and `./blood-tsrs build --simd128`. The harness checks the executable hashes, build identities and Wasm digests on that same runner, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
 
@@ -167,4 +171,4 @@ Only complete results from the same commit on both architectures enter `KPI.md` 
 
 ### Earlier measurements
 
-The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](.github/workflows/build.yml) verifies the local conversion and checks the CLI independently of the KPI run. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the two reference hashes first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.
+The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](.github/workflows/build.yml) verifies the local conversion and checks the CLI independently of the KPI run. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the published and SIMD hashes for the selected build host first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.
