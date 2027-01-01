@@ -175,11 +175,13 @@ The [original verification](BENCHMARKS.md#standalone-build-verification) used a 
 
 | Workflow | When it runs | What it checks |
 |---|---|---|
-| [CI](.github/workflows/check.yml) | Pushes except to `kpi`, pull requests and manual runs | `./blood-tsrs check` runs lint and [host tests](harness/blood/tsrs_host_tests.blood) on Linux x64 and ARM64. |
+| [CI](.github/workflows/check.yml) | Pushes except to `kpi`, pull requests and manual runs | `./blood-tsrs check` runs lint and [host tests](harness/blood/tsrs_host_tests.blood) on Linux x64 and ARM64. Manual runs also check Wasmer and Wasmtime against native tsrs. |
 | [Verify local build](.github/workflows/build.yml) | Manual, choose `npm`, `source` or `simd128` | Runs the [local commands](BENCHMARKS.md#standalone-build-verification) on both Linux architectures and Apple Silicon. |
-| [KPI](.github/workflows/kpi.yml) | Changes on `main` to the host, CLI, harness, build workflow or KPI workflow, plus manual runs | Builds and measures both Wasm variants on each Linux runner. Records [16 metrics per CPU](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) covering time, peak RSS, instructions and parallel checks. |
+| [KPI](.github/workflows/kpi.yml) | Changes on `main` to the host, CLI, harness, build workflow or KPI workflow, plus manual runs | Records [28 metrics per CPU](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) covering time, peak RSS, instructions, parallel checks and comparisons with Wasmer and Wasmtime. |
 
-For a manual run, open [Actions](https://github.com/kazhiramatsu/blood-tsrs/actions), choose a workflow and select **Run workflow**. The KPI job validates input hashes, file lists, diagnostics and exit codes. It updates the [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) only when both CPUs report a complete set for the same commit on `main`. Only text reports and lists of input files are uploaded. The Wasm, Blood output and executables stay on the temporary runners.
+To repeat just the [four-way comparison](BENCHMARKS.md#comparing-wasmer-and-wasmtime), open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml), select **Run workflow** and enable `runtimes_only`. Download `kpi-ARM64` and `kpi-X64` from the run. This option leaves the published KPIs unchanged.
+
+The KPI job validates input hashes, file lists, diagnostics and exit codes. It updates the [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) only when both CPUs report a complete set for the same commit on `main`. Only text reports and lists of input files are uploaded. The Wasm, Blood output and executables stay on the temporary runners.
 
 Use `./blood-tsrs lint` locally for type checking and linting. `./blood-tsrs setup` builds just the [pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/2bf1774/converter) into `target/wasm2blood`. The full test suite and measurements run in GitHub Actions.
 

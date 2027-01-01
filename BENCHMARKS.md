@@ -148,11 +148,30 @@ The table shows SHA-256 prefixes. A single Linux x64 job prepared the source Was
 
 ## Repeating the comparison
 
+### Comparing Wasmer and Wasmtime
+
+The [runtime comparison](harness/blood/runtime_bench.blood) runs four complete commands on one Linux logical CPU. Each uses tsrs 7.1.0. The three Wasm hosts start from the same `@tsrs/wasm` input with SHA-256 `7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f`.
+
+| Command | Preparation on the measuring runner | Each timed process |
+|---|---|---|
+| Native tsrs | Verify the published Linux package | Run the release CLI with `--singleThreaded` and `RAYON_NUM_THREADS=1` |
+| blood-tsrs | Translate with wasm2blood, then compile with ThinLTO and profile training | Start the [Blood host](host/app/main.blood) with `BLOOD_THREADS=1` |
+| Wasmer 7.6.0 | Compile with `wasmer compile --llvm` | [Load the compiled module](harness/programs/wasmer.cpp) through the Wasmer C API |
+| Wasmtime 52.0.1 | Compile and serialize with the Wasmtime C API | [Load the serialized module](harness/programs/wasmtime.cpp) through the same C API |
+
+The [build steps](harness/blood/runtimes.blood) verify the [runtime archives](harness/runtimes.txt) and record the archive, adapter and compiled module hashes in `runner.txt`. The two C++ adapters share a [read-only implementation](harness/programs/tsrs_host.h) of the `tsrs_host.fs` and `fs_take` imports. Both use the runtime's own WASI implementation and call `_initialize`, `tsrs_input` and `tsrs_run`. The Blood host uses its own directory cache. These differences and the build profiles affect the comparison.
+
+For each of [four entry points](harness/blood/fixtures.blood), the harness runs all 24 orders of the four commands with warm file caches. Each sample includes process creation, module loading, initialization, file access and exit. Compilation and training finish before timing. The separate `--version` row shows the cost of a short invocation. It has zero weight in the geometric means. No startup time is subtracted from the project measurements.
+
+The three suites select `TSRS_FAST=0`, `TSRS_FAST=1` and `TSRS_FAST=0 --noCheck` respectively. For each suite, the harness checks version output, diagnostics and exit status against native tsrs and compares the full file list before timing each project. In separate processes it also compares compiler counters with explicit `--fast` and `--fast false` overrides. The `--noCheck` measurements still include loading, parsing, binding and other work. For phase timings, see the separate `--diagnostics` samples in `phases.tsv`.
+
 ### Run the current benchmarks
 
-Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. A push to `main` starts a run when it changes the host, CLI, harness, build workflow or KPI workflow. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
+Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. Enable `runtimes_only` to run `./blood-tsrs measure --runtimes-only` and download just the three four-way comparisons. This skips the SIMD and Cargo builds and leaves the published history unchanged. Leave the option off for the full run.
 
-Each CPU job builds both variants from its own checkout with `./blood-tsrs build` and `./blood-tsrs build --simd128`. The harness checks the executable hashes, build identities and Wasm digests on that same runner, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
+A push to `main` starts a full run when it changes the host, CLI, harness, build workflow or KPI workflow. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests. Its manual run also exercises the two runtime adapters on the published module with `./blood-tsrs runtimes`.
+
+In a full run, each CPU job builds both variants from its own checkout with `./blood-tsrs build` and `./blood-tsrs build --simd128`. The harness checks the executable hashes, build identities and Wasm digests on that same runner, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
 
 The published npm Wasm stays identical on all CPUs. In [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089598437) and [SIMD](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089600943) rebuilds, Rust produced different bytes on Linux x64, Linux ARM64 and macOS ARM64 before Binaryen ran. Each build now checks the [digest for its host](README.md#build-options). Compare the SHA-256 values in `runner.txt` when comparing runs. In particular, the current ARM64 SIMD comparison includes a change of build host relative to the published Wasm. The earlier ARM64 run used a SIMD module prepared on x64.
 
@@ -162,6 +181,7 @@ The published npm Wasm stays identical on all CPUs. In [source](https://github.c
 | `cargo-single` and `cargo-frontend` | Published native, Cargo release and blood-tsrs npm on one CPU | 36 | Identical native standard libraries |
 | `fast` | Normal and fast for two engines, first unpinned native and Node, then pinned native and blood-tsrs | 24 | `presets.tsv` for environment and CLI overrides |
 | `parallel` | One, two and four workers for blood-tsrs and the native scheduler | 24 | `workers.tsv` for request order, worker IDs and exit status |
+| `runtimes`, `runtimes-fast` and `runtimes-frontend` | Native tsrs, blood-tsrs, Wasmer LLVM and Wasmtime on one CPU | 24 | `phases.tsv` for all three and `presets.tsv` for the fast preset |
 
 The frontend suites pass `--noCheck`. A semantic error must disappear, while a syntax error still produces TS1109. All suites check file lists with `--listFiles` and test TS2322 separately. For the parallel comparison, each native worker runs a fresh process. Its peak RSS is the highest per-process peak reported by `wait4`. Concurrent native memory use can be higher.
 
