@@ -1,0 +1,104 @@
+namespace harness
+
+priv fn wat_function(line: str) -> Option<u64> {
+    if !line.starts_with("(func ") { return .None }
+    let .Some((_, after)) = cut(line, "(;") else { return .None }
+    let .Some((id, _)) = cut(after, ";)") else { return .None }
+    let n: Option<u64> = try std.num.parse_u64(id)
+    n
+}
+
+priv fn pair(name: str, pattern: str) -> bool {
+    name == pattern || name.starts_with("$pattern ") || name.starts_with("$pattern)")
+}
+
+fn check_origin(t: Tools) needs { Machine } fails { Failure } {
+    let file = t.tsrs_module(.Published)?
+    t.test_tools()?
+    let wat = t.programs("npm/guest.wat")
+    run(program(t.at(".tools/wasm-tools/wasm-tools"), ["print", file.clone(), "-o", wat.clone()]))?
+    let original: Vec<u64> = Vec.filled(65536u64, 0u64)
+    let translated: Vec<u64> = Vec.filled(65536u64, 0u64)
+    let active = 0u64
+    let funcs = 0u64
+    let bulk = 0u64
+    let binder = 0u64
+    let field = 0u64
+    let matched = 0u64
+    let sequence = 0u64
+    let local1 = ""
+    let local2 = ""
+    let previous = ""
+    let stores = 0u64
+    let loads = 0u64
+    for raw in read_text(wat)?.lines() {
+        let line = raw.trim()
+        if line.starts_with("(data ") { break }
+        if wat_function(line) is .Some(id) {
+            active = id
+            funcs += 1
+            sequence = 0
+        }
+        if active == 0 { continue }
+        if pair(line, "memory.copy") { original[active] += 1; bulk += 1 }
+        if pair(line, "call 2157") { binder += 1 }
+        if line.starts_with("i64.store") || line.starts_with("i32.store") || line.starts_with("f32.store") || line.starts_with("f64.store") { stores += 1 }
+        if line.starts_with("i64.load") || line.starts_with("i32.load") || line.starts_with("f32.load") || line.starts_with("f64.load") { loads += 1 }
+        if pair(line, "i64.store") && pair(previous, "i64.load") {
+            field += 1
+            if active == 7160 {
+                if matched < 3 { say("wasm function 7160, operations ${sequence-3}..$sequence: $local1 / $local2 / $previous / $line")? }
+                if previous.contains("offset=8") && line.contains("offset=16") { matched += 1 }
+            }
+        }
+        if active == 7160 { local1 = move local2; local2 = previous.clone() }
+        previous = line.clone()
+        sequence += 1
+    }
+    remove(wat)?
+    let dir = t.programs("npm/tsrs")
+    let wrappers = Review {}
+    let x = Review {}
+    let emitted = 0u64
+    let field_stores = 0u64
+    let fbegin = 0u64
+    for entry in (std.sys.Fs.list(dir) ?? []) {
+        if !entry.name.starts_with("code_") || !entry.name.ends_with(".blood") { continue }
+        let id = 0u64
+        let n = 0u64
+        for raw in read_text("$dir/${entry.name}")?.lines() {
+            n += 1
+            let line = raw.trim()
+            if cut(line, "priv fn ") is .Some((_, tail)) && cut(tail, "(") is .Some((name, _)) {
+                id = whole(name[1..name.len()])?
+                continue
+            }
+            if line.contains("copy(mut m, ") || line.contains("copy16(mut m, ") { translated[id] += 1; emitted += 1 }
+            if line.contains("x2157(move pass(") { review_binder(mut x, "${entry.name}:$n", line)? }
+            if line.contains("f2157(mut ") {
+                let merge = line.replace("f2157(mut m,", "x2157(move pass(mut m),").replace("f2157(mut w,", "x2157(move pass(mut w),")
+                review_binder(mut wrappers, "${entry.name}:$n", merge)?
+                fbegin += 1
+            }
+            if line.starts_with("st64(mut m, ") && line.contains(", ld64(m, ") { field_stores += 1 }
+        }
+    }
+    let discrepant = 0u64
+    let added = 0u64
+    let fewer = 0u64
+    for i in 0..original.len() {
+        if original[i] != translated[i] {
+            if discrepant < 8 { say("copy difference $i Wasm ${original[i]} Blood ${translated[i]}")? }
+            if original[i] < translated[i] { added += translated[i] - original[i] } else { fewer += original[i] - translated[i] }
+            discrepant += 1
+        }
+    }
+    say("origin functions=$funcs loads=$loads stores=$stores adjacent_64bit_load_store=$field x7160_offset_pair=$matched st64_containing_ld64=$field_stores")?
+    say("origin memory.copy=$bulk emitted=$emitted mismatched_functions=$discrepant added=$added fewer=$fewer")?
+    say("origin call_2157=$binder x=${x.calls} f=${wrappers.calls}")?
+    for i in 0..x.zeros.len() {
+        let zeros = x.zeros[i] + (if i < wrappers.zeros.len() { wrappers.zeros[i] } else { 0u64 })
+        say("origin binder p$i zero=$zeros/${x.calls+wrappers.calls}")?
+    }
+    if funcs == 0 || bulk == 0 || emitted == 0 || wrappers.calls != fbegin || matched == 0 { fail Failure { message: "verify source match" } }
+}

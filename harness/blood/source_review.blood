@@ -2,7 +2,7 @@ namespace harness
 
 // This is a read-only inspection of a fresh, uninstrumented conversion.
 // Only selected individual expressions, never complete files, leave the runner.
-priv struct Review {
+struct Review {
     functions: u64 = 0
     views: u64 = 0
     passes: u64 = 0
@@ -38,7 +38,7 @@ fn review_args(tail: str) -> Vec<str> fails { Failure } {
     fail Failure { message: "unfinished expression ${review_excerpt(tail)}" }
 }
 
-priv fn review_binder(mut r: Review, site: str, line: str) needs { Machine } fails { Failure } {
+fn review_binder(mut r: Review, site: str, line: str) needs { Machine } fails { Failure } {
     let .Some((prefix, tail)) = cut(line, "x2157(move pass(") else { return }
     let args = review_args("move pass($tail")?
     if r.calls == 0 { for _ in 2..args.len() { r.zeros.push(0u64) } }
@@ -72,6 +72,7 @@ priv fn review_copy(mut r: Review, site: str, line: str) needs { Machine } fails
 
 priv fn inspect_source(t: Tools) needs { Machine } fails { Failure } {
     tsrs_ci()?
+    check_origin(t)?
     let dir = t.programs("npm/tsrs")
     let files: Vec<str> = []
     for entry in (std.sys.Fs.list(dir) ?? []) {
