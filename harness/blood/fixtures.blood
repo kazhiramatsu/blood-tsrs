@@ -76,8 +76,7 @@ fn tsrs_smoke(root: str, version: str, native: Program, engines: Vec<Engine>) ne
     }
 }
 
-// Fetch the exact revisions into the CI scratch area. No package installation
-// or repository build scripts are needed for these source-only inputs.
+// Both the optional Rust build and the benchmark inputs use pinned checkouts.
 fn tsrs_checkout(dir: str, repo: str, revision: str) needs { Machine } fails { Failure } {
     if !exists("$dir/.git") {
         run(program("git", ["init", "-q", dir.clone()]))?

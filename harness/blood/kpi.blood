@@ -33,15 +33,15 @@ test "KPI uses the geometric mean of input ratios and the median process peak" {
     assert SINGLE_ROUNDS % 6 == 0 && PRESET_ROUNDS % 24 == 0 && BATCH_ROUNDS % 12 == 0
 }
 
-priv fn Tools.checked_package(t: Tools, input: TsrsInput, commit: str, root: str) -> Program needs { Machine } fails { Failure } {
-    let path = t.programs("tsrs-wasm2blood-$TSRS_VERSION-${platform()}-${input.label()}")
+priv fn Tools.checked_build(t: Tools, input: TsrsInput, commit: str, root: str) -> Program needs { Machine } fails { Failure } {
+    let path = t.programs(input.label())
     run(program("sha256sum", ["-c", "SHA256SUMS"]).in_dir(path))?
-    check_module("$path/tsrs.wasm", input)?
+    check_module(t.programs("tsrs-input-${input.label()}/tsrs.wasm"), input)?
     let info = read_text("$path/BUILD.txt")?.lines()
     for field in ["blood-tsrs $commit", "wasm2blood $WASM2BLOOD_REVISION", "tsrs $TSRS_REVISION", platform()] {
         if !info.contains(field) { fail Failure { message: "$path is missing build identity $field" } }
     }
-    tsrs_request("$path/tsrs", root, []).set("BLOOD_THREADS", "1")
+    tsrs_request("$path/app/pgo-thin", root, []).set("BLOOD_THREADS", "1")
 }
 
 fn Tools.measure_tsrs(t: Tools) needs { Machine } fails { Failure } {
@@ -53,8 +53,8 @@ fn Tools.measure_tsrs(t: Tools) needs { Machine } fails { Failure } {
     make_dir(root)?
     make_dir(out)?
     let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
-    let npm = t.checked_package(.Published, commit, root)?
-    let simd = t.checked_package(.Simd, commit, root)?
+    let npm = t.checked_build(.Published, commit, root)?
+    let simd = t.checked_build(.Simd, commit, root)?
     native_package(dir, arch)?
     npm_package("$dir/wasm", TsrsPackage { name: "@tsrs/wasm", version: TSRS_VERSION, integrity: TSRS_WASM_INTEGRITY })?
     check_module("$dir/wasm/tsrs.wasm", .Published)?

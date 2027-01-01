@@ -1,15 +1,24 @@
 namespace harness
 
 const USAGE: str = "Usage
-  ./harness.sh build [--from-source | --simd128] [--wasm-only]
-  ./harness.sh run PROJECT --noEmit FLAGS [--blood-next --noEmit FLAGS ...]
-  ./harness.sh setup
-  ./harness.sh check
-  ./harness.sh measure
-  ./harness.sh report DIRECTORY
-  ./harness.sh lint
+  blood-tsrs convert [--from-source | --simd128]
+  blood-tsrs build [--from-source | --simd128] [--wasm-only]
+  blood-tsrs --version
+  blood-tsrs --noEmit FLAGS
+  blood-tsrs --blood-batch --noEmit FLAGS --blood-next --noEmit FLAGS ...
+  blood-tsrs run PROJECT --noEmit FLAGS [--blood-next --noEmit FLAGS ...]
 
-Run tsrs builds and tests on Linux in GitHub Actions."
+Development
+  blood-tsrs setup
+  blood-tsrs check
+  blood-tsrs measure
+  blood-tsrs report DIRECTORY
+  blood-tsrs lint
+
+convert writes the Blood workspace under target/harness/<input>/.
+build also compiles and verifies target/tsrs.
+Use --noEmit in the project directory or give run an absolute project path.
+check, measure and report run on Linux in GitHub Actions."
 
 pub fn main() -> u8 {
     provide { Machine } {
@@ -29,7 +38,8 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
     if args.is_empty() || args[0] == "--help" || args[0] == "-h" { say(USAGE)?; return 0 }
     let rest = args[1..args.len()].to_vec()
     match args[0] {
-        "build" => t.package_tsrs(rest)?
+        "convert" => t.build_tsrs(rest, .Blood)?
+        "build" => t.build_tsrs(rest, .Executable)?
         "run" => return t.tsrs_run(rest)?
         "lint" => t.lint()?
         "setup" => t.build_converter()?

@@ -11,28 +11,32 @@ fn TsrsInput.label(input: TsrsInput) -> str {
     match input { .Published => "npm", .Source => "source", .Simd => "simd128" }
 }
 
-fn TsrsInput.parse(options: Vec<str>) -> (TsrsInput, bool) fails { Failure } {
+@derive(Copy, Eq)
+enum BuildStage { Wasm, Blood, Executable }
+
+fn TsrsInput.parse(options: Vec<str>, requested: BuildStage) -> (TsrsInput, BuildStage) fails { Failure } {
+    let stage = requested
     let input = TsrsInput.Published
-    let only = false
     for option in options {
-        if option == "--wasm-only" && !only { only = true }
+        if option == "--wasm-only" && stage == .Executable { stage = .Wasm }
         else if option == "--from-source" && input == .Published { input = .Source }
         else if option == "--simd128" && input == .Published { input = .Simd }
         else { fail Failure { message: "invalid or conflicting build option $option" } }
     }
-    (input, only)
+    (input, stage)
 }
 
-test "a tsrs build selects exactly one module" {
-    let (npm, stop) = TsrsInput.parse([])?
-    assert npm == .Published && !stop
-    let (source, staged) = TsrsInput.parse(["--wasm-only", "--from-source"])?
-    assert source == .Source && staged
-    let (simd, split) = TsrsInput.parse(["--simd128", "--wasm-only"])?
-    assert simd == .Simd && split
-    assert (try TsrsInput.parse(["--from-source", "--simd128"])) is .Err(_)
-    assert (try TsrsInput.parse(["--wasm-only", "--wasm-only"])) is .Err(_)
-    assert (try TsrsInput.parse(["--fast"])) is .Err(_)
+test "one input and one stopping point per local build" {
+    let (npm, end) = TsrsInput.parse([], .Executable)?
+    assert npm == .Published && end == .Executable
+    let (source, staged) = TsrsInput.parse(["--wasm-only", "--from-source"], .Executable)?
+    assert source == .Source && staged == .Wasm
+    let (simd, converted) = TsrsInput.parse(["--simd128"], .Blood)?
+    assert simd == .Simd && converted == .Blood
+    assert (try TsrsInput.parse(["--from-source", "--simd128"], .Executable)) is .Err(_)
+    assert (try TsrsInput.parse(["--wasm-only", "--wasm-only"], .Executable)) is .Err(_)
+    assert (try TsrsInput.parse(["--wasm-only"], .Blood)) is .Err(_)
+    assert (try TsrsInput.parse(["--fast"], .Executable)) is .Err(_)
 }
 
 priv fn section_size(bytes: [u8], mut offset: u64) -> u64 fails { Failure } {
@@ -91,26 +95,20 @@ test "tsrs Wasm build enables only features named by the compiler" {
     assert flags.len() == 2 && flags[0] == "--enable-simd" && flags[1] == "--enable-threads"
 }
 
-// Match upstream tools/wasm/build.sh. Keep the external source and all
-// Cargo build products in runner scratch space. Only simd128 varies.
+// Keep upstream sources, Binaryen and Cargo output in the ignored build tree.
+// Each CPU prepares and verifies its own Wasm without a CI artifact.
 fn Tools.tsrs_source(t: Tools, dir: str, simd: bool) needs { Machine } fails { Failure } {
-    if platform() != "linux-x86_64" { fail Failure { message: "use a Linux x64 runner for the pinned Binaryen archive" } }
-    let .Some(temp) = std.sys.Env.var("RUNNER_TEMP") else { fail Failure { message: "missing RUNNER_TEMP" } }
+    let temp = t.programs("upstream")
     let root = "$temp/tsrs-$TSRS_VERSION"
-    make_dir(root)?
+    make_dir(temp)?
     make_dir(dir)?
-    if !exists("$root/.git") {
-        run(program("git", ["init", "-q"]).in_dir(root))?
-        run(program("git", ["fetch", "-q", "--no-tags", "--depth", "1", "https://github.com/oxc-project/tsrs.git", TSRS_REVISION]).in_dir(root))?
-        run(program("git", ["checkout", "-q", "--detach", "FETCH_HEAD"]).in_dir(root))?
+    tsrs_checkout(root, "oxc-project/tsrs", TSRS_REVISION)?
+    let (host, sha) = match platform() {
+        "linux-x86_64" => ("x86_64-linux", "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489")
+        "linux-aarch64" => ("aarch64-linux", "89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8")
+        _ => ("arm64-macos", "ad66da82ac13f163e424b1643f16c6dfcccc98b5966296b43e52d3cab04f84a8")
     }
-    if output(program("git", ["rev-parse", "HEAD"]).in_dir(root))?.trim() != TSRS_REVISION {
-        fail Failure { message: "wrong upstream tsrs revision" }
-    }
-    let archive = t.download(
-        "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz",
-        "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489"
-    )?
+    let archive = t.download("https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-$host.tar.gz", sha)?
     run(program("tar", ["xzf", archive.clone(), "-C", temp.clone()]))?
     remove(archive)?
     run(program("rustup", ["target", "add", "wasm32-wasip1"]).in_dir(root))?

@@ -13,6 +13,7 @@ fn Tools.blood(t: Tools, args: Vec<str>) -> Program { program(t.at(".tools/bin/b
 fn Tools.converter(t: Tools) -> str { t.at("target/wasm2blood") }
 
 fn platform() -> str {
+    if !std.os.linux() { return "macos-arm64" }
     match std.os.host_cpu() { .X86_64 => "linux-x86_64", _ => "linux-aarch64" }
 }
 

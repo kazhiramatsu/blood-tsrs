@@ -1,10 +1,32 @@
 #!/bin/sh
-# Runs the harness, which is written in Blood: ./harness.sh COMMAND
-# Before that, it downloads the version of Blood that harness/blood.txt names, and builds the harness, each only if needed.
+# Bootstrap the pinned tools in the checkout. Run the local checker in the
+# caller's directory without rebuilding the harness on each type check.
 set -eu
-cd "$(dirname "$0")"
-HARNESS_ROOT=$(pwd)
+HARNESS_ROOT=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 export HARNESS_ROOT
+case ${1-} in
+  --noEmit|--version|--blood-batch)
+    if [ ! -x "$HARNESS_ROOT/target/tsrs" ]; then
+      "$HARNESS_ROOT/blood-tsrs" build >&2
+    fi
+    TSRS_BENCH_ROOT=$(pwd -P)
+    export TSRS_BENCH_ROOT
+    exec "$HARNESS_ROOT/target/tsrs" "$@"
+    ;;
+esac
+cd "$HARNESS_ROOT"
+
+# Large guest modules need a larger stack. Only change the soft limit in
+# this process and its children, up to the limit set by the operating system.
+case ${1-} in
+  convert|build|run|measure)
+    cap=$(ulimit -H -s)
+    stack=$(ulimit -S -s)
+    want=262144
+    if [ "$cap" != unlimited ] && [ "$cap" -lt "$want" ]; then want=$cap; fi
+    if [ "$stack" != unlimited ] && [ "$stack" -lt "$want" ]; then ulimit -S -s "$want"; fi
+    ;;
+esac
 
 version=$(head -n 1 harness/blood.txt)
 if [ "$(cat .tools/blood/version.txt 2>/dev/null)" != "$version" ]; then
@@ -26,7 +48,7 @@ if [ "$(cat .tools/blood/version.txt 2>/dev/null)" != "$version" ]; then
   mv "$(dirname "$(find .tools/blood.new -maxdepth 2 -name blood -type f | head -n 1)")" .tools/blood
   echo "$version" >.tools/blood/version.txt
   rm -rf .tools/blood.new .tools/blood.tar.gz
-  printf '#!/bin/sh\nHOME=%s exec %s "$@"\n' "'$HARNESS_ROOT/.tools/home'" "'$HARNESS_ROOT/.tools/blood/blood'" >.tools/bin/blood
+  printf '%s\n' '#!/bin/sh' 'HOME="$HARNESS_ROOT/.tools/home" exec "$HARNESS_ROOT/.tools/blood/blood" "$@"' >.tools/bin/blood
   chmod +x .tools/bin/blood
 fi
 

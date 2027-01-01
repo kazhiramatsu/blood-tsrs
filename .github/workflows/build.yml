@@ -1,12 +1,7 @@
-name: Build tsrs
-run-name: Build tsrs 7.1.0 from ${{ inputs.module }}
+name: Verify local build
+run-name: Verify local build from ${{ inputs.module }}
 
 on:
-  workflow_call:
-    inputs:
-      module:
-        type: string
-        required: true
   workflow_dispatch:
     inputs:
       module:
@@ -20,86 +15,65 @@ permissions:
   contents: read
 
 env:
+  MODULE: ${{ inputs.module }}
   BUILD_FLAG: ${{ inputs.module == 'simd128' && '--simd128' || inputs.module == 'source' && '--from-source' || '' }}
 
 jobs:
-  wasm:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Prepare the linker
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang lld
-      - name: Get and verify the Wasm input
-        run: ./harness.sh build --wasm-only ${BUILD_FLAG:+"$BUILD_FLAG"}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tsrs-input-${{ inputs.module }}
-          path: target/harness/tsrs-input-${{ inputs.module }}/tsrs.wasm
-          if-no-files-found: error
-
   build:
-    needs: wasm
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: tsrs-input-${{ inputs.module }}
-          path: target/harness/tsrs-input-${{ inputs.module }}
       - name: Prepare LLVM
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
-      - name: Build and check the package
+      - name: Check the conversion and CLI without Actions environment variables
+        shell: bash
         run: |
-          ulimit -s 262144
-          ./harness.sh build ${BUILD_FLAG:+"$BUILD_FLAG"}
-      - name: Verify the extracted archive and the command line
-        run: |
-          tar -xzf target/harness/tsrs-wasm2blood-*.tar.gz -C "$RUNNER_TEMP"
+          unset GITHUB_ACTIONS GITHUB_REPOSITORY GITHUB_SERVER_URL GITHUB_SHA RUNNER_TEMP CI
+          ./blood-tsrs convert ${BUILD_FLAG:+"$BUILD_FLAG"}
+          workspace="target/harness/$MODULE"
+          test -f "$workspace/tsrs/lib.blood"
+          cmp host/imports.blood "$workspace/tsrs/imports.blood"
+          test ! -e target/tsrs
+          ./blood-tsrs build ${BUILD_FLAG:+"$BUILD_FLAG"}
+          test -x target/tsrs
+          test -z "$(find target -name '*.tar.gz' -print)"
           (
-            cd "$RUNNER_TEMP"/tsrs-wasm2blood-*/
-            sha256sum -c SHA256SUMS
-            test -x tsrs
-            grep -Fx "blood-tsrs $GITHUB_SHA" BUILD.txt
-            exe="$PWD/tsrs"
-            cd "$(mktemp -d)"
-            export TSRS_BENCH_ROOT="$PWD"
+            cd "$workspace"
+            shasum -a 256 -c SHA256SUMS
+            grep -Fx "blood-tsrs $(git rev-parse HEAD)" BUILD.txt
+            cmp app/pgo-thin ../../tsrs
+          )
+          export PATH="$PWD:$PATH"
+          test -n "$(blood-tsrs --help | grep -F 'blood-tsrs convert')"
+          demo=$(mktemp -d)
+          root="$demo/test input"
+          mkdir "$root"
+          (
+            cd "$root"
+            unset TSRS_BENCH_ROOT
             printf 'const n: number = 1\n' > ok.ts
             printf 'const n: string = 1\n' > bad.ts
-            "$exe" --version | grep -F "tsrs 7.1.0"
-            "$exe" --noEmit --strict ok.ts
-            "$exe" --fast --noEmit --strict ok.ts
+            blood-tsrs --version | grep -F "tsrs 7.1.0"
+            blood-tsrs --noEmit --strict ok.ts
+            blood-tsrs --noEmit --fast --strict ok.ts
             status=0
-            BLOOD_THREADS=2 "$exe" --blood-batch --noEmit --strict ok.ts --blood-next --noEmit --pretty false bad.ts > out || status=$?
+            BLOOD_THREADS=2 blood-tsrs --blood-batch --noEmit --strict ok.ts --blood-next --noEmit --pretty false bad.ts > out || status=$?
             test "$status" -eq 2
             grep -F 'TS2322' out
           )
-          root="$RUNNER_TEMP/test input"
-          mkdir -p "$root"
-          echo 'const n: number = 1' > "$root/ok.ts"
-          echo 'const n: string = 1' > "$root/bad.ts"
-          ./harness.sh run "$root" --noEmit --strict ok.ts
+          ./blood-tsrs run "$root" --noEmit --strict ok.ts
           status=0
-          BLOOD_THREADS=2 TSRS_FAST=1 ./harness.sh run "$root" --noEmit ok.ts --blood-next --noEmit --pretty false bad.ts > "$RUNNER_TEMP/result" || status=$?
+          BLOOD_THREADS=2 TSRS_FAST=1 ./blood-tsrs run "$root" --noEmit ok.ts --blood-next --noEmit --pretty false bad.ts > "$demo/result" || status=$?
           test "$status" -eq 2
-          grep -F 'TS2322' "$RUNNER_TEMP/result"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tsrs-linux-${{ runner.arch }}${{ inputs.module != 'npm' && format('-{0}', inputs.module) || '' }}
-          path: target/harness/tsrs-wasm2blood-*.tar.gz
-          if-no-files-found: error
-          compression-level: 0
+          grep -F 'TS2322' "$demo/result"

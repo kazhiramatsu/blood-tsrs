@@ -7,7 +7,7 @@ on:
     paths:
       - "host/**"
       - "harness/**"
-      - "harness.sh"
+      - "blood-tsrs"
       - ".github/workflows/build.yml"
       - ".github/workflows/kpi.yml"
 
@@ -20,23 +20,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        module: [npm, simd128]
-    uses: ./.github/workflows/build.yml
-    with:
-      module: ${{ matrix.module }}
-
   measure:
-    needs: package
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 100
+    timeout-minutes: 180
     env:
       TSRS_FAST: "0"
       LC_ALL: C
@@ -44,25 +34,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: tsrs-linux-${{ runner.arch }}*
-          merge-multiple: true
-          path: target/harness
-      - name: Prepare measurement tools
+      - name: Prepare the compiler and measurement tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang lld valgrind
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
           sudo sysctl -w kernel.perf_event_paranoid=2
           mkdir -p target/harness/kpi
           { uname -srmo; lscpu; node --version; valgrind --version; } | tee target/harness/kpi/runner.txt
-          for archive in target/harness/tsrs-wasm2blood-*.tar.gz; do
-            tar -xzf "$archive" -C target/harness
-          done
-      - name: Verify the inputs and measure single checks, fast mode and parallel batches
-        run: |
-          ulimit -s 262144
-          ./harness.sh measure
+      # Keep the translated sources and executables on the measuring runner.
+      - name: Build from the published Wasm
+        run: ./blood-tsrs build
+      - name: Rebuild the SIMD Wasm and compile the second checker
+        run: ./blood-tsrs build --simd128
+      - name: Verify both builds and measure single checks, fast mode and parallel batches
+        run: ./blood-tsrs measure
       - name: Show the measurements
         if: always()
         run: |
@@ -78,8 +64,11 @@ jobs:
           name: kpi-${{ runner.arch }}
           if-no-files-found: error
           path: |
-            target/harness/kpi/
-            !target/harness/kpi/**/*.cg
+            target/harness/kpi/commit.txt
+            target/harness/kpi/runner.txt
+            target/harness/kpi/metrics.tsv
+            target/harness/kpi/*/summary.md
+            target/harness/kpi/*/*.tsv
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -117,7 +106,7 @@ jobs:
           path: ${{ runner.temp }}/kpi/X64
       - name: Check both reports and append to history
         run: |
-          ./harness.sh report "$RUNNER_TEMP/kpi"
+          ./blood-tsrs report "$RUNNER_TEMP/kpi"
           cd "$RUNNER_TEMP/kpi"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

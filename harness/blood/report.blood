@@ -1,7 +1,7 @@
 namespace harness
 
 // Each build publishes numbers only after every source-list, diagnostic,
-// package and worker check has passed on both platforms.
+// build and worker check has passed on both platforms.
 priv fn metric_rows(text: str) -> Vec<(str, str)> fails { Failure } {
     let lines = text.trim().lines()
     if lines.is_empty() || lines[0] != "metric\tratio" { fail Failure { message: "missing KPI header" } }

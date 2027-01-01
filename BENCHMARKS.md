@@ -130,9 +130,9 @@ b.ne 0x6bbc6c
 
 [`own`](https://github.com/kazhiramatsu/wasm2blood/blob/9fc04f7/runtime/memory.blood) checks the fixed view length `0x101000000`. The [32-bit reservation](https://github.com/kazhiramatsu/wasm2blood/blob/9fc04f7/runtime/memory32.blood) allows the compiler to eliminate many individual slice checks. The converter's `--strict` mode also checks the currently accessible pages. Replacing guest addresses with host pointers would require preserving aliasing, `memory.grow` and the applicable trap behavior. One future experiment could promote a temporary only after proving its address cannot escape and all accesses are accounted for. These measurements do not establish how much that would save.
 
-## Standalone package verification
+## Standalone build verification
 
-At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d511d592923df63b629881575095f08c8), all six Linux packages passed their checksum and execution checks. Each job extracted the archive and exercised the README example, including the fast flag, an ordered batch, the TS2322 diagnostic and exit status 2.
+At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d511d592923df63b629881575095f08c8), all six Linux builds passed their checksum and execution checks. Each job exercised the fast flag and an ordered batch with a TS2322 diagnostic and exit status 2. The links below record those historical checks. Use the [local build steps](README.md#quick-start) to generate your own executable.
 
 | GitHub Actions build | Input Wasm SHA-256 | ARM64 executable | x64 executable |
 |---|---|---|---|
@@ -140,7 +140,7 @@ At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d
 | [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688) | `7fe978aa6c8a` | [`2c4b86f5c34b`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233820) | [`75a546d3dbb5`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233739) |
 | [simd128](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813) | `16b2ec4e1797` | [`05fbe89fc232`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663282) | [`ce3c29be6fa8`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663277) |
 
-The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The [reproduction check](README.md#build-on-github-actions) applies to the input Wasm. Each executable has its own `SHA256SUMS` and `BUILD.txt`.
+The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The [reproduction check](README.md#build-options) applies to the input Wasm.
 
 ## Repeating the comparison
 
@@ -148,7 +148,7 @@ The table shows SHA-256 prefixes. The full npm and source Wasm digests matched o
 
 Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. Changes to the host, harness and build or KPI workflows on `main` also start a run. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
 
-Each CPU job uses the npm and SIMD archives built from its own commit. The harness checks the archive hashes, build identities and Wasm digests, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
+Each CPU job builds both variants from its own checkout with `./blood-tsrs build` and `./blood-tsrs build --simd128`. The harness checks the executable hashes, build identities and Wasm digests on that same runner, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
 
 | Suite | Processes per round | Rounds | Additional data |
 |---|---|---:|---|
@@ -165,4 +165,4 @@ Only complete results from the same commit on both architectures enter `KPI.md` 
 
 ### Earlier measurements
 
-The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](README.md#build-on-github-actions) packages the checker and validates its output independently of the KPI run. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the two reference hashes first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.
+The [historical workflow](https://github.com/kazhiramatsu/wasm2blood/blob/495333e/.github/workflows/tsrs.yml) and [measurement harness](https://github.com/kazhiramatsu/wasm2blood/tree/495333e/harness/blood) record the benchmark commands and validation. The [build workflow](.github/workflows/build.yml) verifies the local conversion and checks the CLI independently of the KPI run. For a future Rust or LLVM comparison, keep the tsrs revision, input projects, allocator, PGO training set and Blood version fixed. Reproduce the two reference hashes first. Record the new toolchain, target features, module size and hash separately, then compare the new and reference builds in the same CI job. Rotate the execution order and retain elapsed time, instructions and peak RSS alongside diagnostic and file-list checks. These numbers apply to this release and these inputs.
