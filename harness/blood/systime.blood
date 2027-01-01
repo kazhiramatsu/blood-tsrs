@@ -80,6 +80,10 @@ priv fn rewrite_lib_for_phases(text: str) -> str fails { Failure } {
         fail Failure { message: "could not locate pub fn new in tsrs/lib.blood" }
     }
     let sig = lines[start_idx]
+    let params = "move host: HostState"
+    if cut(sig, "pub fn new(") is .Some((_, rest)) && cut(rest, ")") is .Some((p, _)) {
+        params = p
+    }
     let needs_clause = ""
     if cut(sig, " needs {") is .Some((_, rest)) && cut(rest, "}") is .Some((ns, _)) {
         needs_clause = " needs {$ns}"
@@ -109,7 +113,7 @@ priv fn rewrite_lib_for_phases(text: str) -> str fails { Failure } {
     if stage == 0 || data_lines.is_empty() {
         fail Failure { message: "unexpected body of pub fn new in tsrs/lib.blood" }
     }
-    let extra = "\npub fn diag_alloc(move host: HostState) -> Instance {\n"
+    let extra = "\npub fn diag_alloc($params) -> Instance {\n"
     for l in alloc_lines { extra.push("$l\n") }
     extra.push("  Instance { mem: mem, g: g }\n}\n\n")
     extra.push("pub fn diag_data(mut i: Instance) {\n")
