@@ -1,7 +1,8 @@
 namespace harness
 
-// Measure just the translator diff included in this diagnostic commit.
-priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Machine } fails { Failure } {
+// Time only translation on this diagnostic branch. Each compiler processes the
+// same module, from a different directory with identical relative output paths.
+priv fn Tools.other_converter(t: Tools, dir: str) -> str needs { Machine } fails { Failure } {
     let src = t.at(".tools/wasm2blood-$WASM2BLOOD_REVISION/converter")
     let path = "$dir/variant"
     make_dir(path)?
@@ -14,96 +15,59 @@ priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Mac
     if !watch(t.blood(["build", "--release", "-o", variant.clone()]).in_dir(copied))? {
         fail Failure { message: "converter build failed" }
     }
-    let workspace = "$path/checker"
-    t.tsrs_prepare_with(workspace, t.tsrs_module(.Published)?, variant)?
-    // This diagnostic patch only counts IR nodes. The control must enter the
-    // two independent training runs with identical generated source.
-    let original = t.programs("npm")
-    run(program("diff", ["-qr", "$original/tsrs", "$workspace/tsrs"]))?
-    say("Control verified every file in both generated packages byte for byte.")?
-    t.tsrs_compile_trained(workspace)?
-    let identity = ""
-    for (name, folder) in [("baseline", t.programs("npm")), ("candidate", workspace.clone())] {
-        let annotations = output(program("grep", ["-rhoF", "@inline(always) @overflow(wrap)", "$folder/tsrs"]))?
-        identity.push("$name inline annotations on Wasm bodies ${annotations.lines().len()}\n")
-        identity.push(output(program("llvm-size", ["$folder/app/pgo-thin"]))?)
-        identity.push(output(program("sha256sum", ["$folder/app/pgo-thin", "$folder/train/typescript/lib/typescript.d.ts"]))?)
-    }
-    say(identity)?
-    write_text("$dir/build.md", "\n## Same Linux runner, same Wasm, separately trained ThinLTO builds\n\n    ${identity.replace("\n", "\n    ")}\n\n")?
-    tsrs_request("$workspace/app/pgo-thin", root, []).set("BLOOD_THREADS", "1")
+    variant
+}
+
+priv fn identical(dir: str) needs { Machine } fails { Failure } {
+    run(program("diff", ["-qr", "$dir/baseline/tsrs", "$dir/candidate/tsrs"]))?
 }
 
 fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
     tsrs_ci()?
     let dir = t.programs("profile")
-    let root = "$dir/inputs"
-    make_dir(root)?
+    make_dir(dir)?
     let x64 = std.os.host_cpu() is .X86_64
-    let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
-    let baseline = t.checked_build(.Published, commit, root)?
-    let other = t.other_policy(dir, root)?
-    native_package(dir, if x64 { "x64" } else { "arm64" })?
-    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1")
-    let version = output(native.clone().with(["--version"]))?
-    t.build_usage()?
-    tsrs_inputs(root)?
-    let engines: Vec<Engine> = [
-        Engine { name: "native", program: native.clone() }
-        Engine { name: "baseline", program: baseline }
-        Engine { name: "candidate", program: other }
+    let wasm = t.tsrs_module(.Published)?
+    let flags: Vec<str> = [
+        wasm.clone(), "-o", "tsrs", "-j", "1", "--keep-malloc",
+        "--fs-import", "tsrs_host:fs", "--host-state", "HostState"
     ]
-    let cpu = tsrs_pin()?
-    tsrs_smoke(root, version, native, engines)?
-    tsrs_check_front_end(root, engines)?
-    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
-    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nControl with byte-identical generated sources from $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. TSRS_FAST=0. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
-    let cases: Vec<ProfileCase> = []
-    for disabled in [false, true] {
-        let mode = if disabled { "frontend" } else { "full" }
-        report.push("## $mode\n\n| Project | Engine | Median ms | Min ms | Max ms | Peak MB | M instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
-        let ratios = "\nCandidate / baseline, ratios of medians. Geometric mean over four inputs.\n\n| Project | Time | Instructions | Peak RSS | Faster rounds | Baseline M instructions | Candidate M instructions |\n|---|---:|---:|---:|---:|---:|---:|\n"
-        let sums = [0.0f64, 0.0, 0.0]
-        let projects = 0u64
-        for (name, entry, minimum) in tsrs_projects() {
-            if entry.is_empty() { continue }
-            let label = "$name-$mode"
-            let flags = tsrs_task_flags(name, entry, disabled)
-            tsrs_verify(dir, name, entry, minimum, flags, engines)?
-            let samples = t.tsrs_times(label, engines, flags, SINGLE_ROUNDS, "", mut log)?
-            let ms: Vec<f64> = []
-            for j in 0..engines.len() {
-                let (line, value) = tsrs_row(label, engines[j].name, samples[j])
-                report.push(line)
-                ms.push(value)
-            }
-            write_text("$dir/times.tsv", log)?
-            let before = tsrs_instructions(dir, label, engines[1], flags, "", samples[1], x64)?
-            let after = tsrs_instructions(dir, label, engines[2], flags, "", samples[2], x64)?
-            let wins = 0u64
-            for i in 0..SINGLE_ROUNDS { if samples[2][i].ms < samples[1][i].ms { wins += 1 } }
-            ratios.push("| $label |")
-            let row = [ms[2] / ms[1], after / before, peak(samples[2]) / peak(samples[1])]
-            for i in 0..row.len() {
-                sums[i] += std.f64.ln(row[i])
-                ratios.push(" ${fixed(row[i], 5)} |")
-            }
-            ratios.push(" $wins/$SINGLE_ROUNDS | ${fixed(before, 3)} | ${fixed(after, 3)} |\n")
-            projects += 1
-            if name == "date-fns" || name == "locales" {
-                cases.push(ProfileCase { name: label, args: flags })
-            }
-        }
-        assert projects == 4
-        ratios.push("| Geometric mean |")
-        for sum in sums { ratios.push(" ${fixed(geomean(sum, projects), 5)} |") }
-        ratios.push(" | | |\n\n")
-        report.push(ratios)
-        write_text("$dir/summary.md", report)?
-        say(ratios)?
+    let engines: Vec<Engine> = []
+    for (name, exe) in [("baseline", t.converter()), ("candidate", t.other_converter(dir)?)] {
+        let dest = "$dir/$name"
+        remove(dest)?
+        make_dir("$dest/tsrs")?
+        write_text("$dest/tsrs/imports.blood", read_text(t.at("host/imports.blood"))?)?
+        engines.push(Engine { name: name.clone(), program: program(exe, []).in_dir(dest).set("BLOOD_THREADS", "1") })
     }
-    if !x64 { profile_events(dir, cases, engines)? }
-    let check: Vec<ProfileCase> = []
-    for c in cases { if c.name == "date-fns-full" { check.push(ProfileCase { name: c.name.clone(), args: c.args.clone() }) } }
-    for i in 1..engines.len() { profile_one(dir, engines[i], check, !x64)? }
+    t.build_usage()?
+    let cpu = tsrs_pin()?
+    let wanted = output(engines[0].program.clone().with(flags))?
+    if wanted.is_empty() || output(engines[1].program.clone().with(flags))? != wanted {
+        fail Failure { message: "translator output mismatch" }
+    }
+    say(wanted)?
+    identical(dir)?
+    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let samples = t.tsrs_times("translate", engines, flags, SINGLE_ROUNDS, wanted, mut log)?
+    identical(dir)?
+    write_text("$dir/times.tsv", log)?
+    let report = "# Translate tsrs $TSRS_VERSION on ${platform()}, logical CPU $cpu\n\nWasm to Blood only, -j 1. $SINGLE_ROUNDS rounds with alternating order. Generated packages compared byte for byte before and after timing. ARM64 counts retired user instructions and x64 uses separate Cachegrind runs.\n\n"
+    report.push("| Converter | Median ms | Million instructions | Peak MB |\n|---|---:|---:|---:|\n")
+    let rows: Vec<[f64; 3]> = []
+    for i in 0..engines.len() {
+        let (_, ms) = tsrs_row("translate", engines[i].name, samples[i])
+        let ins = tsrs_instructions(dir, "translate", engines[i], flags, wanted, samples[i], x64)?
+        let mem = peak(samples[i])
+        rows.push([ms, ins, mem])
+        report.push("| ${engines[i].name} | ${fixed(ms, 4)} | ${fixed(ins, 4)} | ${fixed(mem, 4)} |\n")
+    }
+    identical(dir)?
+    report.push("| candidate / baseline |")
+    for i in 0..3 { report.push(" ${fixed(rows[1][i] / rows[0][i], 5)} |") }
+    let wins = 0u64
+    for i in 0..SINGLE_ROUNDS { if samples[1][i].ms < samples[0][i].ms { wins += 1 } }
+    report.push("\n\nLower time in $wins of $SINGLE_ROUNDS rounds.\n")
+    write_text("$dir/summary.md", report)?
+    say(report)?
 }

@@ -1,183 +1,71 @@
-diff --git a/converter/census.blood b/converter/census.blood
-new file mode 100644
-index 0000000..0f3b0c0
---- /dev/null
-+++ b/converter/census.blood
-@@ -0,0 +1,66 @@
-+namespace wasm2blood
-+
-+// Count unique IR nodes before code generation without rewriting any node.
-+// The diagnostic harness also compares both generated directories byte for byte.
-+@derive(Copy)
-+pub struct Census {
-+    loads: u64 = 0
-+    plain: u64 = 0
-+    slots: u64 = 0
-+    moves: u64 = 0
-+    written: u64 = 0
-+    skipped: u64 = 0
-+}
-+
-+fn Census.add(mut c: Census, other: Census) {
-+    c.loads += other.loads
-+    c.plain += other.plain
-+    c.slots += other.slots
-+    c.moves += other.moves
-+    c.written += other.written
-+    c.skipped += other.skipped
-+}
-+
-+priv fn Census.read(mut c: Census, ir: Arena, id: NodeId, mut seen: Vec<bool>, loads: bool, moves: bool) {
-+    if seen[id.raw] { return }
-+    seen[id.raw] = true
-+    let n = ir.get(id)
-+    if n.kind >= 0x28 && n.kind <= 0x35 && n.kind != 0x2a && n.kind != 0x2b {
-+        c.loads += 1
-+        let base = ir.get(node_id(n.b))
-+        if loads && (base.kind == LOCAL || base.kind == SLOT && base.b <= 1) { c.plain += 1 }
-+    }
-+    if n.kind == SET_SLOT && n.a < 16 && n.b < 2 && moves {
-+        c.slots += 1
-+        if ir.get(node_id(n.c)).kind is LOCAL | SLOT { c.moves += 1 }
-+    }
-+    let parts = parts_of(n)
-+    for i in 0u32..3 {
-+        let raw = if i == 0 { n.a } else if i == 1 { n.b } else { n.c }
-+        if parts >> i & 1 != 0 { c.read(ir, node_id(raw), mut seen, loads, moves) }
-+        if parts >> (i + 3) & 1 != 0 {
-+            let list = list_id(raw)
-+            for j in 0..ir.count(list) { c.read(ir, ir.item(list, j), mut seen, loads, moves) }
-+        }
-+    }
-+}
-+
-+fn Lower.census_body(mut w: Lower, body: ListId) {
-+    let cfg = Structure {}
-+    cfg.read(w.ir, body)
-+    cfg.finish(.Stop)
-+    let seen: Vec<bool> = Vec.filled(w.ir.nodes.len(), false)
-+    let ok = w.ir.nodes.len() <= 65536 && cfg.blocks.len() <= 4096
-+    let loads = ok && w.scalar_loads > 1
-+    let moves = ok && w.moves
-+    if !ok { w.census.skipped += 1 }
-+    w.census.written += 1
-+    for b in cfg.blocks {
-+        for j in b.first..b.last { w.census.read(w.ir, cfg.flow[j], mut seen, loads, moves) }
-+        match b.end {
-+            .Branch { cond, .. } => w.census.read(w.ir, cond, mut seen, loads, moves)
-+            .Table { index, .. } => w.census.read(w.ir, index, mut seen, loads, moves)
-+            _ => ()
-+        }
-+    }
-+}
 diff --git a/converter/lower.blood b/converter/lower.blood
-index d3dd01c..297abd3 100644
+index d3dd01c..a824c40 100644
 --- a/converter/lower.blood
 +++ b/converter/lower.blood
-@@ -111,6 +111,9 @@ pub struct Lower {
-     priv arms: Vec<NodeId> = []
-     priv labels: u32 = 0
-     structure: Structure = Structure {}
-+    census: Census = Census {}
-+    moves: bool = false
-+    scalar_loads: u32 = 0
-     /// What may collect objects.
-     collects: Reached
-     roots: Roots = Roots {}
-@@ -121,6 +124,8 @@ pub struct Lower {
- /// Forgets the last function.
- fn Lower.reset(mut w: Lower) {
-     w.ir.reset()
-+    w.moves = false
-+    w.scalar_loads = 0
-     w.locals.clear()
-     w.labels = 0
-     w.reads_zeros = false
-@@ -275,6 +280,7 @@ fn Lower.free_slot(mut w: Lower, slot: u32) {
- /// Emits `slot = value`.
- fn Lower.set_slot(mut w: Lower, slot: u32, ty: Ty, value: NodeId) {
-     w.free_slot(slot)
-+    if w.ir.get(value).kind is LOCAL | SLOT { w.moves = true }
-     w.stmt(Node { kind: SET_SLOT, a: slot, b: ty.place().to_u32(), c: value.raw }, 0)
+@@ -218,14 +218,28 @@ fn Lower.zero(mut w: Lower, ty: Ty) -> NodeId {
+ // ---- operand stack ----
+
+ @inline
+-fn Lower.push(mut w: Lower, node: Node, ty: Ty, deps: Deps, depth: u8) {
+-    let id = w.ir.node(node)
+-    w.stack.push(Operand { id, ty, deps, depth, constant: false })
++priv fn Lower.check_top(mut w: Lower, deps: Deps, depth: u8) {
+     // Another thread can change shared bytes or grow the memory between any two
+     // instructions. Never delay a read, even if its only consumer is a drop.
+     if depth > MAX_EXPR_DEPTH || w.shared && deps.memory { w.spill(w.stack.len() - 1) }
  }
 
-@@ -760,6 +766,7 @@ priv fn Lower.instruction(mut w: Lower, m: Module, mut r: Reader) -> Next fails
-     } else if s.count == 1 {
++@inline
++fn Lower.push(mut w: Lower, node: Node, ty: Ty, deps: Deps, depth: u8) {
++    let id = w.ir.node(node)
++    w.stack.push(Operand { id, ty, deps, depth, constant: false })
++    w.check_top(deps, depth)
++}
++
++/// Reuse the last input position for the result of a scalar operation.
++/// The input node stays in the arena and may still be part of the expression.
++@inline
++priv fn Lower.replace_top(mut w: Lower, node: Node, ty: Ty, deps: Deps, depth: u8) {
++    let id = w.ir.node(node)
++    w.stack[w.stack.len() - 1] = Operand { id, ty, deps, depth, constant: false }
++    w.check_top(deps, depth)
++}
++
+ @inline
+ fn Lower.push_constant(mut w: Lower, node: Node, ty: Ty) {
+     let id = w.ir.node(node)
+@@ -249,18 +263,18 @@ fn Lower.pop(mut w: Lower) -> Operand {
+
+ @inline
+ fn Lower.unary(mut w: Lower, op: u32, ty: Ty, traps: bool) {
+-    let a = w.pop()
+-    w.push(Node { kind: op, a: a.id.raw }, ty, Deps { memory: a.deps.memory || traps, ..a.deps }, a.depth + 1)
++    let a = w.stack[w.stack.len() - 1]
++    w.replace_top(Node { kind: op, a: a.id.raw }, ty, Deps { memory: a.deps.memory || traps, ..a.deps }, a.depth + 1)
+ }
+
+ @inline
+ fn Lower.binary(mut w: Lower, op: u32, ty: Ty, traps: bool) {
+     let b = w.pop()
+-    let a = w.pop()
++    let a = w.stack[w.stack.len() - 1]
+     let deps = a.deps.union(b.deps)
+     if traps { deps.memory = true }
+     let depth = if a.depth > b.depth { a.depth } else { b.depth }
+-    w.push(Node { kind: op, a: a.id.raw, b: b.id.raw }, ty, deps, depth + 1)
++    w.replace_top(Node { kind: op, a: a.id.raw, b: b.id.raw }, ty, deps, depth + 1)
+ }
+
+ // ---- spilling ----
+@@ -761,9 +775,9 @@ priv fn Lower.instruction(mut w: Lower, m: Module, mut r: Reader) -> Next fails
          w.unary(kind, s.out, may_trap(op))
      } else if op >= 0x28 && op <= 0x35 {
-+        w.scalar_loads += 1
          let (offset, memory) = r.storage_place(m)?
-         let address = w.pop()
+-        let address = w.pop()
++        let address = w.stack[w.stack.len() - 1]
          let (id, near) = w.place(m, address.id, memory, offset)
-diff --git a/converter/main.blood b/converter/main.blood
-index 5e713b9..5648864 100644
---- a/converter/main.blood
-+++ b/converter/main.blood
-@@ -158,6 +158,9 @@ priv fn is_generated(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoE
- priv fn show(r: Report, out: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
-     let tenths = (r.bytes + 50_000) / 100_000
-     let text = "$out: ${r.functions} functions, ${tenths / 10}.${tenths % 10} MB of Blood, ${r.dead} unused functions dropped\n"
-+    let c = r.census
-+    text.push("IR inventory: ${c.written} functions, ${c.skipped} over limit, ${r.bytes} bytes of source\n")
-+    text.push("IR inventory: ${c.loads} integer loads, ${c.plain} in scope, ${c.slots} slot writes in scope, ${c.moves} simple moves\n")
-     match r.allocator {
-         .Auto => text.push("malloc: replaced with the reclaiming arena\n")
-         .Fast => text.push("malloc: replaced with the plain bump arena; free does nothing until you call arena_reset\n")
-diff --git a/converter/roots.blood b/converter/roots.blood
-index b20c67e..2035d35 100644
---- a/converter/roots.blood
-+++ b/converter/roots.blood
-@@ -185,7 +185,7 @@ priv fn Roots.read(mut r: Roots, ir: Arena, id: NodeId) {
- }
-
- /// Which of `a`, `b` and `c` are values, bits 0 to 2, and which are lists of values, bits 3 to 5.
--priv fn parts_of(n: Node) -> u32 {
-+fn parts_of(n: Node) -> u32 {
-     if n.kind >= 0x45 && n.kind <= 0xc4 { return if SIGNATURES[n.kind].count == 2 { 3 } else { 1 } }
-     if n.kind >= 0x28 && n.kind <= 0x3e { return if n.kind >= 0x36 { 6 } else { 2 } }
-     if n.kind >= VECTOR { return shape_at(n.kind).operands() }
-diff --git a/converter/translate.blood b/converter/translate.blood
-index 7fc0560..f42e7ed 100644
---- a/converter/translate.blood
-+++ b/converter/translate.blood
-@@ -32,6 +32,7 @@ pub struct Options {
- }
-
- pub struct Report {
-+    census: Census = Census {}
-     functions: u64
-     dead: u64
-     imports: u64
-@@ -268,7 +269,7 @@ priv fn all_jobs(p: Plan, wasm: [u8]) -> Jobs {
- pub struct Skipped { func: u32, why: Reason }
-
- /// What one thread did.
--priv struct Outcome { bytes: u64, skipped: Vec<Skipped>, error: Option<str>, allocations: u64 }
-+priv struct Outcome { bytes: u64, skipped: Vec<Skipped>, error: Option<str>, allocations: u64, census: Census = Census {} }
-
- /// Carries out jobs until there are none left.
- priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> Outcome needs { std.sys.Fs } {
-@@ -305,6 +306,7 @@ priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> O
-         if done.error is .Some(_) { break }
-     }
-     done.allocations = std.perf.heap_allocs() - before
-+    done.census = lower.census
-     done
- }
-
-@@ -367,6 +369,7 @@ priv fn write_code(mut lower: Lower, mut emit: Emit, p: Plan, wasm: [u8], funcs:
-
- /// Writes what `lower` has made, in a form that is not too deep for Blood.
- priv fn write_body(mut lower: Lower, mut emit: Emit, p: Plan, func: u32, body: ListId) {
-+    lower.census_body(body)
-     emit.reads_zeros = lower.reads_zeros
-     let as_is = !p.state_machines && !p.restructure
-     if as_is && emit.function(lower.ir, p.module, func, lower.locals, body, false) { return }
-@@ -432,6 +435,7 @@ priv fn report(p: Plan, wasm: [u8], options: Options, outcomes: Vec<Outcome>, mo
-     for o in outcomes {
-         if o.error is .Some(message) { fail Error { message: message.clone() } }
-         r.bytes += o.bytes
-+        r.census.add(o.census)
-         for s in o.skipped { skipped.push(s) }
-     }
-     skipped.sort_by { a, b => a.func.cmp(b.func) }
+-        w.push(Node { kind, a: near, b: id.raw }, LOADED[op - 0x28], Deps { memory: true, ..address.deps }, address.depth + 1)
++        w.replace_top(Node { kind, a: near, b: id.raw }, LOADED[op - 0x28], Deps { memory: true, ..address.deps }, address.depth + 1)
+     } else if op >= 0x36 && op <= 0x3e {
+         let (offset, memory) = r.storage_place(m)?
+         w.before_change(memory)
