@@ -100,7 +100,32 @@ The [worker pool](host/app/main.blood) can finish the checks in either order. It
 
 [Latest KPIs](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) · [Run history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) · [Method and earlier results](BENCHMARKS.md)
 
-In the [first standalone run](BENCHMARKS.md#first-standalone-run), a single check took **1.535× the published native time on ARM64** and **1.598× on x64**. The default build uses the published Wasm. Each row below is the geometric mean of four per-entry ratios of medians on one logical CPU. Lower is better.
+### Native tsrs, Wasmer and Wasmtime
+
+In the [first four-way comparison](BENCHMARKS.md#wasmer-and-wasmtime-results), **native tsrs was fastest**. **blood-tsrs was the fastest of the three Wasm hosts** on all four inputs on both CPUs. The hosts compiled the same `@tsrs/wasm@7.1.0` module before timing.
+
+For a full check of **date-fns** (308 project files), blood-tsrs used the least peak memory. Each cell is the median of 24 fresh processes on one logical CPU. Time includes startup, loading, file access and exit.
+
+| Checker | ARM64 ms | ARM64 peak MB | x64 ms | x64 peak MB |
+|---|---:|---:|---:|---:|
+| Native tsrs | 55.658 | 43.39 | 71.658 | 45.84 |
+| blood-tsrs | 87.223 | 39.10 | 115.879 | 41.02 |
+| Wasmer 7.6.0 (LLVM) | 123.522 | 73.61 | 167.823 | 78.10 |
+| Wasmtime 52.0.1 | 118.394 | 50.26 | 164.531 | 54.66 |
+
+Across jsonc-parser, TSDoc, date-fns and date-fns locales, blood-tsrs took the following fraction of each runtime's elapsed time. Each ratio is the geometric mean of the four ratios of medians. Lower is better for blood-tsrs.
+
+| Mode | ARM64 / Wasmer | ARM64 / Wasmtime | x64 / Wasmer | x64 / Wasmtime |
+|---|---:|---:|---:|---:|
+| Full check | 0.580× | 0.752× | 0.592× | 0.713× |
+| `TSRS_FAST=1` | 0.582× | 0.756× | 0.589× | 0.726× |
+| `--noCheck` | 0.448× | 0.760× | 0.513× | 0.803× |
+
+Process startup matters most for the smaller inputs. For example, on ARM64, `--version` took 3.55 ms in blood-tsrs, 25.21 ms in Wasmer and 3.61 ms in Wasmtime. See [all inputs, memory ratios and compiler phase timings](BENCHMARKS.md#wasmer-and-wasmtime-results) and the [measurement method](BENCHMARKS.md#comparing-wasmer-and-wasmtime).
+
+### Native builds and parallel checks
+
+In the [first standalone run](BENCHMARKS.md#first-standalone-run), a single check took **1.535× the published native time on ARM64** and **1.598× on x64**. This earlier run used the same four entry points in separate groups of measurements. Each row below is the geometric mean of four per-entry ratios of medians on one logical CPU. Lower is better.
 
 | Single check | ARM64 | x64 |
 |---|---:|---:|

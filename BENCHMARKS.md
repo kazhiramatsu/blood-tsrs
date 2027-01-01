@@ -2,6 +2,55 @@
 
 [Build and run the checker](README.md) · [Latest KPIs](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) · [History](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) · [Repeat the comparison](#repeating-the-comparison)
 
+## Wasmer and Wasmtime results
+
+The [first four-way run](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53110367464) used [blood-tsrs 60562cb](https://github.com/kazhiramatsu/blood-tsrs/tree/60562cbaef4a737bf963106b7857c75f7c567bb7), Wasmer 7.6.0 with LLVM and Wasmtime 52.0.1. The [ARM64 runner](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53110367464/job/164462714551) used a Neoverse N2 and the [x64 runner](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53110367464/job/164462714017) used an AMD EPYC 7763. Each ran all four commands in every order on one logical CPU. See the [build and timing procedure](#comparing-wasmer-and-wasmtime).
+
+### Elapsed time by input
+
+Median milliseconds over 24 runs with the default preset. Each check starts a fresh process. The `--version` rows measure a separate invocation with no project files.
+
+| CPU | Input | Native tsrs | blood-tsrs | Wasmer LLVM | Wasmtime |
+|---|---|---:|---:|---:|---:|
+| ARM64 | `--version` | 2.416 | 3.546 | 25.207 | 3.609 |
+| ARM64 | jsonc-parser | 11.011 | 15.234 | 38.760 | 19.379 |
+| ARM64 | TSDoc | 21.774 | 31.363 | 59.772 | 41.909 |
+| ARM64 | date-fns | 55.658 | 87.223 | 123.522 | 118.394 |
+| ARM64 | date-fns locales | 112.709 | 183.983 | 237.048 | 249.450 |
+| x64 | `--version` | 3.520 | 6.052 | 33.838 | 5.025 |
+| x64 | jsonc-parser | 15.993 | 23.294 | 53.098 | 29.540 |
+| x64 | TSDoc | 28.469 | 44.530 | 83.114 | 67.229 |
+| x64 | date-fns | 71.658 | 115.879 | 167.823 | 164.531 |
+| x64 | date-fns locales | 139.288 | 239.452 | 316.666 | 341.520 |
+
+The native release had the lowest median for every project. Among the Wasm hosts, blood-tsrs had the lowest median on each project. The relative gap with Wasmer was largest on jsonc-parser, the smallest input. On ARM64, Wasmer took 25.207 ms just to report the version and 38.760 ms to check jsonc-parser. On x64, Wasmtime had the shortest `--version` time among the Wasm hosts.
+
+### Elapsed time and peak memory across inputs
+
+Each column divides blood-tsrs by the named runtime in the same mode. These are geometric means of the four per-entry ratios of medians. A value of 0.580× means blood-tsrs took 58% as long. Peak memory is the process peak RSS. The [README](README.md#native-tsrs-wasmer-and-wasmtime) gives the absolute time and memory for date-fns.
+
+| CPU | Mode | Time / Wasmer | Time / Wasmtime | Peak RSS / Wasmer | Peak RSS / Wasmtime |
+|---|---|---:|---:|---:|---:|
+| ARM64 | Full check | 0.580× | 0.752× | 0.520× | 0.838× |
+| ARM64 | `TSRS_FAST=1` | 0.582× | 0.756× | 0.508× | 0.827× |
+| ARM64 | `--noCheck` | 0.448× | 0.760× | 0.479× | 0.838× |
+| x64 | Full check | 0.592× | 0.713× | 0.515× | 0.768× |
+| x64 | `TSRS_FAST=1` | 0.589× | 0.726× | 0.501× | 0.763× |
+| x64 | `--noCheck` | 0.513× | 0.803× | 0.491× | 0.810× |
+
+### Inside a date-fns check
+
+Separate `--diagnostics` runs give the following median milliseconds for the default preset. Parse and bind times are added within each process before taking the median. These values come from tsrs's internal timers. They omit some costs that appear in the elapsed times above.
+
+| Checker | ARM64 parse + bind | ARM64 check | x64 parse + bind | x64 check |
+|---|---:|---:|---:|---:|
+| Native tsrs | 26.0 | 24.0 | 35.0 | 31.0 |
+| blood-tsrs | 40.0 | 39.0 | 58.0 | 49.0 |
+| Wasmer 7.6.0 (LLVM) | 49.0 | 44.0 | 67.0 | 66.0 |
+| Wasmtime 52.0.1 | 57.0 | 55.0 | 79.0 | 77.0 |
+
+On both CPUs the differences extend into parsing, binding and type checking. These results include the effects of each compiler, runtime, host and build profile. They do not isolate the cost of linear memory or any one optimization.
+
 ## First standalone run
 
 [Run 52947980158](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158) used [blood-tsrs 91c00ad](https://github.com/kazhiramatsu/blood-tsrs/tree/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228) and [wasm2blood 9fc04f7](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f73acc50e428518a5707ed96e6eab242051). The [ARM64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578802) ran on a Neoverse N2. The [x64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578757) ran on an AMD EPYC 7763. The [combined report](https://github.com/kazhiramatsu/blood-tsrs/blob/d4697a389526fdc7d745089882addb4f30f32ed4/KPI.md) links to the individual samples for both CPUs.
