@@ -51,6 +51,21 @@ Separate `--diagnostics` runs give the following median milliseconds for the def
 
 On both CPUs the differences extend into parsing, binding and type checking. These results include the effects of each compiler, runtime, host and build profile. They do not isolate the cost of linear memory or any one optimization.
 
+### Repeat on main
+
+[Run 53112194586](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53112194586) repeated the comparison as part of the full KPI suite. The [ARM64 runner](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/ARM64/runner.txt) again used a Neoverse N2. The [x64 runner](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/X64/runner.txt) used an AMD EPYC 9V45. The CPU changed between the two x64 runs, so compare the commands within each run.
+
+The following figures are geometric means of the four project medians for full checks, with `--version` excluded. The time ratios use the native command from these same 24 rounds. The separate 36-round native and SIMD comparison in the [combined report](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/KPI.md) has its own native baseline.
+
+| Checker | ARM64 ms | Time / native | ARM64 peak MB | x64 ms | Time / native | x64 peak MB |
+|---|---:|---:|---:|---:|---:|---:|
+| Native tsrs | 35.413 | 1.000× | 31.90 | 33.628 | 1.000× | 34.03 |
+| blood-tsrs | 53.874 | 1.521× | 34.47 | 49.076 | 1.459× | 36.66 |
+| Wasmer 7.6.0 (LLVM) | 92.126 | 2.602× | 66.40 | 80.829 | 2.404× | 70.97 |
+| Wasmtime 52.0.1 | 71.255 | 2.012× | 40.87 | 61.862 | 1.840× | 45.41 |
+
+On ARM64, blood-tsrs took 58.5% of Wasmer's time and 75.6% of Wasmtime's time. On x64 those figures were 60.7% and 79.3%. The [ARM64 measurements](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/ARM64/runtimes/summary.md) and [x64 measurements](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/X64/runtimes/summary.md) include all projects and phase timings. The [history](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/history.tsv) records 28 ratios per CPU, including the fast preset and `--noCheck`.
+
 ## First standalone run
 
 [Run 52947980158](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158) used [blood-tsrs 91c00ad](https://github.com/kazhiramatsu/blood-tsrs/tree/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228) and [wasm2blood 9fc04f7](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f73acc50e428518a5707ed96e6eab242051). The [ARM64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578802) ran on a Neoverse N2. The [x64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578757) ran on an AMD EPYC 7763. The [combined report](https://github.com/kazhiramatsu/blood-tsrs/blob/d4697a389526fdc7d745089882addb4f30f32ed4/KPI.md) links to the individual samples for both CPUs.

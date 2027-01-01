@@ -102,7 +102,7 @@ The [worker pool](host/app/main.blood) can finish the checks in either order. It
 
 ### Native tsrs, Wasmer and Wasmtime
 
-In the [first four-way comparison](BENCHMARKS.md#wasmer-and-wasmtime-results), **native tsrs was fastest**. **blood-tsrs was the fastest of the three Wasm hosts** on all four inputs on both CPUs. The hosts compiled the same `@tsrs/wasm@7.1.0` module before timing.
+In the [first four-way comparison](BENCHMARKS.md#wasmer-and-wasmtime-results), **native tsrs was fastest**. **blood-tsrs was the fastest of the three Wasm hosts** on all four inputs on both the Neoverse N2 (ARM64) and the AMD EPYC 7763 (x64). The hosts compiled the same `@tsrs/wasm@7.1.0` module before timing.
 
 For a full check of **date-fns** (308 project files), blood-tsrs used the least peak memory. Each cell is the median of 24 fresh processes on one logical CPU. Time includes startup, loading, file access and exit.
 
@@ -121,7 +121,9 @@ Across jsonc-parser, TSDoc, date-fns and date-fns locales, blood-tsrs took the f
 | `TSRS_FAST=1` | 0.582× | 0.756× | 0.589× | 0.726× |
 | `--noCheck` | 0.448× | 0.760× | 0.513× | 0.803× |
 
-Process startup matters most for the smaller inputs. For example, on ARM64, `--version` took 3.55 ms in blood-tsrs, 25.21 ms in Wasmer and 3.61 ms in Wasmtime. See [all inputs, memory ratios and compiler phase timings](BENCHMARKS.md#wasmer-and-wasmtime-results) and the [measurement method](BENCHMARKS.md#comparing-wasmer-and-wasmtime).
+On ARM64, `--version` alone took 3.55 ms in blood-tsrs, 25.21 ms in Wasmer and 3.61 ms in Wasmtime. See [all inputs, memory ratios and compiler phase timings](BENCHMARKS.md#wasmer-and-wasmtime-results) and the [measurement method](BENCHMARKS.md#comparing-wasmer-and-wasmtime).
+
+A [second run](BENCHMARKS.md#repeat-on-main) used the same ARM64 model and an AMD EPYC 9V45 on x64. Native tsrs and blood-tsrs again placed first and second on every full check. On the 9V45, blood-tsrs took 60.7% of Wasmer's time and 79.3% of Wasmtime's. The [published report](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/KPI.md) links to every sample.
 
 ### Native builds and parallel checks
 
