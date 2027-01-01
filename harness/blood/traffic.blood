@@ -119,7 +119,7 @@ priv fn visits(profile: str, executable: str) -> InstructionCounts fails { Failu
 
 // Separate actual stack-pointer operands from accesses with rbp/x29.
 // A frame register is sometimes used for general-purpose addressing.
-priv fn instruction_class(op: str, tail: str, arm: bool) -> u64 {
+fn instruction_class(op: str, tail: str, arm: bool) -> u64 {
     if arm {
         match op {
             "bl" | "blr" => return 0
@@ -169,7 +169,7 @@ priv fn instruction_class(op: str, tail: str, arm: bool) -> u64 {
 
 // Also count selected overlapping patterns, without attributing a cycle
 // cost. Indexed addressing can perform useful work in the memory operation.
-priv fn is_indexed(tail: str, arm: bool) -> bool {
+fn is_indexed(tail: str, arm: bool) -> bool {
     if arm {
         let .Some((_, from)) = cut(tail, "[") else { return false }
         let .Some((inside, _)) = cut(from, "]") else { return false }
@@ -358,7 +358,7 @@ test "stack and indexed memory accesses are distinguished on both CPUs" {
     assert instruction_class("cmp", "rax, qword ptr [rbp - 0x8]", false) == 7
 }
 
-priv fn disassemble(path: str, arm: bool) -> str needs { Machine } fails { Failure } {
+fn disassemble(path: str, arm: bool) -> str needs { Machine } fails { Failure } {
     let p = program("llvm-objdump", ["-d", "--no-show-raw-insn", "--print-imm-hex", path.clone()])
     if !arm { p.arguments.push("--x86-asm-syntax=intel") }
     let dump = std.sys.run_bytes(p.command(), 768 * 1024 * 1024) catch { e => fail problem(e) }

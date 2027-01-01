@@ -1,19 +1,69 @@
 namespace harness
 
-// Raw self costs differ when Rust or Blood inlines work. Use incoming call
-// edges for two matched nonrecursive entries. Report outgoing callees as well.
-priv const MATCHES: [str; 6] = ["binder", "identifier", "copies", "scanner_save", "scanner_restore", "package"]
-priv const NONE: u64 = 6
+// Separate Callgrind recursion/cycle contexts ('2, '3, ...) from base symbols,
+// verify PC-range attribution against llvm-objdump, and compare per-function
+// instruction categories for binder, identifier, package metadata and dispatchers.
+priv const MATCHES: [str; 8] = [
+    "binder", "identifier", "override_parent", "scan_dispatch",
+    "package", "copies", "scanner_save", "scanner_restore"
+]
+priv const NONE: u64 = 8
 
-priv fn code_group(symbol: str) -> u64 {
-    if symbol.contains(".cold") { return NONE }
-    if symbol.contains("tsrs_tsrs.x2157_") || symbol.contains("17declare_symbol_ex") { return 0 }
-    if symbol.contains("tsrs_tsrs.x7160_") || symbol.contains("33create_identifier_with_diagnostic") { return 1 }
-    if symbol.contains("tsrs_tsrs.copy_all") { return 2 }
-    if symbol.contains("tsrs_tsrs.x7120_") || symbol.contains("6Parser4mark") { return 3 }
-    if symbol.contains("tsrs_tsrs.x7124_") || symbol.contains("20rewind_keeping_nodes") { return 4 }
-    if symbol.contains("tsrs_tsrs.x6913_") || symbol.contains("16ExportsOrImports9from_json") { return 5 }
+priv const DETAIL_KINDS: [str; 21] = [
+    "arg_reg_move", "arg_const_move", "arg_stack_store", "arg_other",
+    "reg_move", "const_move", "frame_save", "stack_spill_load", "stack_spill_store",
+    "mem_load", "mem_store", "addr_calc", "cmp_test", "cond_branch",
+    "uncond_jump", "call", "ret", "alu", "select", "extend", "other"
+]
+
+priv fn split_context(raw: str) -> (str, str) {
+    let base = raw.clone()
+    let ctx = ""
+    if cut(base, "'") is .Some((head, tail)) {
+        base = head
+        ctx = "'$tail"
+    }
+    if base.ends_with(".cold") {
+        base = base[0..base.len() - 5].clone()
+        ctx = ".cold$ctx"
+    }
+    (base, ctx)
+}
+
+priv fn code_group_base(base: str) -> u64 {
+    if base.contains("tsrs_tsrs.x2157_") || base.contains("17declare_symbol_ex") { return 0 }
+    if base.contains("tsrs_tsrs.x7160_") || base.contains("33create_identifier_with_diagnostic") { return 1 }
+    if base.contains("tsrs_tsrs.x7119_") || base.contains("37override_parent_in_immediate_children") { return 2 }
+    if base.contains("tsrs_tsrs.xci5_") || (base.contains("7Scanner") && base.contains("scan_byte_")) { return 3 }
+    if base.contains("tsrs_tsrs.x6913_") || base.contains("16ExportsOrImports9from_json") { return 4 }
+    if base.contains("tsrs_tsrs.copy_all") { return 5 }
+    if base.contains("tsrs_tsrs.x7120_") || base.contains("6Parser4mark") { return 6 }
+    if base.contains("tsrs_tsrs.x7124_") || base.contains("20rewind_keeping_nodes") { return 7 }
     NONE
+}
+
+priv fn detail_tag(symbol: str) -> str {
+    let (base, ctx) = split_context(symbol)
+    let suffix = if ctx.starts_with(".cold") { ".cold" } else { "" }
+    let g = code_group_base(base)
+    if g != NONE { return "${MATCHES[g]}$suffix" }
+    if base.contains("tsrs_tsrs.x379_") { return "pkg_x379$suffix" }
+    if base.contains("tsrs_tsrs.x1968_") { return "pkg_x1968$suffix" }
+    if base.contains("tsrs_tsrs.x29$$") { return "pkg_x29$suffix" }
+    if base.contains("tsrs_tsrs.x1477$$") { return "pkg_x1477$suffix" }
+    if base.contains("tsrs_tsrs.x5491_") { return "pkg_x5491$suffix" }
+    if base.contains("tsrs_tsrs.xci1_") { return "xci1$suffix" }
+    if base.contains("tsrs_tsrs.xci6_") { return "xci6$suffix" }
+    if base.contains("tsrs_tsrs.x7886_") || base.contains("15scan_byte_slash") { return "scan_slash$suffix" }
+    if base.contains("tsrs_tsrs.x2373_") || base.contains("23check_expression_worker") { return "check_expr$suffix" }
+    if base == "mi_malloc_aligned" { return "cargo_malloc$suffix" }
+    if base.contains("memcpy") || base.contains("memmove") { return "cargo_memcpy$suffix" }
+    if base.contains("memset") { return "cargo_memset$suffix" }
+    if base.contains("9SymbolMap6insert") { return "sym_insert$suffix" }
+    if base.contains("11SymbolTable6lookup") { return "sym_lookup$suffix" }
+    if base.contains("25add_declaration_to_symbol") { return "add_decl$suffix" }
+    if base.contains("20get_declaration_name") { return "get_decl_name$suffix" }
+    ""
 }
 
 @derive(Copy)
@@ -28,78 +78,660 @@ priv fn Cost.include(mut dest: Cost, c: Cost) {
 
 priv fn Cost.cols(c: Cost) -> str { "${c.calls}\t${c.ir}\t${c.reads}\t${c.writes}" }
 
-priv struct Child { index: u64, name: str, cost: Cost = Cost {} }
+priv struct CtxRow {
+    group: u64
+    ctx: str
+    own: Cost = Cost {}
+    incoming: Cost = Cost {}
+    below: Cost = Cost {}
+}
+
+priv struct ChildEdge {
+    group: u64
+    ctx: str
+    child_base: str
+    child_ctx: str
+    cost: Cost = Cost {}
+}
+
+priv struct FuncRange {
+    start: u64
+    end: u64
+    name: str
+    group: u64
+    is_cold: bool
+}
+
+priv struct FnAttrib {
+    group: u64
+    fn_name: str
+    cost: Cost = Cost {}
+}
+
+priv struct PcEdge {
+    src_group: u64
+    dst_name: str
+    recursive: bool
+    cost: Cost = Cost {}
+}
+
 priv struct Graph {
-    own: Vec<Cost> = Vec.filled(NONE, Cost {})
-    incoming: Vec<Cost> = Vec.filled(NONE, Cost {})
-    below: Vec<Cost> = Vec.filled(NONE, Cost {})
-    children: Vec<Child> = []
+    rows: Vec<CtxRow> = []
+    children: Vec<ChildEdge> = []
+    visits: Map<u64, u64> = Map.new()
+    pc_own: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_own_cold: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_in_ext: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_in_rec: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_out_ext: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_out_rec: Vec<Cost> = Vec.filled(NONE, Cost {})
+    pc_edges: Vec<PcEdge> = []
+    fn_attribs: Vec<FnAttrib> = []
     sample: str = ""
 }
 
-priv fn Graph.child(mut g: Graph, index: u64, symbol: str, cost: Cost) {
+priv fn Graph.row_index(mut g: Graph, group: u64, ctx: str) -> u64 {
+    for i in 0..g.rows.len() {
+        if g.rows[i].group == group && g.rows[i].ctx == ctx { return i }
+    }
+    g.rows.push(CtxRow { group, ctx: ctx.clone() })
+    g.rows.len() - 1
+}
+
+priv fn Graph.child(mut g: Graph, group: u64, ctx: str, child_base: str, child_ctx: str, cost: Cost) {
     for i in 0..g.children.len() {
-        if g.children[i].index == index && g.children[i].name == symbol {
+        let e = g.children[i]
+        if e.group == group && e.ctx == ctx && e.child_base == child_base && e.child_ctx == child_ctx {
             g.children[i].cost.include(cost)
             return
         }
     }
-    g.children.push(Child { index, name: symbol.clone(), cost })
+    g.children.push(ChildEdge { group, ctx: ctx.clone(), child_base: child_base.clone(), child_ctx: child_ctx.clone(), cost })
 }
 
-priv fn graph_info(data: str) -> Graph fails { Failure } {
+priv fn Graph.attrib(mut g: Graph, group: u64, fn_name: str, cost: Cost) {
+    for i in 0..g.fn_attribs.len() {
+        if g.fn_attribs[i].group == group && g.fn_attribs[i].fn_name == fn_name {
+            g.fn_attribs[i].cost.include(cost)
+            return
+        }
+    }
+    g.fn_attribs.push(FnAttrib { group, fn_name: fn_name.clone(), cost })
+}
+
+priv fn Graph.pc_edge(mut g: Graph, src_group: u64, dst_name: str, recursive: bool, cost: Cost) {
+    for i in 0..g.pc_edges.len() {
+        let e = g.pc_edges[i]
+        if e.src_group == src_group && e.dst_name == dst_name && e.recursive == recursive {
+            g.pc_edges[i].cost.include(cost)
+            return
+        }
+    }
+    g.pc_edges.push(PcEdge { src_group, dst_name: dst_name.clone(), recursive, cost })
+}
+
+priv fn build_ranges(assembly: str) -> Vec<FuncRange> {
+    let ranges: Vec<FuncRange> = []
+    let has = false
+    for line in assembly.lines() {
+        if line.ends_with(">:") {
+            if cut(line, " <") is .Some((hex, rest)) {
+                let start: Option<u64> = try std.num.parse_u64_radix(hex.trim(), 16)
+                if start is .Some(pc) {
+                    let name = rest[0..rest.len() - 2].clone()
+                    let (base, ctx) = split_context(name)
+                    let group = code_group_base(base)
+                    ranges.push(FuncRange { start: pc, end: pc + 1, name, group, is_cold: ctx.starts_with(".cold") })
+                    has = true
+                    continue
+                }
+            }
+            has = false
+            continue
+        }
+        if !has { continue }
+        let .Ok(colon) = try line.find(":") else { continue }
+        let parsed: Option<u64> = try std.num.parse_u64_radix(line[0..colon].trim(), 16)
+        if parsed is .Some(pc) {
+            let last = ranges.len() - 1
+            if pc + 1 > ranges[last].end { ranges[last].end = pc + 1 }
+        }
+    }
+    ranges.sort_by { a, b => if a.start < b.start { .Less } else if a.start > b.start { .Greater } else { .Equal } }
+    ranges
+}
+
+priv fn lookup_range(ranges: Vec<FuncRange>, pc: u64) -> Option<u64> {
+    if ranges.is_empty() { return .None }
+    let lo = 0u64
+    let hi = ranges.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if ranges[mid].start <= pc { lo = mid + 1 } else { hi = mid }
+    }
+    if lo == 0 { return .None }
+    let idx = lo - 1
+    if pc >= ranges[idx].start && pc < ranges[idx].end { .Some(idx) } else { .None }
+}
+
+priv fn parse_hex_pc(token: str) -> Option<u64> {
+    if !token.starts_with("0x") { return .None }
+    try std.num.parse_u64_radix(token[2..token.len()], 16)
+}
+
+priv fn graph_info(data: str, executable: str, ranges: Vec<FuncRange>) -> Graph fails { Failure } {
     let g = Graph {}
-    let current = NONE
-    let dest = NONE
-    let child = ""
+    let cur_group = NONE
+    let cur_ctx = ""
+    let cur_fn = ""
+    let dst_group = NONE
+    let dst_ctx = ""
+    let child_base = ""
+    let child_ctx = ""
+    let cur_ob = ""
+    let cur_cob = ""
+    let has_cob = false
     let edge = false
     let calls = 0u64
+    let target_pc = 0u64
+    let has_target_pc = false
     let valid = false
     let count = 0u64
     let expected = 0u64
     for line in data.lines() {
         if line.starts_with("events: Ir Dr Dw") { valid = true }
         if line.starts_with("totals: ") { expected = counter_at(line[8..line.len()].trim().split(" "), 0)? }
+        if line.starts_with("ob=") { cur_ob = line[3..line.len()].trim().clone(); continue }
+        if line.starts_with("cob=") { cur_cob = line[4..line.len()].trim().clone(); has_cob = true; continue }
         if line.starts_with("fn=") {
-            current = code_group(line)
-            if current != NONE && g.sample.len() < 800 { g.sample.push("${review_excerpt(line)}\n") }
+            cur_fn = line[3..line.len()].clone()
+            let (base, ctx) = split_context(cur_fn)
+            cur_group = code_group_base(base)
+            cur_ctx = ctx
+            if cur_group != NONE && g.sample.len() < 1600 { g.sample.push("${review_excerpt(line)}\n") }
+            continue
         }
-        if line.starts_with("cfn=") { child = line[4..line.len()].clone(); dest = code_group(child) }
+        if line.starts_with("cfn=") {
+            let raw = line[4..line.len()].clone()
+            let (base, ctx) = split_context(raw)
+            child_base = base
+            child_ctx = ctx
+            dst_group = code_group_base(child_base)
+            dst_ctx = child_ctx.clone()
+            continue
+        }
         if line.starts_with("calls=") {
             let parts = line[6..line.len()].trim().split(" ")
             calls = whole(parts[0])?
+            has_target_pc = false
+            if parts.len() >= 2 && parse_hex_pc(parts[1]) is .Some(pc) {
+                target_pc = pc
+                has_target_pc = true
+            }
             edge = true
             continue
         }
         if !line.starts_with("0x") { continue }
         let cols = line.split(" ")
         let ir = counter_at(cols, 1)?
-        if !edge { count += ir }
-        if current != NONE || (edge && dest != NONE) {
-            let cost = Cost { calls: if edge { calls } else { 0u64 }, ir, reads: counter_at(cols, 2)?, writes: counter_at(cols, 3)? }
-            if edge && dest != NONE { g.incoming[dest].include(cost) }
-            if current != NONE {
+        let dr = counter_at(cols, 2)?
+        let dw = counter_at(cols, 3)?
+        let cost = Cost { calls: if edge { calls } else { 0u64 }, ir, reads: dr, writes: dw }
+        let in_exe = cur_ob == executable || executable.is_empty()
+        let callee_in_exe = if has_cob { cur_cob == executable } else { in_exe }
+        if !edge {
+            count += ir
+            if in_exe && parse_hex_pc(cols[0]) is .Some(pc) {
+                g.visits.insert(pc, (g.visits.lookup(pc) ?? 0u64) + ir)
+                if lookup_range(ranges, pc) is .Some(ridx) {
+                    let rg = ranges[ridx]
+                    if rg.group != NONE {
+                        if rg.is_cold { g.pc_own_cold[rg.group].include(cost) } else { g.pc_own[rg.group].include(cost) }
+                        g.attrib(rg.group, cur_fn, cost)
+                    }
+                }
+            }
+        } else if !ranges.is_empty() {
+            let src_g = NONE
+            if in_exe && parse_hex_pc(cols[0]) is .Some(spc) && lookup_range(ranges, spc) is .Some(sidx) {
+                src_g = ranges[sidx].group
+            }
+            let dst_g = NONE
+            let dst_label = if child_ctx.is_empty() { child_base.clone() } else { "$child_base$child_ctx" }
+            if callee_in_exe && has_target_pc && lookup_range(ranges, target_pc) is .Some(didx) {
+                dst_g = ranges[didx].group
+                dst_label = ranges[didx].name.clone()
+            }
+            let rec = src_g != NONE && src_g == dst_g
+            if dst_g != NONE {
+                if rec { g.pc_in_rec[dst_g].include(cost) } else { g.pc_in_ext[dst_g].include(cost) }
+            }
+            if src_g != NONE {
+                if rec { g.pc_out_rec[src_g].include(cost) } else { g.pc_out_ext[src_g].include(cost) }
+                g.pc_edge(src_g, dst_label, rec, cost)
+            }
+        }
+        if cur_group != NONE || (edge && dst_group != NONE) {
+            if edge && dst_group != NONE {
+                let di = g.row_index(dst_group, dst_ctx)
+                g.rows[di].incoming.include(cost)
+            }
+            if cur_group != NONE {
+                let ci = g.row_index(cur_group, cur_ctx)
                 if edge {
-                    g.below[current].include(cost)
-                    g.child(current, child, cost)
-                } else { g.own[current].include(cost) }
+                    g.rows[ci].below.include(cost)
+                    g.child(cur_group, cur_ctx, child_base, child_ctx, cost)
+                } else {
+                    g.rows[ci].own.include(cost)
+                }
             }
         }
         edge = false
+        has_cob = false
     }
     if !valid || count == 0 || count != expected { fail Failure { message: "check self cost coverage: $count / $expected, events=$valid" } }
     g
 }
 
-test "include callees once on incoming edges while retaining separate self costs" {
-    let text = "events: Ir Dr Dw\nfn=outside\ncfn=17declare_symbol_ex\ncalls=4 0x2\n0x1 16 5 1\nfn=17declare_symbol_ex\n0x2 10 4 1\ncfn=other\ncalls=2 0x4\n0x3 6 1\nfn=other\n0x4 6 1\ntotals: 16 5 1\n"
-    let g = graph_info(text)?
-    assert g.incoming[0].calls == 4 && g.incoming[0].ir == 16 && g.incoming[0].reads == 5
-    assert g.own[0].ir == 10 && g.below[0].ir == 6 && g.below[0].reads == 1
-    assert g.children.len() == 1 && g.children[0].name == "other"
+// --- Fine-grained instruction classification (Part C) ---
+
+priv struct DisasmLine {
+    pc: u64
+    op: str
+    tail: str
+    kind: u64
 }
 
-priv fn call_graph(dir: str, item: Engine, args: Vec<str>, mut summary: str, mut edges: str) needs { Machine } fails { Failure } {
+priv fn is_arm_arg_reg(reg: str) -> bool {
+    if reg.len() != 2 { return false }
+    let p = reg.byte(0)
+    let d = reg.byte(1)
+    (p == 'x' || p == 'w') && d >= '0' && d <= '7'
+}
+
+priv fn is_x64_arg_reg(reg: str) -> bool {
+    match reg {
+        "rdi" | "edi" | "di" | "dil" => true
+        "rsi" | "esi" | "si" | "sil" => true
+        "rdx" | "edx" | "dx" | "dl" => true
+        "rcx" | "ecx" | "cx" | "cl" => true
+        "r8" | "r8d" | "r8w" | "r8b" => true
+        "r9" | "r9d" | "r9w" | "r9b" => true
+        _ => false
+    }
+}
+
+priv fn is_frame_save(op: str, tail: str, kind: u64, arm: bool) -> bool {
+    if !arm {
+        if kind == 2 { return true } // push / pop
+        if (op == "sub" || op == "add") && tail.starts_with("rsp,") { return true }
+        return false
+    }
+    if (op == "sub" || op == "add") && tail.starts_with("sp,") { return true }
+    if (op == "stp" || op == "ldp") && tail.contains("[sp") {
+        // Prologue/epilogue saves of fp/lr or callee-saved regs x19..x28
+        if tail.contains("x29, x30") || tail.contains("x19,") || tail.contains("x21,") || tail.contains("x23,") || tail.contains("x25,") || tail.contains("x27,") || tail.contains("], #") || tail.contains("]!") {
+            return true
+        }
+    }
+    if (op == "str" || op == "ldr") && tail.contains("[sp") && (tail.contains("], #") || tail.contains("]!")) { return true }
+    false
+}
+
+priv fn is_mem_store(op: str, tail: str, arm: bool) -> bool {
+    if arm { return op.starts_with("st") }
+    if cut(tail, ",") is .Some((dst, _)) { return dst.contains("[") }
+    false
+}
+
+priv fn writes_abi_arg(op: str, tail: str, kind: u64, arm: bool) -> bool {
+    if kind == 0 || kind == 1 || kind == 3 || kind == 4 || kind == 11 || kind == 13 { return false }
+    if is_frame_save(op, tail, kind, arm) { return false }
+    if arm {
+        if kind == 6 && op.starts_with("st") { return true } // store to [sp, #...] outgoing arg
+        if op.starts_with("st") { return false }
+        let (dst, _) = cut(tail, ",") ?? (tail.clone(), "")
+        return is_arm_arg_reg(dst.trim())
+    }
+    if kind == 6 && is_mem_store(op, tail, false) { return true } // store to [rsp + ...] outgoing arg
+    let (dst, _) = cut(tail, ",") ?? (tail.clone(), "")
+    is_x64_arg_reg(dst.trim())
+}
+
+priv fn is_len_const(op: str, tail: str, arm: bool) -> bool {
+    if arm { op == "mov" && tail.ends_with(", #0x1000000") } else { tail.contains("0x101000000") }
+}
+
+priv fn is_zero_arg_store(op: str, tail: str, kind: u64, arm: bool) -> bool {
+    if kind != 6 { return false }
+    if arm {
+        return op.starts_with("st") && (tail.starts_with("wzr,") || tail.starts_with("xzr,"))
+    }
+    is_mem_store(op, tail, false) && (tail.ends_with(", 0") || tail.ends_with(", 0x0"))
+}
+
+priv fn extract_branch_target(tail: str) -> Option<u64> {
+    let parts = tail.split(" ")
+    for p in parts {
+        let s = p.trim()
+        if s.starts_with("0x") {
+            let clean = if s.ends_with(",") { s[0..s.len() - 1].clone() } else { s.clone() }
+            let val: Option<u64> = try std.num.parse_u64_radix(clean[2..clean.len()], 16)
+            if val is .Some(v) { return .Some(v) }
+        }
+    }
+    .None
+}
+
+priv struct DetailTotals {
+    tag: str
+    entries: u64 = 0
+    total: u64 = 0
+    buckets: Vec<u64> = Vec.filled(21u64, 0u64)
+    len_const: u64 = 0
+    mem_indexed: u64 = 0
+    arm_uxtw: u64 = 0
+    zero_arg_stores: u64 = 0
+    funcs: u64 = 0
+}
+
+priv fn add_detail_func(mut totals: Vec<DetailTotals>, tag: str, lines: Vec<DisasmLine>, visits: Map<u64, u64>, arm: bool) {
+    if lines.is_empty() { return }
+    // Identify branch targets inside the function so arg_setup never crosses a label.
+    let targets: Set<u64> = Set.new()
+    for l in lines {
+        if l.kind == 3 || l.kind == 4 {
+            if extract_branch_target(l.tail) is .Some(t) { let _ = targets.insert(t) }
+        }
+    }
+    let arg_mark = Vec.filled(lines.len(), false)
+    for k in 0..lines.len() {
+        if lines[k].kind != 0 { continue }
+        let step = 0u64
+        let j = k
+        while j > 0 && step < 12 {
+            j -= 1
+            step += 1
+            let prev = lines[j]
+            if prev.kind == 0 || prev.kind == 1 || prev.kind == 3 || prev.kind == 4 { break }
+            if writes_abi_arg(prev.op, prev.tail, prev.kind, arm) { arg_mark[j] = true }
+            if targets.contains(prev.pc) { break }
+        }
+    }
+    let idx = totals.len()
+    for i in 0..totals.len() {
+        if totals[i].tag == tag { idx = i; break }
+    }
+    if idx == totals.len() { totals.push(DetailTotals { tag: tag.clone() }) }
+    let fn_ir = 0u64
+    let entry_n = visits.lookup(lines[0].pc) ?? 0u64
+    for i in 0..lines.len() {
+        let l = lines[i]
+        let n = visits.lookup(l.pc) ?? 0u64
+        if n == 0 { continue }
+        fn_ir += n
+        let b = 20u64 // other
+        let frame = is_frame_save(l.op, l.tail, l.kind, arm)
+        if arg_mark[i] {
+            if l.kind == 9 { b = 0 } // arg_reg_move
+            else if l.kind == 10 { b = 1 } // arg_const_move
+            else if l.kind == 6 && is_mem_store(l.op, l.tail, arm) { b = 2 } // arg_stack_store
+            else { b = 3 } // arg_other
+        } else if frame {
+            b = 6 // frame_save
+        } else {
+            b = match l.kind {
+                9u64 => 4u64 // reg_move
+                10u64 => 5u64 // const_move
+                6u64 | 7u64 => if is_mem_store(l.op, l.tail, arm) { 8u64 } else { 7u64 } // stack_spill_store / load
+                8u64 => if is_mem_store(l.op, l.tail, arm) { 10u64 } else { 9u64 } // mem_store / load
+                5u64 => 11u64 // addr_calc
+                11u64 => 12u64 // cmp_test
+                4u64 => 13u64 // cond_branch
+                3u64 => 14u64 // uncond_jump
+                0u64 => 15u64 // call
+                1u64 => 16u64 // ret
+                14u64 => if arm && l.op == "add" && l.tail.starts_with("x") && l.tail.contains(", uxtw") { 11u64 } else { 17u64 }
+                15u64 => 18u64 // select
+                12u64 => 19u64 // extend
+                _ => 20u64 // other
+            }
+        }
+        totals[idx].buckets[b] += n
+        if is_len_const(l.op, l.tail, arm) { totals[idx].len_const += n }
+        if l.kind == 8 && is_indexed(l.tail, arm) { totals[idx].mem_indexed += n }
+        if arm && l.tail.contains(", uxtw") { totals[idx].arm_uxtw += n }
+        if arg_mark[i] && is_zero_arg_store(l.op, l.tail, l.kind, arm) { totals[idx].zero_arg_stores += n }
+    }
+    if fn_ir > 0 {
+        totals[idx].entries += entry_n
+        totals[idx].total += fn_ir
+        totals[idx].funcs += 1
+    }
+}
+
+priv struct SelfTransferSite {
+    func: str
+    point: str
+    expr: str
+}
+
+priv fn collect_self_transfers(dir: str) -> Vec<SelfTransferSite> needs { Machine } fails { Failure } {
+    let sites: Vec<SelfTransferSite> = []
+    let files: Vec<str> = []
+    for entry in (std.sys.Fs.list(dir) ?? []) {
+        if entry.name.starts_with("code_") && entry.name.ends_with(".blood") { files.push(entry.name.clone()) }
+    }
+    files.sort()
+    for file in files {
+        let current = ""
+        let n = 0u64
+        for raw in read_text("$dir/$file")?.lines() {
+            n += 1
+            let line = raw.trim()
+            if cut(line, "priv fn ") is .Some((_, tail)) && cut(tail, "(") is .Some((name, _)) { current = name; continue }
+            if !(line.starts_with("st") && line.contains(", ld")) { continue }
+            if region_of(line, true)? is .Some(r) && r.identical {
+                sites.push(SelfTransferSite { func: current.clone(), point: "$file:$n", expr: review_excerpt(line) })
+            }
+        }
+    }
+    sites
+}
+
+// Check whether a load from [addr] into reg is followed within 2 instructions by a store of the same reg to the same [addr].
+priv fn count_same_addr_ld_st(lines: Vec<DisasmLine>, visits: Map<u64, u64>, arm: bool) -> (u64, u64) {
+    let pairs = 0u64
+    let dyn_hits = 0u64
+    for i in 0..lines.len() {
+        let a = lines[i]
+        if a.kind != 8 || is_mem_store(a.op, a.tail, arm) { continue }
+        let .Some((reg_a, mem_a)) = cut(a.tail, ",") else { continue }
+        let ra = reg_a.trim()
+        let ma = mem_a.trim()
+        if !ma.contains("[") { continue }
+        let limit = std.num.min(lines.len(), i + 3)
+        for j in i + 1..limit {
+            let b = lines[j]
+            if b.kind == 0 || b.kind == 1 || b.kind == 3 || b.kind == 4 { break }
+            if b.kind != 8 || !is_mem_store(b.op, b.tail, arm) { continue }
+            let .Some((p1, p2)) = cut(b.tail, ",") else { continue }
+            let (rb, mb) = if arm { (p1.trim(), p2.trim()) } else { (p2.trim(), p1.trim()) }
+            if rb == ra && mb == ma {
+                pairs += 1
+                dyn_hits += visits.lookup(b.pc) ?? 0u64
+                break
+            }
+        }
+    }
+    (pairs, dyn_hits)
+}
+
+priv fn audit_x6913_source(dir: str) -> str needs { Machine } fails { Failure } {
+    let text = read_text("$dir/code_58.blood")?
+    let out = "line\tdepth\tkind\texcerpt\n"
+    let in_fn = false
+    let depth = 0u64
+    let line_no = 0u64
+    for raw in text.lines() {
+        line_no += 1
+        let line = raw.trim()
+        if !in_fn {
+            if line.starts_with("priv fn x6913(") {
+                in_fn = true
+                depth = 1
+                out.push("$line_no\t$depth\tsig\t${review_excerpt(line)}\n")
+            }
+            continue
+        }
+        let opens = 0u64
+        let closes = 0u64
+        for i in 0..line.len() {
+            if line.byte(i) == '{' { opens += 1 }
+            if line.byte(i) == '}' { closes += 1 }
+        }
+        let show = line.contains("v7") || line.contains("136") || line.contains("140") || line.contains("180") ||
+            line.contains("copy(") || line.starts_with("if ") || line.starts_with("else") ||
+            line.starts_with("while ") || line == "break" || line == "continue" || line.starts_with("return") ||
+            line.contains("move pass(") || (line_no >= 1845 && line_no <= 1880)
+        if show {
+            let kind = if line.contains("copy(") { "copy" }
+                else if line.contains("v7") { "v7" }
+                else if line.contains("move pass(") { "call" }
+                else if line.starts_with("st") { "store" }
+                else if line.contains("ld") { "load" }
+                else { "ctrl" }
+            out.push("$line_no\t$depth\t$kind\t${review_excerpt(line)}\n")
+        }
+        depth = depth + opens
+        if closes >= depth { break }
+        depth -= closes
+    }
+    out
+}
+
+priv fn analyze_details(
+    assembly: str,
+    visits: Map<u64, u64>,
+    arm: bool,
+    self_sites: Vec<SelfTransferSite>
+) -> (Vec<DetailTotals>, str) {
+    let totals: Vec<DetailTotals> = []
+    let self_report = ""
+    let cur_name = ""
+    let cur_tag = ""
+    let cur_self: Vec<u64> = []
+    let lines: Vec<DisasmLine> = []
+    let flush = false
+    for raw in assembly.lines() {
+        if raw.ends_with(">:") {
+            if !lines.is_empty() {
+                if !cur_tag.is_empty() { add_detail_func(mut totals, cur_tag, lines, visits, arm) }
+                if !cur_self.is_empty() {
+                    let fn_ir = 0u64
+                    for l in lines { fn_ir += visits.lookup(l.pc) ?? 0u64 }
+                    let (pairs, hits) = count_same_addr_ld_st(lines, visits, arm)
+                    for si in cur_self {
+                        let s = self_sites[si]
+                        self_report.push("${s.point}\t${s.func}\t$fn_ir\t$pairs\t$hits\t${s.expr}\n")
+                    }
+                }
+            }
+            lines.clear()
+            cur_self.clear()
+            cur_name = ""
+            cur_tag = ""
+            if cut(raw, " <") is .Some((_, rest)) {
+                cur_name = rest[0..rest.len() - 2].clone()
+                cur_tag = detail_tag(cur_name)
+                for si in 0..self_sites.len() {
+                    let f = self_sites[si].func
+                    if cur_name.contains("tsrs_tsrs.${f}_") || cur_name.contains("tsrs_tsrs.${f}$$") {
+                        cur_self.push(si)
+                    }
+                }
+            }
+            flush = !cur_tag.is_empty() || !cur_self.is_empty()
+            continue
+        }
+        if !flush { continue }
+        let .Ok(colon) = try raw.find(":") else { continue }
+        let parsed: Option<u64> = try std.num.parse_u64_radix(raw[0..colon].trim(), 16)
+        let .Some(pc) = parsed else { continue }
+        let text = raw[colon + 1..raw.len()].trim().replace("\t", " ")
+        let (op, rest) = cut(text, " ") ?? (text.clone(), "")
+        let (operands, _) = cut(rest, if arm { "//" } else { "#" }) ?? (rest.clone(), "")
+        let tail = operands.trim().clone()
+        let kind = instruction_class(op, tail, arm)
+        lines.push(DisasmLine { pc, op, tail, kind })
+    }
+    if !lines.is_empty() {
+        if !cur_tag.is_empty() { add_detail_func(mut totals, cur_tag, lines, visits, arm) }
+        if !cur_self.is_empty() {
+            let fn_ir = 0u64
+            for l in lines { fn_ir += visits.lookup(l.pc) ?? 0u64 }
+            let (pairs, hits) = count_same_addr_ld_st(lines, visits, arm)
+            for si in cur_self {
+                let s = self_sites[si]
+                self_report.push("${s.point}\t${s.func}\t$fn_ir\t$pairs\t$hits\t${s.expr}\n")
+            }
+        }
+    }
+    (totals, self_report)
+}
+
+test "split_context separates Callgrind recursion suffixes and cold splits" {
+    assert split_context("foo") == ("foo", "")
+    assert split_context("foo'2") == ("foo", "'2")
+    assert split_context("foo.cold") == ("foo", ".cold")
+    assert split_context("foo.cold'2") == ("foo", ".cold'2")
+}
+
+test "graph_info separates base and '2 contexts and distinguishes recursive PC edges" {
+    let text = "events: Ir Dr Dw\nob=/bin/test\nfn=outside\ncfn=16ExportsOrImports9from_json\ncalls=1 0x100\n0x50 20 6 2\nfn=16ExportsOrImports9from_json\n0x100 8 2 1\ncfn=16ExportsOrImports9from_json'2\ncalls=2 0x100\n0x104 12 4 1\nfn=16ExportsOrImports9from_json'2\n0x100 12 4 1\ntotals: 20 6 2\n"
+    let ranges: Vec<FuncRange> = [
+        FuncRange { start: 0x50, end: 0x60, name: "outside", group: NONE, is_cold: false }
+        FuncRange { start: 0x100, end: 0x110, name: "16ExportsOrImports9from_json", group: 4, is_cold: false }
+    ]
+    let g = graph_info(text, "/bin/test", ranges)?
+    assert g.rows.len() == 2
+    assert g.rows[0].ctx == "" && g.rows[0].incoming.calls == 1 && g.rows[0].own.ir == 8
+    assert g.rows[1].ctx == "'2" && g.rows[1].incoming.calls == 2 && g.rows[1].own.ir == 12
+    // PC-based totals separate external entry (1 call, 20 Ir) from recursive self-edge (2 calls, 12 Ir).
+    assert g.pc_own[4].ir == 20 && g.pc_in_ext[4].calls == 1 && g.pc_in_ext[4].ir == 20
+    assert g.pc_in_rec[4].calls == 2 && g.pc_in_rec[4].ir == 12
+}
+
+test "detail breakdown partitions every executed instruction once and tags arg setup" {
+    let asm = "0000100 <blood$$tsrs_tsrs.x7160_abc>:\n  100: stp x29, x30, [sp, #-0x20]!\n  104: mov x0, x19\n  108: mov x1, #0x1000000\n  10c: str wzr, [sp, #0x8]\n  110: bl 0x200\n  114: ldr w8, [x19, w20, uxtw]\n  118: ret\n"
+    let v: Map<u64, u64> = Map.new()
+    for pc in [0x100u64, 0x104u64, 0x108u64, 0x10cu64, 0x110u64, 0x114u64, 0x118u64] { v.insert(pc, 10) }
+    let (totals, _) = analyze_details(asm, v, true, [])
+    assert totals.len() == 1 && totals[0].tag == "identifier" && totals[0].total == 70 && totals[0].entries == 10
+    assert totals[0].buckets[6] == 10 // frame_save (stp)
+    assert totals[0].buckets[0] == 10 // arg_reg_move (mov x0, x19)
+    assert totals[0].buckets[1] == 10 // arg_const_move (mov x1, #0x1000000)
+    assert totals[0].buckets[2] == 10 // arg_stack_store (str wzr, [sp, #0x8])
+    assert totals[0].buckets[15] == 10 // call
+    assert totals[0].buckets[9] == 10 // mem_load
+    assert totals[0].buckets[16] == 10 // ret
+    assert totals[0].len_const == 10 && totals[0].mem_indexed == 10 && totals[0].arm_uxtw == 10 && totals[0].zero_arg_stores == 10
+}
+
+priv fn call_graph(
+    dir: str,
+    item: Engine,
+    args: Vec<str>,
+    arm: bool,
+    self_sites: Vec<SelfTransferSite>,
+    mut summary: str,
+    mut edges: str,
+    mut pc_summary: str,
+    mut pc_edges: str,
+    mut fn_attrib: str,
+    mut details: str,
+    mut self_report: str
+) needs { Machine } fails { Failure } {
     let path = "$dir/costs.out"
     let p = item.program
     let wrapper = program("valgrind", [
@@ -110,37 +742,74 @@ priv fn call_graph(dir: str, item: Engine, args: Vec<str>, mut summary: str, mut
     wrapper.environment = p.environment.clone()
     let result = finish(wrapper)?
     if !result.ok || !result.out.is_empty() { fail Failure { message: "invalid graph run ${result.err}" } }
-    let g = graph_info(read_text(path)?)?
+    let assembly = disassemble(p.path, arm)?
+    let ranges = build_ranges(assembly)
+    let g = graph_info(read_text(path)?, p.path, ranges)?
     remove(path)?
     say(g.sample)?
-    for i in 0..MATCHES.len() {
-        if g.own[i].ir == 0 { continue }
-        let incoming = g.incoming[i]
-        let own = g.own[i]
-        let children = g.below[i]
-        let equality = incoming.ir == own.ir + children.ir && incoming.reads == own.reads + children.reads && incoming.writes == own.writes + children.writes
-        let line = "${item.name}\t${MATCHES[i]}\t${incoming.cols()}\t${own.ir}\t${own.reads}\t${own.writes}\t${children.cols()}\t$equality"
+    for r in g.rows {
+        if r.own.ir == 0 && r.incoming.ir == 0 { continue }
+        let eq = r.incoming.ir == r.own.ir + r.below.ir && r.incoming.reads == r.own.reads + r.below.reads && r.incoming.writes == r.own.writes + r.below.writes
+        let ctx_label = if r.ctx.is_empty() { "base" } else { r.ctx.clone() }
+        let line = "${item.name}\t${MATCHES[r.group]}\t$ctx_label\t${r.incoming.cols()}\t${r.own.ir}\t${r.own.reads}\t${r.own.writes}\t${r.below.cols()}\t$eq"
         summary.push("$line\n")
         say(line)?
     }
-    for child in g.children {
-        edges.push("${item.name}\t${MATCHES[child.index]}\t${child.cost.cols()}\t${review_excerpt(child.name)}\n")
+    for e in g.children {
+        let ctx_label = if e.ctx.is_empty() { "base" } else { e.ctx.clone() }
+        let cctx = if e.child_ctx.is_empty() { "base" } else { e.child_ctx.clone() }
+        edges.push("${item.name}\t${MATCHES[e.group]}\t$ctx_label\t${e.cost.cols()}\t${review_excerpt(e.child_base)}\t$cctx\n")
     }
-    write_text("$dir/edges.tsv", edges)?
+    for i in 0..MATCHES.len() {
+        let own = g.pc_own[i]
+        let cold = g.pc_own_cold[i]
+        let ext = g.pc_in_ext[i]
+        let rec = g.pc_in_rec[i]
+        let out_ext = g.pc_out_ext[i]
+        let out_rec = g.pc_out_rec[i]
+        if own.ir == 0 && cold.ir == 0 && ext.ir == 0 { continue }
+        let row = "${item.name}\t${MATCHES[i]}\t${ext.cols()}\t${rec.cols()}\t${own.ir}\t${cold.ir}\t${own.reads}\t${own.writes}\t${out_ext.cols()}\t${out_rec.cols()}"
+        pc_summary.push("$row\n")
+        say("pc $row")?
+    }
+    for e in g.pc_edges {
+        pc_edges.push("${item.name}\t${MATCHES[e.src_group]}\t${e.recursive}\t${e.cost.cols()}\t${review_excerpt(e.dst_name)}\n")
+    }
+    for a in g.fn_attribs {
+        fn_attrib.push("${item.name}\t${MATCHES[a.group]}\t${a.cost.ir}\t${a.cost.reads}\t${a.cost.writes}\t${review_excerpt(a.fn_name)}\n")
+    }
+    let (dt, sr) = analyze_details(assembly, g.visits, arm, if item.name == "blood" { self_sites } else { [] })
+    for d in dt {
+        let check = 0u64
+        for b in d.buckets { check += b }
+        if check != d.total { fail Failure { message: "detail partition mismatch for ${item.name} ${d.tag}: $check vs ${d.total}" } }
+        let row = "${item.name}\t${d.tag}\t${d.funcs}\t${d.entries}\t${d.total}"
+        for b in d.buckets { row.push("\t$b") }
+        row.push("\t${d.len_const}\t${d.mem_indexed}\t${d.arm_uxtw}\t${d.zero_arg_stores}")
+        details.push("$row\n")
+    }
+    self_report.push(sr)
     write_text("$dir/summary.tsv", summary)?
-    if g.incoming[0].calls == 0 || g.incoming[1].calls == 0 {
+    write_text("$dir/edges.tsv", edges)?
+    write_text("$dir/pc_summary.tsv", pc_summary)?
+    write_text("$dir/pc_edges.tsv", pc_edges)?
+    write_text("$dir/fn_attrib.tsv", fn_attrib)?
+    write_text("$dir/detail_compare.tsv", details)?
+    write_text("$dir/self_transfers.tsv", self_report)?
+    if g.pc_own[0].ir == 0 || g.pc_own[1].ir == 0 {
         fail Failure { message: "entry point missing for ${item.name}" }
     }
 }
 
 fn attribute_calls(t: Tools) needs { Machine } fails { Failure } {
     tsrs_ci()?
+    let arm = !(std.os.host_cpu() is .X86_64)
     let dir = t.programs("profile")
     let root = "$dir/inputs"
     make_dir(root)?
     let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
     let blood = t.checked_build(.Published, commit, root)?
-    native_package(dir, if std.os.host_cpu() is .X86_64 { "x64" } else { "arm64" })?
+    native_package(dir, if arm { "arm64" } else { "x64" })?
     tsrs_inputs(root)?
     let cargo = tsrs_plain_native(dir)?
     let version = output(cargo.clone().with(["--version"]))?
@@ -148,12 +817,25 @@ fn attribute_calls(t: Tools) needs { Machine } fails { Failure } {
     let cpu = tsrs_pin()?
     say("CPU $cpu")?
     tsrs_smoke(root, version, cargo, engines)?
-    let summary = "engine\tgroup\tentries\tinclusive_Ir\tinclusive_Dr\tinclusive_Dw\tself_Ir\tself_Dr\tself_Dw\tcalls_out\tchild_Ir\tchild_Dr\tchild_Dw\tbalanced\n"
-    let edges = "engine\tgroup\tcalls\tIr\tDr\tDw\tchild\n"
+    let src_dir = t.programs("npm/tsrs")
+    let self_sites = collect_self_transfers(src_dir)?
+    say("static self-transfer sites found: ${self_sites.len()}")?
+    write_text("$dir/x6913_audit.tsv", audit_x6913_source(src_dir)?)?
+    let summary = "engine\tgroup\tcontext\tentries\tinclusive_Ir\tinclusive_Dr\tinclusive_Dw\tself_Ir\tself_Dr\tself_Dw\tcalls_out\tchild_Ir\tchild_Dr\tchild_Dw\tbalanced\n"
+    let edges = "engine\tgroup\tcontext\tcalls\tIr\tDr\tDw\tchild_base\tchild_ctx\n"
+    let pc_summary = "engine\tgroup\text_entries\text_Ir\text_Dr\text_Dw\trec_entries\trec_Ir\trec_Dr\trec_Dw\tself_Ir\tcold_Ir\tself_Dr\tself_Dw\tout_ext_calls\tout_ext_Ir\tout_ext_Dr\tout_ext_Dw\tout_rec_calls\tout_rec_Ir\tout_rec_Dr\tout_rec_Dw\n"
+    let pc_edges = "engine\tgroup\trecursive\tcalls\tIr\tDr\tDw\tchild\n"
+    let fn_attrib = "engine\tgroup\tIr\tDr\tDw\tcallgrind_fn\n"
+    let details = "engine\ttag\tfuncs\tentries\tself_Ir"
+    for k in DETAIL_KINDS { details.push("\t$k") }
+    details.push("\tlen_const\tmem_indexed\tarm_uxtw\tzero_arg_stores\n")
+    let self_report = "source\tfunc\tfn_self_Ir\tcompiled_same_addr_pairs\tdyn_pair_hits\texpr\n"
     for (name, entry, minimum) in tsrs_projects() {
         if name != "date-fns" { continue }
         let args = tsrs_task_flags(name, entry, false)
         tsrs_verify(dir, name, entry, minimum, args, engines)?
-        for item in engines { call_graph(dir, item, args, mut summary, mut edges)? }
+        for item in engines {
+            call_graph(dir, item, args, arm, self_sites, mut summary, mut edges, mut pc_summary, mut pc_edges, mut fn_attrib, mut details, mut self_report)?
+        }
     }
 }

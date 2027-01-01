@@ -3,7 +3,7 @@ namespace harness
 // A lower bound on simple static opportunities. This pass never rewrites
 // the checker. It requires immediate scalar overwrites of a fixed range,
 // with unchanged address text, no intervening instruction and a pure value.
-priv struct Region {
+struct Region {
     address: str
     start: u64
     len: u64
@@ -27,7 +27,7 @@ priv fn inert_address(s: str) -> bool {
     slot_or_number(name) && slot_or_number(offset)
 }
 
-priv fn region_of(line: str, copy_site: bool) -> Option<Region> fails { Failure } {
+fn region_of(line: str, copy_site: bool) -> Option<Region> fails { Failure } {
     let .Some((op, tail)) = cut(line, "(mut m, ") else { return .None }
     if call_end(tail)? + 1 != tail.len() { return .None }
     let args = review_args(tail)?

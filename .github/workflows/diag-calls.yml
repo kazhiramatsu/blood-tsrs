@@ -1,0 +1,53 @@
+name: Diagnose call graph, hot instruction breakdown and unread copies
+on:
+  push:
+    branches: [try/tsrs-diag-710]
+    paths:
+      - ".github/workflows/diag-calls.yml"
+      - "harness/blood/call_graph.blood"
+      - "harness/blood/traffic.blood"
+      - "harness/blood/overwrite.blood"
+      - "harness/blood/main.blood"
+permissions:
+  contents: read
+
+jobs:
+  calls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 85
+    env:
+      TSRS_FAST: "0"
+      LC_ALL: C
+      BLOOD_KEEP_SYMS: "1"
+      CARGO_PROFILE_RELEASE_STRIP: "none"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          mkdir -p target/harness/profile
+          { uname -srmo; lscpu; valgrind --version; } | tee target/harness/profile/runner.txt
+      - name: Check harness unit tests
+        run: |
+          ./blood-tsrs lint
+          (cd harness && ../.tools/bin/blood test --timeout 180 .)
+      - name: Build the regular checker without copy probes
+        run: ./blood-tsrs build
+      - name: Compare with the ordinary Cargo release
+        run: ./blood-tsrs attribute-calls
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: diag-calls-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/profile/runner.txt
+            target/harness/profile/*.tsv

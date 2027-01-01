@@ -1,0 +1,52 @@
+name: Isolate system time, page faults and host file operations
+on:
+  push:
+    branches: [try/tsrs-diag-710]
+    paths:
+      - ".github/workflows/diag-systime.yml"
+      - "harness/blood/systime.blood"
+      - "harness/blood/main.blood"
+      - "harness/programs/smaps_probe.c"
+      - "harness/programs/rusage_probe.c"
+permissions:
+  contents: read
+
+jobs:
+  systime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 85
+    env:
+      TSRS_FAST: "0"
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev strace
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          mkdir -p target/harness/systime
+          { uname -srmo; lscpu; strace -V | head -n 1; } | tee target/harness/systime/runner.txt
+      - name: Build the regular checker
+        run: ./blood-tsrs build
+      - name: Isolate system time and memory paging
+        run: ./blood-tsrs diagnose-systime
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: diag-systime-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/systime/runner.txt
+            target/harness/systime/kernel.txt
+            target/harness/systime/smaps.tsv
+            target/harness/systime/strace_summary.txt
+            target/harness/systime/mm_syscalls.txt
+            target/harness/systime/phases.tsv
+            target/harness/systime/host_fs.tsv

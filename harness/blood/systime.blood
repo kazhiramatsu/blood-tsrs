@@ -1,0 +1,355 @@
+namespace harness
+
+// Isolate system CPU time across startup data initialization, first-touch page faults,
+// directory handle / path operations, and instance teardown.
+// Instrumented binaries are used solely to attribute phases, never for speed claims.
+
+priv fn read_opt_text(path: str) -> str needs { Machine } {
+    try { read_text(path)? } catch { Failure { .. } => "unavailable" }
+}
+
+priv fn parse_smaps_kv(text: str, key: str) -> u64 {
+    for line in text.lines() {
+        if !line.starts_with(key) { continue }
+        let rest = line[key.len()..line.len()].trim()
+        let parts = rest.split(" ")
+        if parts.is_empty() { return 0 }
+        let v: Option<u64> = try std.num.parse_u64(parts[0])
+        return v ?? 0
+    }
+    0
+}
+
+priv fn parse_smaps_row(task: str, engine: str, text: str) -> str {
+    let utime = parse_smaps_kv(text, "utime_us")
+    let stime = parse_smaps_kv(text, "stime_us")
+    let minflt = parse_smaps_kv(text, "minflt")
+    let majflt = parse_smaps_kv(text, "majflt")
+    let maxrss = parse_smaps_kv(text, "maxrss_kb")
+    let rss = parse_smaps_kv(text, "Rss:")
+    let pss = parse_smaps_kv(text, "Pss:")
+    let anon = parse_smaps_kv(text, "Anonymous:")
+    let thp = parse_smaps_kv(text, "AnonHugePages:")
+    let file_pmd = parse_smaps_kv(text, "FilePmdMapped:")
+    let priv_clean = parse_smaps_kv(text, "Private_Clean:")
+    let priv_dirty = parse_smaps_kv(text, "Private_Dirty:")
+    let shared_clean = parse_smaps_kv(text, "Shared_Clean:")
+    "$task\t$engine\t${fixed(utime.to_f64() / 1000.0, 3)}\t${fixed(stime.to_f64() / 1000.0, 3)}\t$minflt\t$majflt\t$maxrss\t$rss\t$pss\t$anon\t$thp\t$file_pmd\t$priv_clean\t$priv_dirty\t$shared_clean\n"
+}
+
+test "parse_smaps_row extracts rusage and smaps_rollup fields" {
+    let sample = "utime_us 12500\nstime_us 3400\nminflt 2718\nmajflt 0\nmaxrss_kb 38400\nRss:               37000 kB\nPss:               35000 kB\nAnonymous:         22000 kB\nAnonHugePages:     16384 kB\nFilePmdMapped:         0 kB\nPrivate_Clean:     14000 kB\nPrivate_Dirty:     22000 kB\nShared_Clean:       1000 kB\n"
+    let row = parse_smaps_row("date-fns-full", "cargo", sample)
+    assert row == "date-fns-full\tcargo\t12.500\t3.400\t2718\t0\t38400\t37000\t35000\t22000\t16384\t0\t14000\t22000\t1000\n"
+}
+
+priv fn scrub_mm_line(line: str) -> str {
+    // Keep syscall name, size/flags and status without leaking addresses or paths.
+    let .Some((prefix, rest)) = cut(line, "(") else { return "" }
+    let words = prefix.split(" ")
+    let op = words[words.len() - 1]
+    if op != "mmap" && op != "munmap" && op != "mprotect" && op != "madvise" && op != "brk" { return "" }
+    let .Some((args, tail)) = cut(rest, ")") else { return "" }
+    let parts = args.split(", ")
+    if op == "mmap" && parts.len() >= 4 {
+        return "mmap(len=${parts[1]}, prot=${parts[2]}, flags=${parts[3]})${if tail.contains("= -") { " ERR" } else { "" }}"
+    }
+    if op == "munmap" && parts.len() >= 2 { return "munmap(len=${parts[1]})" }
+    if op == "madvise" && parts.len() >= 3 { return "madvise(len=${parts[1]}, advice=${parts[2]})" }
+    if op == "mprotect" && parts.len() >= 3 { return "mprotect(len=${parts[1]}, prot=${parts[2]})" }
+    if op == "brk" { return "brk()" }
+    ""
+}
+
+test "scrub_mm_line retains mmap lengths and madvise flags without raw addresses" {
+    assert scrub_mm_line("123 mmap(NULL, 4311744512, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f0000") == "mmap(len=4311744512, prot=PROT_READ|PROT_WRITE, flags=MAP_PRIVATE|MAP_ANONYMOUS)"
+    assert scrub_mm_line("123 madvise(0x7f0000, 2097152, MADV_HUGEPAGE) = 0") == "madvise(len=2097152, advice=MADV_HUGEPAGE)"
+}
+
+// Split tsrs/lib.blood's `pub fn new(...)` into three exported phase functions:
+// diag_alloc (mmap + G struct), diag_data (tables/globals + data_0..N), diag_start (_initialize/start).
+priv fn rewrite_lib_for_phases(text: str) -> str fails { Failure } {
+    let lines = text.lines()
+    let start_idx = lines.len()
+    let end_idx = lines.len()
+    for i in 0..lines.len() {
+        if lines[i].starts_with("pub fn new(") { start_idx = i; continue }
+        if start_idx < lines.len() && lines[i] == "}" { end_idx = i; break }
+    }
+    if start_idx >= end_idx || end_idx >= lines.len() {
+        fail Failure { message: "could not locate pub fn new in tsrs/lib.blood" }
+    }
+    let sig = lines[start_idx]
+    let needs_clause = ""
+    if cut(sig, " needs {") is .Some((_, rest)) && cut(rest, "}") is .Some((ns, _)) {
+        needs_clause = " needs {$ns}"
+    }
+    let alloc_lines: Vec<str> = []
+    let data_lines: Vec<str> = []
+    let init_lines: Vec<str> = []
+    let stage = 0u64 // 0: mem+g alloc, 1: tables/data, 2: start/_initialize
+    for i in start_idx + 1..end_idx {
+        let line = lines[i]
+        let trimmed = line.trim()
+        if trimmed == "Instance { mem: mem, g: g }" { continue }
+        if stage == 0 {
+            alloc_lines.push(line.clone())
+            if trimmed.starts_with("let g: G = ") { stage = 1 }
+        } else if stage == 1 {
+            if trimmed.starts_with("f") && trimmed.contains("(mut mem, mut g") {
+                stage = 2
+                init_lines.push(line.replace("mut mem", "mut i.mem").replace("mut g", "mut i.g"))
+            } else {
+                data_lines.push(line.replace("g.", "i.g.").replace("mut mem", "mut i.mem").replace("mut g,", "mut i.g,").replace("mut g)", "mut i.g)"))
+            }
+        } else {
+            init_lines.push(line.replace("mut mem", "mut i.mem").replace("mut g", "mut i.g"))
+        }
+    }
+    if stage == 0 || data_lines.is_empty() {
+        fail Failure { message: "unexpected body of pub fn new in tsrs/lib.blood" }
+    }
+    let extra = "\npub fn diag_alloc(move host: HostState) -> Instance {\n"
+    for l in alloc_lines { extra.push("$l\n") }
+    extra.push("  Instance { mem: mem, g: g }\n}\n\n")
+    extra.push("pub fn diag_data(mut i: Instance) {\n")
+    for l in data_lines { extra.push("$l\n") }
+    extra.push("}\n\n")
+    extra.push("pub fn diag_start(mut i: Instance)$needs_clause {\n")
+    for l in init_lines { extra.push("$l\n") }
+    extra.push("}\n")
+    "$text$extra"
+}
+
+test "rewrite_lib_for_phases splits new into alloc, data, and start stages" {
+    let lib = "pub fn new(move host: HostState) -> Instance needs { Wasi, std.sys.Fs } {\n  let mem: Vec<u8> = std.Vec.zeroed_u8(LEN)\n  let g: G = G { pages: 1i32, host: move host }\n  table_init(mut g.t0, ITEMS_0, 1i32, 0i32, 0i32, 1i32)\n  init_0(mut mem, mut g)\n  data_0(mut mem)\n  f42(mut mem, mut g)\n  Instance { mem: mem, g: g }\n}\n"
+    let out = rewrite_lib_for_phases(lib)?
+    assert out.contains("pub fn diag_alloc(move host: HostState) -> Instance")
+    assert out.contains("  table_init(mut i.g.t0, ITEMS_0, 1i32, 0i32, 0i32, 1i32)\n  init_0(mut i.mem, mut i.g)\n  data_0(mut i.mem)\n}")
+    assert out.contains("pub fn diag_start(mut i: Instance) needs { Wasi, std.sys.Fs } {\n  f42(mut i.mem, mut i.g)\n}")
+}
+
+priv fn instrumented_imports(base: str) -> str fails { Failure } {
+    let s = base.clone()
+    let fields = "  priv root: str\n  pub diag_op_calls: [u64; 4] = [0u64; 4]\n  pub diag_op_ns: [u64; 4] = [0u64; 4]\n  pub diag_utf8_ns: u64 = 0\n  pub diag_take_calls: u64 = 0\n  pub diag_take_ns: u64 = 0\n  pub diag_take_bytes: u64 = 0\n  pub diag_anchor_calls: u64 = 0\n  pub diag_anchor_hits: u64 = 0\n  pub diag_anchor_misses: u64 = 0\n  pub diag_anchor_flushes: u64 = 0\n  pub diag_anchor_opens: u64 = 0\n  pub diag_anchor_lstats: u64 = 0\n  pub diag_anchor_ns: u64 = 0\n  pub diag_fallback_calls: u64 = 0\n  pub diag_fallback_ns: u64 = 0"
+    if !s.contains("  priv root: str") { fail Failure { message: "unexpected HostState layout in imports.blood" } }
+    s = s.replace("  priv root: str", fields)
+    // Time from_utf8_slice and op dispatch inside import_tsrs_host_fs.
+    let fs_old = "  let path = std.text.from_utf8_slice(m[from..from + size]) catch { _ => return -1i32 }\n  lookup_anchored(mut g.host, op, path) catch {"
+    let fs_new = "  let t0 = std.perf.now_ns()\n  let path = std.text.from_utf8_slice(m[from..from + size]) catch { _ => return -1i32 }\n  let t1 = std.perf.now_ns()\n  g.host.diag_utf8_ns += t1 - t0\n  let res = lookup_anchored(mut g.host, op, path) catch {"
+    if !s.contains(fs_old) { fail Failure { message: "unexpected import_tsrs_host_fs in imports.blood" } }
+    s = s.replace(fs_old, fs_new)
+    let fs_end_old = "      _ => {\n        g.host.staged = std.bytes.of_str(\"$$path: $${e.kind}\")\n        -2i32 - g.host.staged.len().to_i32()\n      }\n    }\n  }\n}"
+    let fs_end_new = "      _ => {\n        g.host.staged = std.bytes.of_str(\"$$path: $${e.kind}\")\n        -2i32 - g.host.staged.len().to_i32()\n      }\n    }\n  }\n  let t2 = std.perf.now_ns()\n  if op >= 0 && op <= 3 { g.host.diag_op_calls[op.to_u64()] += 1; g.host.diag_op_ns[op.to_u64()] += t2 - t1 }\n  res\n}"
+    if !s.contains(fs_end_old) { fail Failure { message: "unexpected import_tsrs_host_fs end in imports.blood" } }
+    s = s.replace(fs_end_old, fs_end_new)
+    // Instrument anchor() hits, misses, flushes, lstats, opens.
+    let anc_old = "priv fn anchor(mut state: HostState, parent: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {\n  if parent == state.root { return parent.clone() }\n  if state.anchors.get_cloned_str(parent) is .Some(cached) { return cached }\n  // A full cache must not force every remaining lookup back to the root.\n  // Release between walks only, while no path uses any of these handles.\n  if state.handles.len() == 128 {"
+    let anc_new = "priv fn anchor(mut state: HostState, parent: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {\n  state.diag_anchor_calls += 1\n  if parent == state.root { state.diag_anchor_hits += 1; return parent.clone() }\n  if state.anchors.get_cloned_str(parent) is .Some(cached) { state.diag_anchor_hits += 1; return cached }\n  state.diag_anchor_misses += 1\n  if state.handles.len() == 128 {\n    state.diag_anchor_flushes += 1"
+    if !s.contains(anc_old) { fail Failure { message: "unexpected anchor() in imports.blood" } }
+    s = s.replace(anc_old, anc_new)
+    let open_old = "    if std.sys.Fs.lstat(next)?.kind != .Dir { return \"\" }\n    let fd = std.sys.Fs.open(next, .ReadNonBlockNoFollow)?"
+    let open_new = "    state.diag_anchor_lstats += 1\n    if std.sys.Fs.lstat(next)?.kind != .Dir { return \"\" }\n    state.diag_anchor_opens += 1\n    let fd = std.sys.Fs.open(next, .ReadNonBlockNoFollow)?"
+    if !s.contains(open_old) { fail Failure { message: "unexpected anchor open in imports.blood" } }
+    s = s.replace(open_old, open_new)
+    // Time anchor call and lookup_file fallback in lookup_anchored.
+    let la_old = "  let parent = anchor(mut state, path[0..last].clone())?"
+    let la_new = "  let ta0 = std.perf.now_ns()\n  let parent = anchor(mut state, path[0..last].clone())?\n  state.diag_anchor_ns += std.perf.now_ns() - ta0"
+    if !s.contains(la_old) { fail Failure { message: "unexpected lookup_anchored anchor call" } }
+    s = s.replace(la_old, la_new)
+    let fb_old = "priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {"
+    let fb_new = "priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {\n  let tf0 = std.perf.now_ns()\n  let ans = lookup_file_inner(mut state, op, path)?\n  state.diag_fallback_calls += 1\n  state.diag_fallback_ns += std.perf.now_ns() - tf0\n  ans\n}\npriv fn lookup_file_inner(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {"
+    if !s.contains(fb_old) { fail Failure { message: "unexpected lookup_file in imports.blood" } }
+    s = s.replace(fb_old, fb_new)
+    // Time import_tsrs_host_fs_take.
+    let take_old = "priv fn import_tsrs_host_fs_take(mut m: [u8], mut g: G, ptr: i32) {\n  let to = ptr.to_u32().to_u64()\n  assert to + g.host.staged.len() <= g.pages.to_u32().to_u64() << 16u64\n  let _ = std.slice.copy_from(mut m[to..to + g.host.staged.len()], g.host.staged)\n  g.host.staged = []\n}"
+    let take_new = "priv fn import_tsrs_host_fs_take(mut m: [u8], mut g: G, ptr: i32) {\n  let t0 = std.perf.now_ns()\n  let to = ptr.to_u32().to_u64()\n  let n = g.host.staged.len()\n  assert to + n <= g.pages.to_u32().to_u64() << 16u64\n  let _ = std.slice.copy_from(mut m[to..to + n], g.host.staged)\n  g.host.staged = []\n  g.host.diag_take_calls += 1\n  g.host.diag_take_bytes += n\n  g.host.diag_take_ns += std.perf.now_ns() - t0\n}"
+    if !s.contains(take_old) { fail Failure { message: "unexpected import_tsrs_host_fs_take in imports.blood" } }
+    s = s.replace(take_old, take_new)
+    s
+}
+
+priv fn instrumented_app_main() -> str {
+    "namespace app\n\nextern service RusageProbe {\n  fn snap(mut out: [i64]) = \"tsrs_rusage_snap\"\n}\n\npriv fn take_snap() -> [i64; 5] needs { RusageProbe } {\n  let out: [i64; 5] = [0i64; 5]\n  RusageProbe.snap(mut out)\n  out\n}\n\npriv fn emit_phase(name: str, a: [i64; 5], b: [i64; 5]) needs { std.sys.Stdio } {\n  std.sys.Stdio.eprintln(\"phase\\t$$name\\t$${b[0] - a[0]}\\t$${b[1] - a[1]}\\t$${b[2] - a[2]}\\t$${b[3] - a[3]}\\t$${b[4]}\")\n}\n\npriv fn check(root: str, args: Vec<str>, t_entry: [i64; 5]) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs, RusageProbe } {\n  let request = std.bytes.of_str(root)\n  request.push(0u8)\n  request.push_bytes(\"0\")\n  for arg in args {\n    request.push(0u8)\n    request.push_bytes(arg)\n  }\n  provide { tsrs.Wasi.Process } {\n    let s0 = take_snap()\n    let i = tsrs.diag_alloc(tsrs.HostState.new(root))\n    let s1 = take_snap()\n    tsrs.diag_data(mut i)\n    let s2 = take_snap()\n    tsrs.diag_start(mut i)\n    let s3 = take_snap()\n    let ptr = tsrs.tsrs_input(mut i, request.len().to_i32())\n    tsrs.write_bytes(mut i, ptr, request)\n    let status = tsrs.tsrs_run(mut i).to_u8()\n    let s4 = take_snap()\n    let state = tsrs.into_data(move i)\n    let s5 = take_snap()\n    let host_line = \"host\\t$${state.diag_op_calls[0]}\\t$${state.diag_op_ns[0]}\\t$${state.diag_op_calls[1]}\\t$${state.diag_op_ns[1]}\\t$${state.diag_op_calls[2]}\\t$${state.diag_op_ns[2]}\\t$${state.diag_op_calls[3]}\\t$${state.diag_op_ns[3]}\\t$${state.diag_utf8_ns}\\t$${state.diag_take_calls}\\t$${state.diag_take_ns}\\t$${state.diag_take_bytes}\\t$${state.diag_anchor_calls}\\t$${state.diag_anchor_hits}\\t$${state.diag_anchor_misses}\\t$${state.diag_anchor_flushes}\\t$${state.diag_anchor_opens}\\t$${state.diag_anchor_lstats}\\t$${state.diag_anchor_ns}\\t$${state.diag_fallback_calls}\\t$${state.diag_fallback_ns}\"\n    tsrs.HostState.close(move state)\n    let s6 = take_snap()\n    std.sys.Stdio.eprintln(\"phase\\tstartup_to_main\\t0\\t$${t_entry[1]}\\t$${t_entry[2]}\\t$${t_entry[3]}\\t$${t_entry[4]}\")\n    emit_phase(\"alloc_4gib\", s0, s1)\n    emit_phase(\"data_init\", s1, s2)\n    emit_phase(\"wasm_start\", s2, s3)\n    emit_phase(\"tsrs_run\", s3, s4)\n    emit_phase(\"drop_instance_munmap\", s4, s5)\n    emit_phase(\"close_dir_fds\", s5, s6)\n    emit_phase(\"total_in_main\", t_entry, s6)\n    std.sys.Stdio.eprintln(host_line)\n    status\n  }\n}\n\npub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {\n  provide { std.Unsafe, RusageProbe } {\n    let t_entry = take_snap()\n    let root = std.sys.Env.var(\"TSRS_BENCH_ROOT\") ?? \"\"\n    if !root.starts_with(\"/\") || root.len() < 2 {\n      std.sys.Stdio.eprintln(\"TSRS_BENCH_ROOT must be an absolute project directory\")\n      return 1\n    }\n    let args = std.os.args()\n    let env = std.sys.Env.vars()\n    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {\n      for (key, value) in env { std.sys.Env.Test.set(key, value) }\n      let code = check(root, args, t_entry)\n      let out = std.sys.Stdio.Capture.stdout_bytes()\n      let err = std.sys.Stdio.Capture.stderr_bytes()\n      if !out.is_empty() { std.sys.Stdio.write_out(out) catch { _ => return 1 } }\n      if !err.is_empty() { std.sys.Stdio.write_err_bytes(err) catch { _ => return 1 } }\n      code\n    }\n  }\n}\n"
+}
+
+priv fn build_phase_binary(t: Tools, base_dir: str, out_dir: str) -> str needs { Machine } fails { Failure } {
+    remove(out_dir)?
+    make_dir(out_dir)?
+    run(program("cp", ["-R", "$base_dir/tsrs", "$out_dir/tsrs"]))?
+    run(program("cp", ["-R", "$base_dir/app", "$out_dir/app"]))?
+    write_text("$out_dir/workspace.blood", read_text("$base_dir/workspace.blood")?)?
+    write_text("$out_dir/tsrs/lib.blood", rewrite_lib_for_phases(read_text("$out_dir/tsrs/lib.blood")?)?)?
+    write_text("$out_dir/tsrs/imports.blood", instrumented_imports(read_text("$out_dir/tsrs/imports.blood")?)?)?
+    write_text("$out_dir/app/rusage_probe.c", read_text(t.at("harness/programs/rusage_probe.c"))?)?
+    let pkg = "Package {\n    name: \"app\"\n    version: \"0.1.0\"\n    entry: \"app.main\"\n    ffi: Ffi {\n        symbols: [\"tsrs_rusage_snap\"]\n        common: Link { c_sources: [\"rusage_probe.c\"] }\n    }\n    deps: [Dep { name: \"tsrs\", source: .Path { path: \"../tsrs\" }, caps: [] }]\n}\n"
+    write_text("$out_dir/app/package.blood", pkg)?
+    write_text("$out_dir/app/main.blood", instrumented_app_main())?
+    let prof = "$base_dir/train-thin.profdata"
+    let flags: Vec<str> = if exists(prof) { ["--lto", "thin", "--pgo", "use=$prof"] } else { ["--lto", "thin"] }
+    let exe = "$out_dir/app/phase-diag"
+    let build = t.blood(["build", "app.main", "--release", "-o", "phase-diag"]).with(flags).in_dir("$out_dir/app")
+    say(build.shown())?
+    if !watch(build)? { fail Failure { message: "building phase-diag failed" } }
+    exe
+}
+
+priv struct PhaseSample {
+    name: str
+    wall_ms: Vec<f64> = []
+    user_ms: Vec<f64> = []
+    sys_ms: Vec<f64> = []
+    minflt: Vec<f64> = []
+    maxrss_kb: Vec<f64> = []
+}
+
+priv fn record_phase(mut list: Vec<PhaseSample>, cols: Vec<str>) fails { Failure } {
+    if cols.len() != 7 { fail Failure { message: "bad phase line" } }
+    let name = cols[1]
+    let idx = list.len()
+    for i in 0..list.len() { if list[i].name == name { idx = i; break } }
+    if idx == list.len() { list.push(PhaseSample { name: name.clone() }) }
+    list[idx].wall_ms.push(number(cols[2])? / 1e6)
+    list[idx].user_ms.push(number(cols[3])? / 1000.0)
+    list[idx].sys_ms.push(number(cols[4])? / 1000.0)
+    list[idx].minflt.push(number(cols[5])?)
+    list[idx].maxrss_kb.push(number(cols[6])?)
+}
+
+fn diagnose_systime(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let arm = !(std.os.host_cpu() is .X86_64)
+    let dir = t.programs("systime")
+    let root = "$dir/inputs"
+    make_dir(root)?
+    let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
+    let blood = t.checked_build(.Published, commit, root)?
+    native_package(dir, if arm { "arm64" } else { "x64" })?
+    tsrs_inputs(root)?
+    let cargo = tsrs_plain_native(dir)?
+    let version = output(cargo.clone().with(["--version"]))?
+    let engines: Vec<Engine> = [Engine { name: "cargo", program: cargo.clone() }, Engine { name: "blood", program: blood.clone() }]
+    let cpu = tsrs_pin()?
+    say("CPU $cpu")?
+    tsrs_smoke(root, version, cargo, engines)?
+
+    // 1. Kernel THP & page size info.
+    let page_size = output(program("getconf", ["PAGESIZE"]))?.trim().clone()
+    let thp_en = read_opt_text("/sys/kernel/mm/transparent_hugepage/enabled").trim().clone()
+    let thp_def = read_opt_text("/sys/kernel/mm/transparent_hugepage/defrag").trim().clone()
+    let kernel_info = "cpu=$cpu\npage_size=$page_size\nthp_enabled=$thp_en\nthp_defrag=$thp_def\n"
+    write_text("$dir/kernel.txt", kernel_info)?
+    say(kernel_info)?
+
+    // 2. LD_PRELOAD smaps_rollup + getrusage on unmodified stock cargo and blood.
+    let probe_so = "$dir/lib_smaps_probe.so"
+    run(program("clang", ["-O2", "-shared", "-fPIC", t.at("harness/programs/smaps_probe.c"), "-o", probe_so.clone()]))?
+    let tasks: Vec<(str, Vec<str>, str)> = [
+        ("startup-full", ["--version"], version.clone())
+        ("date-fns-full", tsrs_task_flags("date-fns", "date-fns/src/index.ts", false), "")
+        ("date-fns-front", tsrs_task_flags("date-fns", "date-fns/src/index.ts", true), "")
+        ("locales-full", tsrs_task_flags("locales", "date-fns/src/locale/index.ts", false), "")
+    ]
+    let smaps_tsv = "task\tengine\tutime_ms\tstime_ms\tminflt\tmajflt\tmaxrss_kb\tRss_kb\tPss_kb\tAnonymous_kb\tAnonHugePages_kb\tFilePmdMapped_kb\tPrivate_Clean_kb\tPrivate_Dirty_kb\tShared_Clean_kb\n"
+    for (task, args, wanted) in tasks {
+        if task != "startup-full" {
+            let entry = if task.starts_with("locales") { "date-fns/src/locale/index.ts" } else { "date-fns/src/index.ts" }
+            let min_files = if task.starts_with("locales") { 542u64 } else { 308u64 }
+            tsrs_verify(dir, task, entry, min_files, args, engines)?
+        }
+        for e in engines {
+            let out_path = "$dir/smaps.tmp"
+            remove(out_path)?
+            let p = e.program.clone().with(args).set("LD_PRELOAD", probe_so).set("TSRS_SMAPS_OUT", out_path)
+            let got = finish(p)?
+            if !got.ok || got.out != wanted { fail Failure { message: "smaps probe failed for $task ${e.name}: ${got.err}" } }
+            let row = parse_smaps_row(task, e.name, read_text(out_path)?)
+            smaps_tsv.push(row)
+            say("smaps $row")?
+        }
+    }
+    write_text("$dir/smaps.tsv", smaps_tsv)?
+
+    // 3. strace -f -c and mm syscall summary on unmodified cargo and blood.
+    let strace_txt = ""
+    let mm_txt = ""
+    for (task, args, wanted) in tasks {
+        if task == "date-fns-front" { continue }
+        for e in engines {
+            let p = e.program
+            let sum_path = "$dir/strace_c.tmp"
+            let w1 = program("strace", ["-qq", "-f", "-c", "-o", sum_path.clone(), p.path.clone()]).with(p.arguments).with(args).in_dir(p.dir)
+            w1.environment = p.environment.clone()
+            let r1 = finish(w1)?
+            if !r1.ok || r1.out != wanted { fail Failure { message: "strace -c failed for $task ${e.name}: ${r1.err}" } }
+            strace_txt.push("=== $task ${e.name} ===\n${read_text(sum_path)?}\n")
+            remove(sum_path)?
+
+            let mm_path = "$dir/strace_mm.tmp"
+            let w2 = program("strace", ["-qq", "-f", "-s", "0", "-e", "trace=mmap,munmap,mprotect,madvise,brk", "-o", mm_path.clone(), p.path.clone()]).with(p.arguments).with(args).in_dir(p.dir)
+            w2.environment = p.environment.clone()
+            let r2 = finish(w2)?
+            if !r2.ok || r2.out != wanted { fail Failure { message: "strace mm failed for $task ${e.name}: ${r2.err}" } }
+            mm_txt.push("=== $task ${e.name} ===\n")
+            let counts: Map<str, u64> = Map.new()
+            let keys: Vec<str> = []
+            for line in read_text(mm_path)?.lines() {
+                let k = scrub_mm_line(line)
+                if k.is_empty() { continue }
+                let prev = counts.lookup(k) ?? 0u64
+                if prev == 0 { keys.push(k.clone()) }
+                counts.insert(k, prev + 1)
+            }
+            for k in keys { mm_txt.push("  ${counts.lookup(k) ?? 0u64}x  $k\n") }
+            remove(mm_path)?
+        }
+    }
+    write_text("$dir/strace_summary.txt", strace_txt)?
+    write_text("$dir/mm_syscalls.txt", mm_txt)?
+
+    // 4. Phase-instrumented Blood build measuring startup, alloc, data_init, tsrs_run, munmap, close_fds, host FS.
+    let phase_exe = build_phase_binary(t, t.programs("npm"), "$dir/npm-systime")?
+    let phase_prog = program(phase_exe, []).in_dir(root).set("TSRS_BENCH_ROOT", root).set("BLOOD_THREADS", "1").set("TSRS_FAST", "0")
+    let phases_tsv = "task\tphase\tmedian_wall_ms\tmedian_user_ms\tmedian_sys_ms\tmedian_minflt\tmedian_maxrss_kb\n"
+    let host_tsv = "task\tread_calls\tread_ms\tstat_calls\tstat_ms\tlist_calls\tlist_ms\trealpath_calls\trealpath_ms\tutf8_ms\ttake_calls\ttake_ms\ttake_bytes\tanchor_calls\tanchor_hits\tanchor_misses\tanchor_flushes\tanchor_opens\tanchor_lstats\tanchor_ms\tfallback_calls\tfallback_ms\n"
+    let rounds = 12u64
+    for (task, args, wanted) in tasks {
+        let samples: Vec<PhaseSample> = []
+        let host_cols: Vec<Vec<f64>> = []
+        for _ in 0u64..21u64 { host_cols.push([]) }
+        // 2 warmup runs
+        for _ in 0u64..2u64 {
+            let w = finish(phase_prog.clone().with(args))?
+            if !w.ok || w.out != wanted { fail Failure { message: "phase warmup failed for $task: ${w.err}" } }
+        }
+        for _ in 0..rounds {
+            let res = finish(phase_prog.clone().with(args))?
+            if !res.ok || res.out != wanted { fail Failure { message: "phase run failed for $task: ${res.err}" } }
+            for line in res.err.lines() {
+                if line.starts_with("phase\t") {
+                    record_phase(mut samples, line.split("\t"))?
+                } else if line.starts_with("host\t") {
+                    let parts = line.split("\t")
+                    if parts.len() != 22 { fail Failure { message: "bad host line $line" } }
+                    for i in 0u64..21u64 { host_cols[i].push(number(parts[i + 1])?) }
+                }
+            }
+        }
+        for s in mut samples {
+            let row = "$task\t${s.name}\t${fixed(tsrs_median(mut s.wall_ms), 3)}\t${fixed(tsrs_median(mut s.user_ms), 3)}\t${fixed(tsrs_median(mut s.sys_ms), 3)}\t${fixed(tsrs_median(mut s.minflt), 1)}\t${fixed(tsrs_median(mut s.maxrss_kb), 0)}\n"
+            phases_tsv.push(row)
+            say("phase $row")?
+        }
+        let hrow = "$task"
+        for i in 0u64..21u64 {
+            let med = tsrs_median(mut host_cols[i])
+            let is_ns = i == 1 || i == 3 || i == 5 || i == 7 || i == 8 || i == 10 || i == 18 || i == 20
+            hrow.push(if is_ns { "\t${fixed(med / 1e6, 3)}" } else { "\t${fixed(med, 0)}" })
+        }
+        hrow.push("\n")
+        host_tsv.push(hrow)
+        say("host_fs $hrow")?
+    }
+    write_text("$dir/phases.tsv", phases_tsv)?
+    write_text("$dir/host_fs.tsv", host_tsv)?
+}
