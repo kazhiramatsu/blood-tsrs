@@ -73,6 +73,7 @@ priv fn review_copy(mut r: Review, site: str, line: str) needs { Machine } fails
 priv fn inspect_source(t: Tools) needs { Machine } fails { Failure } {
     tsrs_ci()?
     check_origin(t)?
+    find_overwrites(t)?
     let dir = t.programs("npm/tsrs")
     let files: Vec<str> = []
     for entry in (std.sys.Fs.list(dir) ?? []) {

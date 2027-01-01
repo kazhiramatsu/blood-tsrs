@@ -2,7 +2,7 @@ name: Inspect generated tsrs expressions
 on:
   push:
     branches: [try/tsrs-cycles-710]
-    paths: ["harness/blood/source_review.blood", "harness/blood/wasm_origin.blood", ".github/workflows/source.yml"]
+    paths: ["harness/blood/source_review.blood", "harness/blood/wasm_origin.blood", "harness/blood/overwrite.blood", ".github/workflows/source.yml"]
 permissions:
   contents: read
 jobs:
