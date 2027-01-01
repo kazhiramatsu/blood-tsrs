@@ -8,90 +8,90 @@ Each round starts four fresh processes in rotated order. A set of 24 rounds uses
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| jsonc | tsrs | 16.765 | 13.524 | 22.384 | 19.71 | n/a |
-| jsonc | tsrs-fast | 17.780 | 14.905 | 22.052 | 19.82 | n/a |
-| jsonc | node-wasm | 345.553 | 338.769 | 357.026 | 138.50 | n/a |
-| jsonc | node-wasm-fast | 345.129 | 332.118 | 365.681 | 136.77 | n/a |
-| tsdoc | tsrs | 27.224 | 23.479 | 29.498 | 30.91 | n/a |
-| tsdoc | tsrs-fast | 25.610 | 22.714 | 30.563 | 28.39 | n/a |
-| tsdoc | node-wasm | 465.827 | 455.388 | 487.075 | 167.27 | n/a |
-| tsdoc | node-wasm-fast | 464.419 | 449.072 | 496.386 | 166.89 | n/a |
-| date-fns | tsrs | 51.074 | 46.892 | 59.810 | 49.96 | n/a |
-| date-fns | tsrs-fast | 53.094 | 50.630 | 66.946 | 51.66 | n/a |
-| date-fns | node-wasm | 631.897 | 617.899 | 651.682 | 180.57 | n/a |
-| date-fns | node-wasm-fast | 631.825 | 606.848 | 663.495 | 175.79 | n/a |
-| locales | tsrs | 91.296 | 82.237 | 101.666 | 65.08 | n/a |
-| locales | tsrs-fast | 90.292 | 84.258 | 96.307 | 68.23 | n/a |
-| locales | node-wasm | 929.849 | 909.094 | 943.892 | 191.03 | n/a |
-| locales | node-wasm-fast | 910.455 | 895.642 | 963.945 | 186.74 | n/a |
+| jsonc | tsrs | 16.893 | 15.030 | 20.041 | 19.62 | n/a |
+| jsonc | tsrs-fast | 17.332 | 15.612 | 20.338 | 19.99 | n/a |
+| jsonc | node-wasm | 347.592 | 328.349 | 356.754 | 138.77 | n/a |
+| jsonc | node-wasm-fast | 346.252 | 325.901 | 359.800 | 138.46 | n/a |
+| tsdoc | tsrs | 24.253 | 21.066 | 27.872 | 28.51 | n/a |
+| tsdoc | tsrs-fast | 25.428 | 22.907 | 27.209 | 31.55 | n/a |
+| tsdoc | node-wasm | 461.264 | 446.276 | 488.394 | 166.15 | n/a |
+| tsdoc | node-wasm-fast | 458.067 | 444.747 | 476.863 | 165.60 | n/a |
+| date-fns | tsrs | 47.743 | 44.669 | 56.149 | 49.83 | n/a |
+| date-fns | tsrs-fast | 51.254 | 47.830 | 62.778 | 52.69 | n/a |
+| date-fns | node-wasm | 604.351 | 587.491 | 631.553 | 179.49 | n/a |
+| date-fns | node-wasm-fast | 605.846 | 591.468 | 634.914 | 174.75 | n/a |
+| locales | tsrs | 83.327 | 77.344 | 91.360 | 64.57 | n/a |
+| locales | tsrs-fast | 82.448 | 76.887 | 87.275 | 68.37 | n/a |
+| locales | node-wasm | 867.875 | 846.840 | 888.503 | 192.43 | n/a |
+| locales | node-wasm-fast | 863.027 | 835.540 | 895.809 | 186.04 | n/a |
 
 Elapsed time ratios. Lower is faster for the numerator.
 
 | Project | tsrs fast / normal | node-wasm fast / normal | node-wasm / tsrs normal | node-wasm / tsrs fast |
 |---|---:|---:|---:|---:|
-| jsonc | 1.061× | 0.999× | 20.611× | 19.411× |
-| tsdoc | 0.941× | 0.997× | 17.111× | 18.134× |
-| date-fns | 1.040× | 1.000× | 12.372× | 11.900× |
-| locales | 0.989× | 0.979× | 10.185× | 10.083× |
-| Geometric mean | 1.006× | 0.994× | 14.519× | 14.336× |
+| jsonc | 1.026× | 0.996× | 20.576× | 19.977× |
+| tsdoc | 1.048× | 0.993× | 19.019× | 18.014× |
+| date-fns | 1.074× | 1.002× | 12.658× | 11.821× |
+| locales | 0.989× | 0.994× | 10.415× | 10.467× |
+| Geometric mean | 1.034× | 0.997× | 15.071× | 14.526× |
 
 ### One logical CPU (3), native --singleThreaded and RAYON_NUM_THREADS=1
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| jsonc | tsrs-1 | 15.390 | 13.245 | 21.355 | 17.30 | n/a |
-| jsonc | tsrs-1-fast | 16.132 | 13.553 | 19.112 | 17.46 | n/a |
-| jsonc | wasm2blood | 21.954 | 19.375 | 27.989 | 27.64 | n/a |
-| jsonc | wasm2blood-fast | 23.134 | 20.642 | 29.225 | 27.53 | n/a |
-| tsdoc | tsrs-1 | 26.652 | 25.536 | 33.022 | 28.62 | n/a |
-| tsdoc | tsrs-1-fast | 27.619 | 26.184 | 36.045 | 28.60 | n/a |
-| tsdoc | wasm2blood | 43.357 | 39.785 | 56.045 | 30.19 | n/a |
-| tsdoc | wasm2blood-fast | 44.345 | 40.814 | 53.498 | 30.08 | n/a |
-| date-fns | tsrs-1 | 68.243 | 64.266 | 80.063 | 46.01 | n/a |
-| date-fns | tsrs-1-fast | 68.197 | 64.431 | 82.033 | 41.64 | n/a |
-| date-fns | wasm2blood | 110.962 | 109.426 | 119.866 | 41.06 | n/a |
-| date-fns | wasm2blood-fast | 108.404 | 107.320 | 115.382 | 37.14 | n/a |
-| locales | tsrs-1 | 132.361 | 130.634 | 139.622 | 58.17 | n/a |
-| locales | tsrs-1-fast | 130.335 | 127.525 | 146.012 | 55.95 | n/a |
-| locales | wasm2blood | 229.656 | 227.721 | 239.354 | 52.61 | n/a |
-| locales | wasm2blood-fast | 224.020 | 221.075 | 235.289 | 48.54 | n/a |
+| jsonc | tsrs-1 | 14.457 | 12.351 | 18.530 | 17.43 | n/a |
+| jsonc | tsrs-1-fast | 14.099 | 12.460 | 18.742 | 17.57 | n/a |
+| jsonc | wasm2blood | 20.004 | 16.270 | 24.972 | 27.70 | n/a |
+| jsonc | wasm2blood-fast | 20.890 | 17.583 | 26.115 | 27.64 | n/a |
+| tsdoc | tsrs-1 | 24.545 | 23.171 | 33.641 | 28.73 | n/a |
+| tsdoc | tsrs-1-fast | 24.958 | 23.934 | 35.056 | 28.77 | n/a |
+| tsdoc | wasm2blood | 35.492 | 32.353 | 42.960 | 30.13 | n/a |
+| tsdoc | wasm2blood-fast | 37.111 | 34.106 | 42.060 | 29.89 | n/a |
+| date-fns | tsrs-1 | 59.467 | 56.898 | 85.261 | 46.02 | n/a |
+| date-fns | tsrs-1-fast | 58.426 | 56.062 | 67.884 | 41.74 | n/a |
+| date-fns | wasm2blood | 87.517 | 84.498 | 101.900 | 41.06 | n/a |
+| date-fns | wasm2blood-fast | 85.639 | 83.031 | 94.898 | 37.11 | n/a |
+| locales | tsrs-1 | 121.140 | 116.329 | 134.617 | 58.11 | n/a |
+| locales | tsrs-1-fast | 117.039 | 113.905 | 127.099 | 55.95 | n/a |
+| locales | wasm2blood | 186.944 | 183.163 | 197.384 | 52.60 | n/a |
+| locales | wasm2blood-fast | 181.620 | 177.182 | 186.902 | 48.52 | n/a |
 
 Elapsed time ratios. Lower is faster for the numerator.
 
 | Project | tsrs-1 fast / normal | wasm2blood fast / normal | wasm2blood / tsrs-1 normal | wasm2blood / tsrs-1 fast |
 |---|---:|---:|---:|---:|
-| jsonc | 1.048× | 1.054× | 1.426× | 1.434× |
-| tsdoc | 1.036× | 1.023× | 1.627× | 1.606× |
-| date-fns | 0.999× | 0.977× | 1.626× | 1.590× |
-| locales | 0.985× | 0.975× | 1.735× | 1.719× |
-| Geometric mean | 1.017× | 1.007× | 1.600× | 1.584× |
+| jsonc | 0.975× | 1.044× | 1.384× | 1.482× |
+| tsdoc | 1.017× | 1.046× | 1.446× | 1.487× |
+| date-fns | 0.983× | 0.979× | 1.472× | 1.466× |
+| locales | 0.966× | 0.972× | 1.543× | 1.552× |
+| Geometric mean | 0.985× | 1.009× | 1.460× | 1.496× |
 
 Translated instructions in millions (Cachegrind in separate processes).
 
 | Project | Normal | Fast | Fast / normal |
 |---|---:|---:|---:|
-| jsonc | 86.59 | 95.19 | 1.099× |
-| tsdoc | 198.55 | 206.37 | 1.039× |
-| date-fns | 554.94 | 557.88 | 1.005× |
-| locales | 1285.39 | 1249.72 | 0.972× |
+| jsonc | 86.61 | 95.17 | 1.099× |
+| tsdoc | 198.57 | 206.32 | 1.039× |
+| date-fns | 554.71 | 557.83 | 1.006× |
+| locales | 1285.74 | 1250.09 | 0.972× |
 
 Separate --diagnostics runs. Median milliseconds.
 
 | Project | Engine | Parse | Bind | Parse + bind | Check |
 |---|---|---:|---:|---:|---:|
-| jsonc | tsrs-1 | 5.0 | 1.0 | 6.0 | 5.0 |
-| jsonc | tsrs-1-fast | 5.0 | 1.0 | 6.0 | 5.0 |
-| jsonc | wasm2blood | 6.0 | 2.0 | 8.0 | 7.5 |
-| jsonc | wasm2blood-fast | 6.0 | 2.0 | 8.0 | 8.0 |
+| jsonc | tsrs-1 | 4.0 | 1.5 | 6.0 | 5.0 |
+| jsonc | tsrs-1-fast | 4.0 | 2.0 | 6.0 | 4.0 |
+| jsonc | wasm2blood | 5.0 | 2.0 | 7.0 | 6.0 |
+| jsonc | wasm2blood-fast | 5.5 | 2.0 | 7.0 | 6.0 |
 | tsdoc | tsrs-1 | 8.0 | 2.0 | 10.0 | 12.0 |
-| tsdoc | tsrs-1-fast | 9.0 | 1.0 | 10.0 | 12.0 |
-| tsdoc | wasm2blood | 11.0 | 3.0 | 14.5 | 21.0 |
-| tsdoc | wasm2blood-fast | 13.0 | 2.0 | 15.0 | 21.0 |
-| date-fns | tsrs-1 | 27.0 | 8.0 | 34.5 | 29.0 |
-| date-fns | tsrs-1-fast | 27.0 | 6.0 | 33.0 | 29.0 |
-| date-fns | wasm2blood | 45.0 | 10.0 | 55.0 | 47.0 |
-| date-fns | wasm2blood-fast | 45.0 | 7.0 | 52.0 | 47.0 |
-| locales | tsrs-1 | 40.0 | 10.0 | 50.5 | 76.0 |
-| locales | tsrs-1-fast | 41.0 | 8.0 | 49.0 | 74.0 |
-| locales | wasm2blood | 70.0 | 15.0 | 85.0 | 134.0 |
-| locales | wasm2blood-fast | 70.0 | 12.0 | 82.0 | 130.0 |
+| tsdoc | tsrs-1-fast | 8.0 | 2.0 | 9.0 | 11.5 |
+| tsdoc | wasm2blood | 11.0 | 3.0 | 14.0 | 17.0 |
+| tsdoc | wasm2blood-fast | 10.0 | 3.0 | 13.5 | 17.0 |
+| date-fns | tsrs-1 | 24.0 | 7.0 | 31.0 | 25.0 |
+| date-fns | tsrs-1-fast | 24.0 | 5.0 | 29.0 | 25.0 |
+| date-fns | wasm2blood | 35.0 | 10.0 | 45.0 | 36.0 |
+| date-fns | wasm2blood-fast | 35.0 | 7.0 | 42.0 | 37.0 |
+| locales | tsrs-1 | 34.0 | 10.0 | 44.0 | 70.0 |
+| locales | tsrs-1-fast | 35.0 | 7.0 | 42.0 | 69.0 |
+| locales | wasm2blood | 52.0 | 14.0 | 66.0 | 112.0 |
+| locales | wasm2blood-fast | 52.0 | 11.0 | 63.0 | 108.0 |

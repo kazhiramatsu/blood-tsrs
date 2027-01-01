@@ -8,45 +8,45 @@ Every twelve rounds balance positions and predecessors.
 
 | Batch | Workers | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---:|---:|---:|---:|---:|---:|
-| mixed-fast0 | blood-1 | 316.244 | 308.263 | 324.637 | 50.44 | 1908.10 |
-| mixed-fast0 | blood-2 | 193.032 | 188.153 | 197.964 | 64.85 | 1909.99 |
-| mixed-fast0 | blood-4 | 201.253 | 189.077 | 210.494 | 66.14 | 1910.37 |
-| mixed-fast0 | native-1 | 205.862 | 198.625 | 215.333 | 55.69 | 1068.79 |
-| mixed-fast0 | native-2 | 118.103 | 114.982 | 139.814 | 55.68 | 1068.98 |
-| mixed-fast0 | native-4 | 119.813 | 113.548 | 127.176 | 54.87 | 1069.12 |
-| balanced-fast0 | blood-1 | 121.597 | 119.170 | 126.916 | 33.36 | 836.97 |
-| balanced-fast0 | blood-2 | 66.883 | 66.054 | 71.026 | 47.99 | 837.45 |
-| balanced-fast0 | blood-4 | 51.517 | 42.125 | 54.872 | 72.12 | 837.71 |
-| balanced-fast0 | native-1 | 92.099 | 90.353 | 97.676 | 33.78 | 493.90 |
-| balanced-fast0 | native-2 | 48.504 | 46.459 | 54.737 | 33.79 | 494.03 |
-| balanced-fast0 | native-4 | 38.759 | 35.953 | 42.954 | 33.58 | 494.14 |
-| mixed-fast1 | blood-1 | 307.882 | 302.154 | 316.263 | 46.35 | 1899.10 |
-| mixed-fast1 | blood-2 | 189.641 | 183.520 | 196.024 | 56.74 | 1900.99 |
-| mixed-fast1 | blood-4 | 192.794 | 185.830 | 205.512 | 57.67 | 1901.37 |
-| mixed-fast1 | native-1 | 201.417 | 197.429 | 206.481 | 53.51 | 1052.07 |
-| mixed-fast1 | native-2 | 112.674 | 108.054 | 121.789 | 53.51 | 1052.23 |
-| mixed-fast1 | native-4 | 119.558 | 111.917 | 140.995 | 53.23 | 1052.38 |
-| balanced-fast1 | blood-1 | 116.545 | 114.517 | 119.918 | 29.30 | 862.87 |
-| balanced-fast1 | blood-2 | 63.653 | 61.155 | 65.891 | 39.80 | 863.35 |
-| balanced-fast1 | blood-4 | 49.548 | 42.458 | 54.202 | 55.57 | 863.61 |
-| balanced-fast1 | native-1 | 91.508 | 87.126 | 95.485 | 29.58 | 491.57 |
-| balanced-fast1 | native-2 | 47.891 | 44.313 | 54.989 | 29.36 | 491.68 |
-| balanced-fast1 | native-4 | 38.677 | 35.358 | 48.457 | 29.41 | 491.84 |
+| mixed-fast0 | blood-1 | 300.462 | 292.367 | 303.526 | 50.50 | 1909.53 |
+| mixed-fast0 | blood-2 | 182.538 | 177.908 | 187.214 | 64.71 | 1911.42 |
+| mixed-fast0 | blood-4 | 188.362 | 180.832 | 199.527 | 65.75 | 1911.81 |
+| mixed-fast0 | native-1 | 195.541 | 189.765 | 199.883 | 55.69 | 1068.78 |
+| mixed-fast0 | native-2 | 111.136 | 108.368 | 114.459 | 55.68 | 1068.95 |
+| mixed-fast0 | native-4 | 116.974 | 108.974 | 128.946 | 54.88 | 1069.12 |
+| balanced-fast0 | blood-1 | 115.782 | 114.411 | 120.292 | 33.30 | 838.54 |
+| balanced-fast0 | blood-2 | 63.577 | 61.287 | 67.009 | 47.81 | 839.04 |
+| balanced-fast0 | blood-4 | 49.367 | 41.091 | 54.381 | 72.91 | 839.28 |
+| balanced-fast0 | native-1 | 87.512 | 84.896 | 91.387 | 30.64 | 493.90 |
+| balanced-fast0 | native-2 | 46.241 | 44.433 | 64.336 | 33.75 | 494.06 |
+| balanced-fast0 | native-4 | 37.269 | 32.890 | 47.097 | 30.71 | 494.16 |
+| mixed-fast1 | blood-1 | 296.822 | 291.388 | 316.240 | 46.42 | 1899.97 |
+| mixed-fast1 | blood-2 | 178.504 | 175.224 | 189.108 | 56.61 | 1901.86 |
+| mixed-fast1 | blood-4 | 186.293 | 177.167 | 196.341 | 57.63 | 1902.25 |
+| mixed-fast1 | native-1 | 194.674 | 188.996 | 198.575 | 53.52 | 1052.08 |
+| mixed-fast1 | native-2 | 107.625 | 104.471 | 116.568 | 53.51 | 1052.27 |
+| mixed-fast1 | native-4 | 112.141 | 104.975 | 124.775 | 53.35 | 1052.40 |
+| balanced-fast1 | blood-1 | 112.496 | 110.636 | 114.515 | 29.36 | 863.56 |
+| balanced-fast1 | blood-2 | 60.517 | 59.290 | 63.294 | 39.79 | 864.06 |
+| balanced-fast1 | blood-4 | 47.160 | 40.917 | 51.081 | 56.35 | 864.30 |
+| balanced-fast1 | native-1 | 88.533 | 85.019 | 93.152 | 25.86 | 491.60 |
+| balanced-fast1 | native-2 | 46.322 | 44.197 | 53.754 | 29.42 | 491.71 |
+| balanced-fast1 | native-4 | 36.247 | 33.523 | 50.760 | 23.43 | 491.84 |
 
 Speedup over the same batch with one Blood worker. Higher is faster.
 
 | Batch | 2 workers | 4 workers | 4 workers, checks/s |
 |---|---:|---:|---:|
-| mixed-fast0 | 1.638× | 1.571× | 19.88 |
-| balanced-fast0 | 1.818× | 2.360× | 77.64 |
-| mixed-fast1 | 1.623× | 1.597× | 20.75 |
-| balanced-fast1 | 1.831× | 2.352× | 80.73 |
+| mixed-fast0 | 1.646× | 1.595× | 21.24 |
+| balanced-fast0 | 1.821× | 2.345× | 81.03 |
+| mixed-fast1 | 1.663× | 1.593× | 21.47 |
+| balanced-fast1 | 1.859× | 2.385× | 84.82 |
 
 Translated time / native time at the same concurrency. A value above one favors native.
 
 | Batch | 1 worker | 2 workers | 4 workers |
 |---|---:|---:|---:|
-| mixed-fast0 | 1.536× | 1.634× | 1.680× |
-| balanced-fast0 | 1.320× | 1.379× | 1.329× |
-| mixed-fast1 | 1.529× | 1.683× | 1.613× |
-| balanced-fast1 | 1.274× | 1.329× | 1.281× |
+| mixed-fast0 | 1.537× | 1.642× | 1.610× |
+| balanced-fast0 | 1.323× | 1.375× | 1.325× |
+| mixed-fast1 | 1.525× | 1.659× | 1.661× |
+| balanced-fast1 | 1.271× | 1.306× | 1.301× |

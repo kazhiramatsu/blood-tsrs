@@ -1,27 +1,27 @@
 # blood-tsrs KPIs
 
-[91c00ad](https://github.com/kazhiramatsu/blood-tsrs/commit/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228) · [Actions run 52947980158](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158) · [History](history.tsv) · [Method](https://github.com/kazhiramatsu/blood-tsrs/blob/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228/BENCHMARKS.md)
+[b1753ec](https://github.com/kazhiramatsu/blood-tsrs/commit/b1753ec6ca2d91a4ccca1677ae3014af9d37d17d) · [Actions run 53090055139](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53090055139) · [History](history.tsv) · [Method](https://github.com/kazhiramatsu/blood-tsrs/blob/b1753ec6ca2d91a4ccca1677ae3014af9d37d17d/BENCHMARKS.md)
 
 Each single-check ratio is the geometric mean of four ratios of medians, excluding startup. The baseline is the published tsrs CLI unless specified. A time ratio of 1.5 means the numerator took 50% longer. For 1 worker time / 4 workers, a larger ratio means more speedup. The batch rows use TSRS_FAST=1.
 
 | Measurement | ARM64 | x64 |
 |---|---:|---:|
-| Full check time / published native | 1.535× | 1.598× |
-| Full check SIMD time / published native | 1.537× | 1.589× |
-| Full check peak RSS / published native | 1.082× | 1.081× |
-| Full check SIMD instructions / npm | 0.980× | 0.974× |
-| Full check time / Cargo release | 1.348× | 1.255× |
-| --noCheck time / published native | 1.470× | 1.540× |
-| --noCheck SIMD time / published native | 1.457× | 1.541× |
-| --noCheck peak RSS / published native | 1.228× | 1.272× |
-| --noCheck SIMD instructions / npm | 0.961× | 0.948× |
-| --noCheck time / Cargo release | 1.372× | 1.370× |
-| TSRS_FAST=1 time / default | 1.019× | 1.007× |
-| TSRS_FAST=1 time / native fast | 1.559× | 1.584× |
-| mixed batch, 1 worker time / 4 workers | 1.597× | 1.371× |
-| mixed batch, 4 workers peak RSS / 1 worker | 1.244× | 1.221× |
-| balanced batch, 1 worker time / 4 workers | 2.352× | 1.686× |
-| balanced batch, 4 workers peak RSS / 1 worker | 1.896× | 1.846× |
+| Full check time / published native | 1.510× | 1.442× |
+| Full check SIMD time / published native | 1.482× | 1.457× |
+| Full check peak RSS / published native | 1.079× | 1.077× |
+| Full check SIMD instructions / npm | 0.979× | 0.974× |
+| Full check time / Cargo release | 1.323× | 1.285× |
+| --noCheck time / published native | 1.448× | 1.423× |
+| --noCheck SIMD time / published native | 1.402× | 1.400× |
+| --noCheck peak RSS / published native | 1.210× | 1.258× |
+| --noCheck SIMD instructions / npm | 0.959× | 0.949× |
+| --noCheck time / Cargo release | 1.354× | 1.367× |
+| TSRS_FAST=1 time / default | 1.016× | 1.009× |
+| TSRS_FAST=1 time / native fast | 1.520× | 1.496× |
+| mixed batch, 1 worker time / 4 workers | 1.593× | 1.324× |
+| mixed batch, 4 workers peak RSS / 1 worker | 1.241× | 1.225× |
+| balanced batch, 1 worker time / 4 workers | 2.385× | 1.636× |
+| balanced batch, 4 workers peak RSS / 1 worker | 1.919× | 1.809× |
 
 ## Measurements
 

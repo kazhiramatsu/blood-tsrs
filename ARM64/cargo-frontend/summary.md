@@ -8,42 +8,42 @@ Cargo release uses the upstream GNU CLI without PGO or BOLT. Both native command
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| startup | native | 2.191 | 1.884 | 2.630 | 7.38 | 1.04 |
-| startup | cargo | 1.961 | 1.785 | 2.174 | 7.64 | 1.04 |
-| startup | npm | 3.678 | 3.237 | 4.112 | 15.16 | 3.98 |
-| jsonc | native | 7.107 | 6.368 | 8.518 | 15.29 | 24.97 |
-| jsonc | cargo | 7.408 | 6.594 | 8.856 | 16.79 | 30.49 |
-| jsonc | npm | 9.889 | 9.283 | 10.376 | 22.65 | 45.26 |
-| tsdoc | native | 9.796 | 8.999 | 10.718 | 15.71 | 41.10 |
-| tsdoc | cargo | 10.672 | 9.847 | 14.715 | 17.22 | 49.37 |
-| tsdoc | npm | 14.539 | 13.749 | 15.059 | 25.53 | 74.15 |
-| date-fns | native | 29.898 | 27.799 | 31.533 | 36.59 | 159.68 |
-| date-fns | cargo | 33.751 | 32.399 | 35.239 | 33.89 | 194.54 |
-| date-fns | npm | 46.360 | 45.546 | 47.136 | 35.63 | 288.53 |
-| locales | native | 42.314 | 40.222 | 48.634 | 45.80 | 239.48 |
-| locales | cargo | 48.381 | 46.495 | 51.703 | 39.38 | 290.42 |
-| locales | npm | 68.716 | 67.596 | 70.896 | 42.05 | 435.41 |
+| startup | native | 2.087 | 1.821 | 2.492 | 7.38 | 1.04 |
+| startup | cargo | 1.874 | 1.658 | 1.994 | 7.64 | 1.04 |
+| startup | npm | 3.387 | 3.057 | 3.540 | 15.16 | 3.99 |
+| jsonc | native | 6.827 | 6.320 | 10.045 | 15.29 | 24.97 |
+| jsonc | cargo | 7.083 | 6.667 | 7.716 | 16.79 | 30.49 |
+| jsonc | npm | 9.239 | 8.866 | 9.860 | 22.33 | 45.34 |
+| tsdoc | native | 9.523 | 8.703 | 10.290 | 15.71 | 41.10 |
+| tsdoc | cargo | 10.231 | 9.603 | 10.957 | 17.22 | 49.37 |
+| tsdoc | npm | 13.714 | 12.891 | 14.402 | 25.47 | 74.25 |
+| date-fns | native | 29.345 | 27.004 | 30.771 | 36.60 | 159.68 |
+| date-fns | cargo | 33.231 | 31.515 | 34.632 | 33.90 | 194.54 |
+| date-fns | npm | 45.105 | 44.381 | 46.836 | 35.70 | 288.96 |
+| locales | native | 41.664 | 39.259 | 44.901 | 45.80 | 239.48 |
+| locales | cargo | 47.798 | 45.984 | 49.638 | 39.38 | 290.41 |
+| locales | npm | 67.636 | 66.846 | 69.752 | 42.12 | 435.99 |
 
 Ratios of median elapsed times. Lower is faster for the numerator.
 
 | Project | npm / cargo | cargo / native | npm / native |
 |---|---:|---:|---:|
-| startup | 1.875× | 0.895× | 1.679× |
-| jsonc | 1.335× | 1.042× | 1.392× |
-| tsdoc | 1.362× | 1.089× | 1.484× |
-| date-fns | 1.374× | 1.129× | 1.551× |
-| locales | 1.420× | 1.143× | 1.624× |
-| Geometric mean | 1.372× | 1.100× | 1.510× |
+| startup | 1.808× | 0.898× | 1.623× |
+| jsonc | 1.304× | 1.038× | 1.353× |
+| tsdoc | 1.340× | 1.074× | 1.440× |
+| date-fns | 1.357× | 1.132× | 1.537× |
+| locales | 1.415× | 1.147× | 1.623× |
+| Geometric mean | 1.354× | 1.097× | 1.485× |
 
 Paired rounds for npm against cargo.
 
 | Project | Faster rounds | Median paired ratio | Peak MB ratio |
 |---|---:|---:|---:|
-| startup | 0/36 | 1.8652× | 1.9829× |
-| jsonc | 0/36 | 1.3263× | 1.3494× |
-| tsdoc | 0/36 | 1.3642× | 1.4832× |
-| date-fns | 0/36 | 1.3755× | 1.0512× |
-| locales | 0/36 | 1.4180× | 1.0679× |
+| startup | 0/36 | 1.7878× | 1.9834× |
+| jsonc | 0/36 | 1.3111× | 1.3298× |
+| tsdoc | 0/36 | 1.3415× | 1.4793× |
+| date-fns | 0/36 | 1.3552× | 1.0530× |
+| locales | 0/36 | 1.4137× | 1.0696× |
 
 Separate --diagnostics runs. Median milliseconds.
 
@@ -54,10 +54,10 @@ Separate --diagnostics runs. Median milliseconds.
 | jsonc | npm | 4.0 | 1.0 | 5.0 | 0.0 |
 | tsdoc | native | 5.0 | 1.0 | 6.0 | 0.0 |
 | tsdoc | cargo | 6.0 | 2.0 | 8.0 | 0.0 |
-| tsdoc | npm | 8.0 | 2.0 | 10.0 | 0.0 |
-| date-fns | native | 19.0 | 5.0 | 24.0 | 0.0 |
+| tsdoc | npm | 7.0 | 2.0 | 9.0 | 0.0 |
+| date-fns | native | 20.0 | 5.0 | 25.0 | 0.0 |
 | date-fns | cargo | 23.0 | 7.0 | 30.0 | 0.0 |
-| date-fns | npm | 32.0 | 8.0 | 40.0 | 0.0 |
-| locales | native | 29.0 | 8.0 | 37.0 | 0.0 |
-| locales | cargo | 34.0 | 10.0 | 44.0 | 0.0 |
-| locales | npm | 50.0 | 12.0 | 62.0 | 0.0 |
+| date-fns | npm | 31.5 | 8.0 | 39.5 | 0.0 |
+| locales | native | 29.0 | 7.0 | 36.0 | 0.0 |
+| locales | cargo | 33.5 | 10.0 | 43.5 | 0.0 |
+| locales | npm | 49.0 | 12.0 | 61.0 | 0.0 |

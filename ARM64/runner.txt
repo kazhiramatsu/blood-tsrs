@@ -40,3 +40,7 @@ Vulnerability Tsx async abort:           Not affected
 Vulnerability Vmscape:                   Not affected
 v22.24.0
 valgrind-3.22.0
+7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f  tsrs-input-npm/tsrs.wasm
+21843c6658a0a5517047348df3dd861320246ec63ab1aea4020981fffbe2395f  tsrs-input-simd128/tsrs.wasm
+19b16e9edbed7509e434349c8179cc36dc65681f937ada521fbd105ffb09ba07  npm/app/pgo-thin
+1cc2a13db7ff0e46234c4683394212088f2b508b682fa6b48fa0a43dcc43b15d  simd128/app/pgo-thin

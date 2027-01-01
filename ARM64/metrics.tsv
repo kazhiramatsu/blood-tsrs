@@ -1,17 +1,17 @@
 metric	ratio
-Full check time / published native	1.534647
-Full check SIMD time / published native	1.536818
-Full check peak RSS / published native	1.082497
-Full check SIMD instructions / npm	0.980271
-Full check time / Cargo release	1.348028
---noCheck time / published native	1.470310
---noCheck SIMD time / published native	1.457269
---noCheck peak RSS / published native	1.228406
---noCheck SIMD instructions / npm	0.961327
---noCheck time / Cargo release	1.372456
-TSRS_FAST=1 time / default	1.018784
-TSRS_FAST=1 time / native fast	1.558586
-mixed batch, 1 worker time / 4 workers	1.596949
-mixed batch, 4 workers peak RSS / 1 worker	1.244013
-balanced batch, 1 worker time / 4 workers	2.352174
-balanced batch, 4 workers peak RSS / 1 worker	1.896414
+Full check time / published native	1.509658
+Full check SIMD time / published native	1.482225
+Full check peak RSS / published native	1.079045
+Full check SIMD instructions / npm	0.978818
+Full check time / Cargo release	1.322818
+--noCheck time / published native	1.448181
+--noCheck SIMD time / published native	1.401510
+--noCheck peak RSS / published native	1.209507
+--noCheck SIMD instructions / npm	0.959060
+--noCheck time / Cargo release	1.353681
+TSRS_FAST=1 time / default	1.016394
+TSRS_FAST=1 time / native fast	1.520071
+mixed batch, 1 worker time / 4 workers	1.593308
+mixed batch, 4 workers peak RSS / 1 worker	1.241463
+balanced batch, 1 worker time / 4 workers	2.385387
+balanced batch, 4 workers peak RSS / 1 worker	1.919155
