@@ -1,0 +1,245 @@
+namespace harness
+
+// Limit the probes to the exact non-SIMD, single-memory module reviewed here.
+priv const READS: [str; 14] = ["ld32", "ld64", "ldf32", "ldf64", "ld8s", "ld8u", "ld16s", "ld16u", "ld8s64", "ld8u64", "ld16s64", "ld16u64", "ld32s64", "ld32u64"]
+priv const WRITES: [str; 9] = ["st32", "st64", "stf32", "stf64", "st8", "st16", "st8w", "st16w", "st32w"]
+
+priv fn access_func(name: str, write: bool) -> str {
+    let width = if name.starts_with("ld8") || name.starts_with("st8") { 1u64 } else if name.starts_with("ld16") || name.starts_with("st16") { 2u64 } else if name == "ld64" || name == "st64" || name.ends_with("f64") { 8u64 } else { 4u64 }
+    let ty = if name.ends_with("f64") { "f64" } else if name.ends_with("f32") { "f32" } else if name.ends_with("64") || name.ends_with("w") { "i64" } else { "i32" }
+    if write {
+        return "\n@inline(never)\npriv fn watch_$name(mut m: [u8], base: i32, off: u64, v: $ty, mut h: HostState) {\n  h.life.stores += 1\n  first_use(mut h.life, base.to_u32().to_u64() + off, ${width}u64, 3u64)\n  $name(mut m, base, off, v)\n}\n"
+    }
+    "\n@inline(never)\npriv fn watch_$name(m: [u8], base: i32, off: u64, mut h: HostState) -> $ty {\n  h.life.loads += 1\n  first_use(mut h.life, base.to_u32().to_u64() + off, ${width}u64, 0u64)\n  $name(m, base, off)\n}\n"
+}
+
+@derive(Copy)
+priv struct Coverage {
+    loads: u64 = 0
+    stores: u64 = 0
+    fills: u64 = 0
+    probes: u64 = 0
+    fences: u64 = 0
+    binder: u64 = 0
+}
+
+priv fn identifier(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'
+}
+
+// Preserve evaluation order. In particular, a store does not kill the old
+// destination until all memory reads in its value have run.
+priv fn watch_access(text: str, mut cover: Coverage) -> str fails { Failure } {
+    let result = ""
+    let start = 0u64
+    let i = 0u64
+    while i < text.len() {
+        if text.byte(i) == '(' && (text[i..text.len()].starts_with("(m, ") || text[i..text.len()].starts_with("(mut m, ")) {
+            let begin = i
+            while begin != 0 && identifier(text.byte(begin-1)) { begin -= 1 }
+            let name = text[begin..i]
+            let replace = false
+            for op in READS { if name == op { cover.loads += 1; replace = true } }
+            for op in WRITES { if name == op { cover.stores += 1; replace = true } }
+            if name == "fill" { cover.fills += 1; replace = true }
+            if name == "probe_field" || name == "probe_bulk" { cover.probes += 1 }
+            else if !replace && !name.starts_with("ci") && !name.starts_with("cr") && !(name.starts_with("f") && name.len() > 1 && name.byte(1) >= '0' && name.byte(1) <= '9') {
+                fail Failure { message: "untracked memory use $name" }
+            }
+            if replace {
+                let end = i + 1 + call_end(text[i+1..text.len()])?
+                result.push(text[start..begin])
+                result.push("watch_$name(")
+                result.push(watch_access(text[i+1..end], mut cover)?)
+                result.push(", mut g.host)")
+                i = end
+                start = end + 1
+            }
+        }
+        i += 1
+    }
+    result.push(text[start..text.len()])
+    result
+}
+
+test "shadow a destination after reading its nested source" {
+    let seen = Coverage {}
+    let edit = watch_access("st32(mut m, a, 0, ld32(m, ld32(m, b, 0), 4))", mut seen)?
+    assert edit == "watch_st32(mut m, a, 0, watch_ld32(m, watch_ld32(m, b, 0, mut g.host), 4, mut g.host), mut g.host)"
+    assert seen.stores == 1 && seen.loads == 2
+    assert (try watch_access("unknown(mut m, x, y)", mut seen)) is .Err(_)
+}
+
+priv fn add_boundaries(dir: str, mut coverage: Coverage) needs { Machine } fails { Failure } {
+    let library = "$dir/tsrs/lib.blood"
+    let result = ""
+    for raw in read_text(library)?.lines() {
+        if cut(raw, "priv fn f") is .Some((_, rest)) && cut(rest, "(mut m: [u8]") is .Some((index, _)) && raw.contains("(mut m[0..LEN], mut g") {
+            let id = whole(index)?
+            if id >= 2 {
+                let at = std.text.rfind(raw, " { ") catch { _ => fail Failure { message: "missing import boundary" } }
+                result.push("${raw[0..at+3]}life_fence(mut g.host); ${raw[at+3..raw.len()]}\n")
+                coverage.fences += 1
+                continue
+            }
+        }
+        result.push(raw)
+        result.push("\n")
+    }
+    write_text(library, result)?
+}
+
+priv fn lifetime_source(t: Tools, dir: str) -> CopyMap needs { Machine } fails { Failure } {
+    let package = "$dir/tsrs"
+    let files: Vec<str> = []
+    let map = CopyMap {}
+    let c = Coverage {}
+    for entry in (std.sys.Fs.list(package) ?? []) {
+        if entry.name.starts_with("code_") && entry.name.ends_with(".blood") { files.push(entry.name.clone()) }
+    }
+    files.sort()
+    for file in files {
+        let data = ""
+        let current = ""
+        let index = 0u64
+        for raw in read_text("$package/$file")?.lines() {
+            index += 1
+            let line = raw.trim()
+            if cut(line, "priv fn ") is .Some((_, tail)) && cut(tail, "(") is .Some((name, _)) { current = name }
+            if line.contains("m[") || line.contains("memory_init(") || line.contains("copy16(") { fail Failure { message: "untracked access at $file:$index" } }
+            if line.contains("(m, ") || line.contains("(mut m, ") {
+                let rewritten = copy_probes(mut map, line, "$current\t$file:$index")?
+                let result = watch_access(rewritten, mut c)?
+                data.push(" $result\n")
+            } else { data.push(raw); data.push("\n") }
+            if line.contains("priv fn x2157(") {
+                data.push(" note_binder(mut g.host, p6, p7)\n")
+                c.binder += 1
+            }
+        }
+        write_text("$package/$file", data)?
+    }
+    add_boundaries(dir, mut c)?
+    say("instrumented ld=${c.loads} st=${c.stores} fill=${c.fills} bulk=${map.bulk} total_probes=${c.probes} wasi=${c.fences} binder=${c.binder}")?
+    if c.loads == 0 || c.stores == 0 || c.fills != 178 || map.bulk != 2914 || c.probes != map.sites.len() || c.binder != 1 || c.fences != 17 {
+        fail Failure { message: "incomplete coverage" }
+    }
+    let file_site = map.sites.len()
+    let meta_site = file_site + 1
+    map.sites.push(TraceSite { point: "fs_take\timports.blood", group: "file", size: "var" })
+    map.sites.push(TraceSite { point: "fs_take\timports.blood", group: "metadata", size: "var" })
+    let imports = read_text("$package/imports.blood")?
+    imports = imports.replace("priv root: str", "priv root: str\n  priv life: Lifetime = Lifetime {}")
+    imports = imports.replace("  let path = std.text.from_utf8_slice", "  first_use(mut g.host.life, from, size, 0u64)\n  g.host.life.host_op = op\n  let path = std.text.from_utf8_slice")
+    imports = imports.replace("  let _ = std.slice.copy_from(mut m[to", "  let site = if g.host.life.host_op == 0 { ${file_site}u64 } else { ${meta_site}u64 }\n  begin_transfer(mut g.host.life, to, g.host.staged.len(), site)\n  let _ = std.slice.copy_from(mut m[to")
+    imports.push("\n")
+    imports.push(read_text(t.at("harness/programs/lifetime.blood"))?.replace("LIFE_LIMIT", "${map.sites.len()}"))
+    for op in READS { imports.push(access_func(op, false)) }
+    for op in WRITES { imports.push(access_func(op, true)) }
+    write_text("$package/imports.blood", imports)?
+    let app = read_text("$dir/app/main.blood")?.replace("    tsrs.HostState.close(tsrs.into_data(move i))", "    let state = tsrs.into_data(move i)\n    tsrs.dump_life(state)\n    tsrs.HostState.close(move state)")
+    app = app.replace("    tsrs.write_bytes(mut i,", "    tsrs.with_data_mut(mut i) { mut h => tsrs.life_fence(mut h) }\n    tsrs.write_bytes(mut i,")
+    write_text("$dir/app/main.blood", app)?
+    map
+}
+
+priv fn lifetime_columns() -> str {
+    "calls\tbytes\tfirst_load\tfirst_bulk_source\tfirst_field_source\toverwritten_store\toverwritten_transfer\toverwritten_fill\tunknown\tunread_calls\tunread_bytes\tforwarded_calls\tforwarded_bytes\tpartial_calls\tpartial_overwritten"
+}
+
+priv fn save_lifetime(map: CopyMap, dir: str, label: str, text: str, mut summary: str, mut meta: str) needs { Machine } fails { Failure } {
+    let sites = "task\tsite\tfunc\tsource\tgroup\twidth\t${lifetime_columns()}\n"
+    let groups = ["field", "bulk", "file", "metadata"]
+    let rows: Vec<Vec<u64>> = []
+    for _ in groups { rows.push(Vec.filled(15u64, 0u64)) }
+    let count = 0u64
+    let expected = 0u64
+    let done = false
+    for raw in text.lines() {
+        if raw.is_empty() { continue }
+        let cols = raw.split("\t")
+        if cols.len() < 2 || cols[0] != "life" || done { fail Failure { message: "unexpected life data ${review_excerpt(raw)}" } }
+        match cols[1] {
+            "end" => { done = true }
+            "meta" => {
+                expected = whole(cols[2])?
+                meta.push("$label\t${raw[10..raw.len()]}\n")
+            }
+            "site" => {
+                if cols.len() != 18 { fail Failure { message: "bad life row" } }
+                let id = whole(cols[2])?
+                let info = map.sites[id]
+                let idx = match info.group { "bulk" => 1u64, "file" => 2u64, "metadata" => 3u64, _ => 0u64 }
+                let total = 0u64
+                sites.push("$label\t$id\t${info.point}\t${info.group}\t${info.size}")
+                for j in 0u64..15u64 {
+                    let value = whole(cols[j+3])?
+                    rows[idx][j] += value
+                    if j >= 2 && j <= 8 { total += value }
+                    sites.push("\t$value")
+                }
+                sites.push("\n")
+                count += whole(cols[3])?
+                if total != whole(cols[4])? { fail Failure { message: "missing byte at $id" } }
+            }
+            _ => { fail Failure { message: "unknown lifetime event" } }
+        }
+    }
+    if !done || expected != count || count == 0 { fail Failure { message: "incomplete lifetime data $count / $expected" } }
+    for i in 0..groups.len() {
+        summary.push("$label\t${groups[i]}")
+        for n in rows[i] { summary.push("\t$n") }
+        summary.push("\n")
+    }
+    write_text("$dir/$label.sites.tsv", sites)?
+}
+
+fn trace_lifetime(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("transfer")
+    let data = "$dir/lifetime"
+    let root = "$dir/inputs"
+    let guest = "$dir/workspace"
+    make_dir(root)?
+    make_dir(data)?
+    t.build_converter()?
+    t.tsrs_prepare(guest, t.tsrs_module(.Published)?)?
+    let map = lifetime_source(t, guest)?
+    let check = t.blood(["check", "app.main"]).in_dir("$guest/app")
+    if !watch(check)? { fail Failure { message: "lifetime instrumentation check failed" } }
+    t.tsrs_compile(guest, "traced", [])?
+    native_package(dir, if std.os.host_cpu() is .X86_64 { "x64" } else { "arm64" })?
+    tsrs_inputs(root)?
+    let cmd = tsrs_request("$guest/app/traced", root, []).set("BLOOD_THREADS", "1").set("TSRS_FAST", "0")
+    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1").set("TSRS_FAST", "0")
+    let main = "task\tgroup\t${lifetime_columns()}\n"
+    let meta = "task\ttransfers\tfences\tloads\tstores\tfills\tfill_bytes\tx2157\tzero6\tzero7\tboth\n"
+    for disabled in [false, true] {
+        for (name, entry, minimum) in tsrs_projects() {
+            if name == "startup" && disabled { continue }
+            let label = if disabled { "$name-front" } else { "$name-full" }
+            let args = tsrs_task_flags(name, entry, disabled)
+            let p = cmd.clone().with(args)
+            let q = native.clone().with(args)
+            let result = finish(p)?
+            let expected = output(q)?
+            if !result.ok || result.out != expected || (name != "startup" && !expected.is_empty()) {
+                fail Failure { message: "$label unexpected result ${result.code} ${review_excerpt(result.err)}" }
+            }
+            if name != "startup" {
+                let list = finish(p.clone().with(["--listFiles"]))?
+                let files = trace_files(list.out, dir)
+                let original = trace_files(output(q.clone().with(["--listFiles"]))?, dir)
+                if !list.ok || files != original || !files.contains("$root/$entry") || files.len() < minimum {
+                    fail Failure { message: "input mismatch for $label, ${files.len()} / ${original.len()}" }
+                }
+            }
+            save_lifetime(map, data, label, result.err, mut main, mut meta)?
+            write_text("$data/control.tsv", meta)?
+            write_text("$data/summary.tsv", main)?
+            say("Recorded and validated $label")?
+        }
+    }
+    say(main)?
+    say(meta)?
+}

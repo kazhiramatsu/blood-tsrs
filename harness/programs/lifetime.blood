@@ -1,0 +1,157 @@
+
+// Epochs end at host calls whose memory effects are not tracked.
+// Each pending byte refers to the operation that most recently wrote it.
+@derive(Copy)
+priv struct Transfer {
+  site: u64
+  n: u64
+  read: u64 = 0
+  forwarded: u64 = 0
+  field: u64 = 0
+  store: u64 = 0
+  replaced: u64 = 0
+  fill: u64 = 0
+}
+
+@derive(Copy)
+priv struct LifeTotals {
+  calls: u64 = 0
+  bytes: u64 = 0
+  read: u64 = 0
+  forwarded: u64 = 0
+  field: u64 = 0
+  store: u64 = 0
+  replaced: u64 = 0
+  fill: u64 = 0
+  unknown: u64 = 0
+  dead_calls: u64 = 0
+  dead_bytes: u64 = 0
+  all_forward: u64 = 0
+  all_forward_bytes: u64 = 0
+  partial: u64 = 0
+  partial_dead: u64 = 0
+}
+
+priv struct Lifetime {
+  pending: Vec<u32> = []
+  all: Vec<Transfer> = []
+  cutoff: u32 = 0
+  barriers: u64 = 0
+  host_op: i32 = -1
+  binder: u64 = 0
+  zero6: u64 = 0
+  zero7: u64 = 0
+  zero_both: u64 = 0
+  loads: u64 = 0
+  stores: u64 = 0
+  fills: u64 = 0
+  fill_bytes: u64 = 0
+}
+
+pub fn life_fence(mut h: HostState) {
+  h.life.cutoff = h.life.all.len().to_u32()
+  h.life.barriers += 1
+}
+
+priv fn note_binder(mut h: HostState, a: i32, b: i32) {
+  h.life.binder += 1
+  if a == 0 { h.life.zero6 += 1 }
+  if b == 0 { h.life.zero7 += 1 }
+  if a == 0 && b == 0 { h.life.zero_both += 1 }
+}
+
+// A first read and an overwrite are mutually exclusive. A source is
+// consumed before the destination is marked, even for overlapping moves.
+@inline(never)
+priv fn first_use(mut l: Lifetime, at: u64, n: u64, kind: u64) {
+  let end = std.num.min(l.pending.len(), at + n)
+  let i = at
+  while i < end {
+    let tag = l.pending[i]
+    if tag > l.cutoff {
+      let k = tag.to_u64() - 1u64
+      match kind {
+        0u64 => { l.all[k].read += 1 }
+        1u64 => { l.all[k].forwarded += 1 }
+        2u64 => { l.all[k].field += 1 }
+        3u64 => { l.all[k].store += 1 }
+        4u64 => { l.all[k].replaced += 1 }
+        5u64 => { l.all[k].fill += 1 }
+        _ => { assert false }
+      }
+      l.pending[i] = 0u32
+    }
+    i += 1
+  }
+}
+
+@inline(never)
+priv fn begin_transfer(mut l: Lifetime, d: u64, n: u64, site: u64) {
+  first_use(mut l, d, n, 4u64)
+  l.all.push(Transfer { site, n })
+  assert l.all.len() < 4294967296u64
+  if n == 0 { return }
+  let tag = l.all.len().to_u32()
+  while l.pending.len() < d + n { l.pending.push(0u32) }
+  for i in d..d+n { l.pending[i] = tag }
+}
+
+@inline(never)
+priv fn probe_bulk(mut m: [u8], d: i32, s: i32, n: i32, mut host: HostState, site: u64) {
+  first_use(mut host.life, s.to_u32().to_u64(), n.to_u32().to_u64(), 1u64)
+  begin_transfer(mut host.life, d.to_u32().to_u64(), n.to_u32().to_u64(), site)
+  copy(mut m, d, s, n)
+}
+
+@inline(never) @overflow(wrap)
+priv fn probe_field(mut m: [u8], d: i32, dst: u64, s: i32, src: u64, n: u64, mut host: HostState, site: u64) {
+  first_use(mut host.life, s.to_u32().to_u64() + src, n, 2u64)
+  begin_transfer(mut host.life, d.to_u32().to_u64() + dst, n, site)
+  match n {
+    8u64 => st64(mut m, d, dst, ld64(m, s, src))
+    4u64 => st32(mut m, d, dst, ld32(m, s, src))
+    2u64 => st16(mut m, d, dst, ld16u(m, s, src))
+    1u64 => st8(mut m, d, dst, ld8u(m, s, src))
+    _ => { assert false }
+  }
+}
+
+@inline(never)
+priv fn watch_fill(mut m: [u8], d: i32, value: i32, n: i32, mut h: HostState) {
+  first_use(mut h.life, d.to_u32().to_u64(), n.to_u32().to_u64(), 5u64)
+  h.life.fills += 1
+  h.life.fill_bytes += n.to_u32().to_u64()
+  fill(mut m, d, value, n)
+}
+
+priv fn account(mut total: LifeTotals, item: Transfer) {
+  let dead = item.store + item.replaced + item.fill
+  let forwarded = item.forwarded + item.field
+  let unknown = item.n - item.read - forwarded - dead
+  total.calls += 1
+  total.bytes += item.n
+  total.read += item.read
+  total.forwarded += item.forwarded
+  total.field += item.field
+  total.store += item.store
+  total.replaced += item.replaced
+  total.fill += item.fill
+  total.unknown += unknown
+  if item.n == 0 { return }
+  if item.n == dead { total.dead_calls += 1; total.dead_bytes += item.n }
+  else if dead > 0 { total.partial += 1; total.partial_dead += dead }
+  if item.n == forwarded { total.all_forward += 1; total.all_forward_bytes += item.n }
+}
+
+pub fn dump_life(h: HostState) needs { std.sys.Stdio } {
+  let l = h.life
+  std.sys.Stdio.eprintln("life\tmeta\t${l.all.len()}\t${l.barriers}\t${l.loads}\t${l.stores}\t${l.fills}\t${l.fill_bytes}\t${l.binder}\t${l.zero6}\t${l.zero7}\t${l.zero_both}")
+  let totals = Vec.filled(LIFE_LIMITu64, LifeTotals {})
+  for rec in l.all { account(mut totals[rec.site], rec) }
+  for i in 0..totals.len() {
+    let a = totals[i]
+    if a.calls == 0 { continue }
+    std.sys.Stdio.eprintln("life\tsite\t$i\t${a.calls}\t${a.bytes}\t${a.read}\t${a.forwarded}\t${a.field}\t${a.store}\t${a.replaced}\t${a.fill}\t${a.unknown}\t${a.dead_calls}\t${a.dead_bytes}\t${a.all_forward}\t${a.all_forward_bytes}\t${a.partial}\t${a.partial_dead}")
+  }
+  std.sys.Stdio.eprintln("life\tend")
+}

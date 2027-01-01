@@ -43,6 +43,7 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
         "inspect-source" => inspect_source(t)?
         "diagnose" => diagnose(t)?
         "trace-copies" => trace_copies(t)?
+        "trace-lifetime" => trace_lifetime(t)?
         "build" => t.build_tsrs(rest, .Executable)?
         "run" => return t.tsrs_run(rest)?
         "lint" => t.lint()?
