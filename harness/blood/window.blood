@@ -1,0 +1,32 @@
+namespace harness
+
+// Test exactly the code installed at the two parser sites in the CI workspace.
+// Load the entire 36-byte source before writing, including for a backward move.
+// Keep the memory32 overflow guard used by the ordinary copy_all path.
+@inline(always) @overflow(wrap)
+priv fn probe36(mut m: [u8], d: i32, s: i32, n: i32) {
+    let to = d.to_u32().to_u64()
+    let from = s.to_u32().to_u64()
+    assert n == 36 && to <= 4294967260u64 && from <= 4294967260u64
+    let first = std.simd.u8x16.load_slice(m, from)
+    let second = std.simd.u8x16.load_slice(m, from + 16u64)
+    let last = std.bytes.load_u32_le(m, from + 32u64)
+    std.simd.u8x16.store_slice(first, mut m, to)
+    std.simd.u8x16.store_slice(second, mut m, to + 16u64)
+    std.bytes.store_u32_le_slice(mut m, to + 32u64, last)
+}
+
+test "36-byte windows preserve overlaps, unaligned ends and every surrounding byte" {
+    let seed: Vec<u8> = []
+    for i in 0u64..116u64 { seed.push(((i * 71u64 + 57u64) & 255u64).to_u8()) }
+    for src in [0u64, 1u64, 3u64, 40u64, 79u64, 80u64] {
+        for dst in 0u64..81u64 {
+            let got = seed[..].to_vec()
+            probe36(mut got, dst.to_i32(), src.to_i32(), 36i32)
+            for i in 0..seed.len() {
+                let j = if i >= dst && i < dst + 36 { src + (i - dst) } else { i }
+                assert got[i] == seed[j]
+            }
+        }
+    }
+}

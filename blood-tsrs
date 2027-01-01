@@ -27,7 +27,7 @@ cd "$HARNESS_ROOT"
 # Large guest modules need a larger stack. Only change the soft limit in
 # this process and its children, up to the limit set by the operating system.
 case ${1-} in
-  convert|build|run|runtimes|measure)
+  convert|build|run|runtimes|measure|window-trial)
     cap=$(ulimit -H -s)
     stack=$(ulimit -S -s)
     want=262144
