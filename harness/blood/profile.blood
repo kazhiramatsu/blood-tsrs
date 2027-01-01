@@ -10,6 +10,15 @@ priv struct InstructionCounts {
     classified: u64 = 0
     dispatch: u64 = 0
     lengths: u64 = 0
+    dispatch_stack: u64 = 0
+    dispatch_visits: u64 = 0
+    dispatched_branches: u64 = 0
+    length_arg: u64 = 0
+    address_add: u64 = 0
+    address_fused: u64 = 0
+    guest_entries: u64 = 0
+    copies: u64 = 0
+    copy_visits: u64 = 0
     indexed: u64 = 0
     self_copy: u64 = 0
     guest: u64 = 0
@@ -130,6 +139,7 @@ priv fn InstructionCounts.end_function(mut r: InstructionCounts, name: str) {
         r.functions.push(ProfileFunction { name: name.clone(), count: r.cost })
         if name.contains("tsrs_tsrs.xci") || name.contains("tsrs_tsrs.xcr") { r.dispatch += r.cost }
         if name.contains("tsrs_tsrs.x") { r.guest += r.cost }
+        if name.contains("tsrs_tsrs.copy_all") { r.copies += r.cost }
     }
     r.cost = 0
     r.prev_1 = 0
@@ -139,10 +149,18 @@ priv fn InstructionCounts.end_function(mut r: InstructionCounts, name: str) {
 
 priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
     let name = "unknown"
+    let dispatch = false
+    let copied = false
+    let guest = false
+    let entry = false
     for line in assembly.lines() {
         if line.ends_with(">:") {
             for j in 0..runs.len() { runs[j].end_function(name) }
             name = line.clone()
+            dispatch = name.contains("tsrs_tsrs.xci") || name.contains("tsrs_tsrs.xcr")
+            copied = name.contains("tsrs_tsrs.copy_all")
+            guest = name.contains("tsrs_tsrs.x")
+            entry = true
             continue
         }
         let .Ok(colon) = try line.find(":") else { continue }
@@ -164,7 +182,26 @@ priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
                 runs[i].classified += n
                 if indexed { runs[i].indexed += n }
                 if same { runs[i].self_copy += n }
-                if tail.contains("0x101000000") { runs[i].lengths += n }
+                if dispatch {
+                    if entry { runs[i].dispatch_visits += n }
+                    if kind == 2 || kind == 6 || kind == 7 { runs[i].dispatch_stack += n }
+                    if kind == 4 || kind == 11 { runs[i].dispatched_branches += n }
+                }
+                if entry && copied { runs[i].copy_visits += n }
+                if entry && guest { runs[i].guest_entries += n }
+                if arm {
+                    // These are proxies for address forms, including ones outside the translated code.
+                    if op == "add" && tail.starts_with("x") && tail.contains(", uxtw") { runs[i].address_add += n }
+                    if indexed && tail.contains(", uxtw") { runs[i].address_fused += n }
+                    // This is the low half only, so report the literal, not a full length.
+                    if op == "mov" && tail.ends_with(", #0x1000000") {
+                        runs[i].lengths += n
+                        if tail.starts_with("x1,") { runs[i].length_arg += n }
+                    }
+                } else if tail.contains("0x101000000") {
+                    runs[i].lengths += n
+                    if tail.starts_with("rsi,") { runs[i].length_arg += n }
+                }
                 if kind == 0 {
                     // Static neighbourhood only, never a second count in the partition.
                     runs[i].prev_total += 3 * n
@@ -175,6 +212,7 @@ priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
             runs[i].prev_2 = runs[i].prev_1
             runs[i].prev_1 = if kind == 9 { 1 } else { 0 }
         }
+        entry = false
     }
     for j in 0..runs.len() { runs[j].end_function(name) }
 }
@@ -186,6 +224,7 @@ test "instruction totals ignore inclusive costs and external objects" {
     classify(text, mut runs, false)
     assert runs[0].total == 11 && runs[0].image == 10 && runs[0].classified == 10
     assert runs[0].dispatch == 6
+    assert runs[0].dispatch_visits == 6 && runs[0].dispatch_stack == 6
     assert runs[0].categories[0] == 2 && runs[0].categories[9] == 2 && runs[0].categories[6] == 6
 }
 
@@ -231,7 +270,9 @@ fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { 
     let runs: Vec<InstructionCounts> = []
     for c in cases { runs.push(trace_case(dir, e, c)?) }
     classify(disassemble(e.program.path, arm)?, mut runs, arm)
-    let table = "project\tengine\ttotal\timage\tclassified\tdispatch\tlength_constant\tguest\tindexed_memory\tself_move\tprecall_move_slots\tprecall_slots"
+    let literal = if arm { "mov_0x1000000" } else { "literal_0x101000000" }
+    let table = "project\tengine\ttotal\timage\tclassified\tdispatch\t$literal\tguest\tindexed_memory\tself_move\tprecall_move_slots\tprecall_slots"
+    table.push("\tdispatch_stack\tdispatch_entries\tdispatch_conditions\tliteral_arg2\tarm_add_uxtw\tarm_address_uxtw\tguest_entries\tcopy_all\tcopy_entries")
     for label in INSTRUCTIONS { table.push("\t$label") }
     table.push("\n")
     let top = "project\tengine\tinstructions\tfunction\n"
@@ -239,6 +280,7 @@ fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { 
         let r = runs[i]
         let label = "${cases[i].name}\t${e.name}"
         let row = "$label\t${r.total}\t${r.image}\t${r.classified}\t${r.dispatch}\t${r.lengths}\t${r.guest}\t${r.indexed}\t${r.self_copy}\t${r.prev_moves}\t${r.prev_total}"
+        row.push("\t${r.dispatch_stack}\t${r.dispatch_visits}\t${r.dispatched_branches}\t${r.length_arg}\t${r.address_add}\t${r.address_fused}\t${r.guest_entries}\t${r.copies}\t${r.copy_visits}")
         for n in r.categories { row.push("\t$n") }
         table.push("$row\n")
         say(row)?
