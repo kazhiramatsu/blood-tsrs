@@ -114,14 +114,19 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: kpi-ARM64
-          path: ${{ runner.temp }}/kpi/ARM64
+          path: ${{ runner.temp }}/current/ARM64
       - uses: actions/download-artifact@v8
         with:
           name: kpi-X64
-          path: ${{ runner.temp }}/kpi/X64
+          path: ${{ runner.temp }}/current/X64
       - name: Check both reports and append to history
         run: |
-          ./blood-tsrs report "$RUNNER_TEMP/kpi"
+          # Check this run in a fresh directory so a previous report cannot fill a gap.
+          if test -f "$RUNNER_TEMP/kpi/history.tsv"; then
+            cp "$RUNNER_TEMP/kpi/history.tsv" "$RUNNER_TEMP/current/"
+          fi
+          ./blood-tsrs report "$RUNNER_TEMP/current"
+          cp -R "$RUNNER_TEMP/current/." "$RUNNER_TEMP/kpi/"
           cd "$RUNNER_TEMP/kpi"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

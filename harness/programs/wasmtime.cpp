@@ -66,7 +66,7 @@ int main(int argc, char** argv)
     wasmtime_config_max_wasm_stack_set(config, 64u << 20);
     auto* engine = wasm_engine_new_with_config(config);
     wasmtime_module_t* module;
-    const std::string cache = std::string(argv[0]) + ".bin";
+    const std::string cache = std::string(argv[0]) + ".cwasm";
     if (argc == 3 && !std::strcmp(argv[1], "--compile")) {
         std::ifstream file(argv[2], std::ios::binary);
         std::string data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());

@@ -4,6 +4,10 @@ namespace harness
 // from the verified npm module on this runner only. Never download images.
 priv struct Runtime { name: str, version: str, sha: str, url: str }
 
+priv fn Runtime.image(runtime: Runtime, exe: str) -> str {
+    if runtime.name == "wasmer" { "$exe.wasmu" } else { "$exe.cwasm" }
+}
+
 priv fn Tools.runtime(t: Tools, name: str) -> Runtime needs { std.sys.Fs } fails { Failure } {
     for line in read_text(t.at("harness/runtimes.txt"))?.lines() {
         let fields = line.split(" ")
@@ -30,9 +34,10 @@ priv fn Tools.runtime_runner(t: Tools, runtime: Runtime, wasm: str, root: str) -
         "-L", "$dir/lib", "-l$name", "-Wl,-rpath,$dir/lib", "-o", exe.clone()
     ])
     run(build)?
-    remove("$exe.bin")?
+    let image = runtime.image(exe)
+    remove(image)?
     let compile = if name == "wasmer" {
-        program("$dir/bin/wasmer", ["compile", "--llvm", wasm.clone(), "-o", "$exe.bin"]).set("WASMER_DIR", t.at(".tools/wasmer-home"))
+        program("$dir/bin/wasmer", ["compile", "--llvm", wasm.clone(), "-o", image]).set("WASMER_DIR", t.at(".tools/wasmer-home"))
     } else {
         program(exe, ["--compile", wasm.clone()])
     }
@@ -52,7 +57,7 @@ fn Tools.compile_runtimes(t: Tools, root: str) -> Vec<Engine> needs { Machine } 
         let runtime = t.runtime(name)?
         let runner = t.runtime_runner(runtime, wasm, root)?
         details.push("$name ${runtime.version} ${runtime.sha} ${runtime.url}\n")
-        details.push(output(program("sha256sum", [runner.path.clone(), "${runner.path}.bin"]))?)
+        details.push(output(program("sha256sum", [runner.path.clone(), runtime.image(runner.path)]))?)
         engines.push(Engine { name: name.clone(), program: runner })
     }
     say(details)?

@@ -65,6 +65,20 @@ test "replaying the same Actions run replaces its rows and retains earlier runs"
     assert append_history(again, RunId { commit: "abcd", id: "124" }, sample, sample)?.trim().lines().len() == 5
 }
 
+priv fn required_reports(suite: str) -> Vec<str> {
+    let files = ["summary.md", "times.tsv"]
+    files.push(if suite == "parallel" { "workers.tsv" } else { "phases.tsv" })
+    if suite == "fast" || suite == RuntimeMode.Fast.folder() { files.push("presets.tsv") }
+    files
+}
+
+test "runtime publication needs phase timings and the fast preset controls" {
+    assert required_reports("runtimes-fast") == ["summary.md", "times.tsv", "phases.tsv", "presets.tsv"]
+    assert required_reports("runtimes") == required_reports("runtimes-frontend")
+    assert required_reports("runtimes").contains("phases.tsv")
+    assert required_reports("parallel").contains("workers.tsv")
+}
+
 fn report_kpis(args: Vec<str>) needs { Machine } fails { Failure } {
     tsrs_ci()?
     if args.len() != 1 { fail Failure { message: "expected report DIRECTORY" } }
@@ -92,8 +106,10 @@ fn report_kpis(args: Vec<str>) needs { Machine } fails { Failure } {
         ("Wasmer and Wasmtime with --noCheck", "runtimes-frontend")
     ] {
         for cpu in ["ARM64", "X64"] {
-            for file in ["summary.md", "times.tsv"] {
-                if !exists("$dir/$cpu/$path/$file") { fail Failure { message: "missing $cpu/$path/$file" } }
+            for file in required_reports(path) {
+                if read_text("$dir/$cpu/$path/$file")?.trim().lines().len() < 2 {
+                    fail Failure { message: "empty $cpu/$path/$file" }
+                }
             }
         }
         report.push("| $name | [Results](ARM64/$path/summary.md) · [Times](ARM64/$path/times.tsv) | [Results](X64/$path/summary.md) · [Times](X64/$path/times.tsv) |\n")

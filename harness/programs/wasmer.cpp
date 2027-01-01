@@ -66,7 +66,7 @@ int main(int argc, char** argv)
 {
     auto* engine = wasm_engine_new();
     auto* store = wasm_store_new(engine);
-    auto* module = load(store, std::string(argv[0]) + ".bin");
+    auto* module = load(store, std::string(argv[0]) + ".wasmu");
     auto* config = wasi_config_new("tsrs");
     wasi_config_inherit_stdout(config);
     wasi_config_inherit_stderr(config);
