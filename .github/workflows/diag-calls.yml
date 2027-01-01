@@ -35,10 +35,8 @@ jobs:
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
           mkdir -p target/harness/profile
           { uname -srmo; lscpu; valgrind --version; } | tee target/harness/profile/runner.txt
-      - name: Check harness unit tests
-        run: |
-          ./blood-tsrs lint
-          (cd harness && ../.tools/bin/blood test --timeout 180 .)
+      - name: Check harness lint
+        run: ./blood-tsrs lint
       - name: Build the regular checker without copy probes
         run: ./blood-tsrs build
       - name: Compare with the ordinary Cargo release

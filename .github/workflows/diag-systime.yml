@@ -4,6 +4,7 @@ on:
     branches: [try/tsrs-diag-710]
     paths:
       - ".github/workflows/diag-systime.yml"
+      - "blood-tsrs"
       - "harness/blood/systime.blood"
       - "harness/blood/main.blood"
       - "harness/programs/smaps_probe.c"
