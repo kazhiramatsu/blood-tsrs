@@ -1,6 +1,6 @@
 # blood-tsrs KPIs
 
-[99ae884](https://github.com/kazhiramatsu/blood-tsrs/commit/99ae884c0ecf4bc835c7fff6bb4e3d0142503a26) · [Actions run 53112194586](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53112194586) · [History](history.tsv) · [Method](https://github.com/kazhiramatsu/blood-tsrs/blob/99ae884c0ecf4bc835c7fff6bb4e3d0142503a26/BENCHMARKS.md)
+[b1e184b](https://github.com/kazhiramatsu/blood-tsrs/commit/b1e184b20cb40c453b8d2113700f3a460c3e81bb) · [Actions run 53134661789](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53134661789) · [History](history.tsv) · [Method](https://github.com/kazhiramatsu/blood-tsrs/blob/b1e184b20cb40c453b8d2113700f3a460c3e81bb/BENCHMARKS.md)
 
 Each single-check ratio is the geometric mean of four ratios of medians, excluding startup. The baseline is the published tsrs CLI unless specified. A time ratio of 1.5 means the numerator took 50% longer. For 1 worker time / 4 workers, a larger ratio means more speedup. The batch rows use TSRS_FAST=1.
 
@@ -8,34 +8,34 @@ The Wasmer and Wasmtime rows divide blood-tsrs by the named runtime for the same
 
 | Measurement | ARM64 | x64 |
 |---|---:|---:|
-| Full check time / published native | 1.508× | 1.493× |
-| Full check SIMD time / published native | 1.479× | 1.460× |
-| Full check peak RSS / published native | 1.079× | 1.059× |
-| Full check SIMD instructions / npm | 0.979× | 0.973× |
-| Full check time / Cargo release | 1.325× | 1.353× |
-| --noCheck time / published native | 1.421× | 1.445× |
-| --noCheck SIMD time / published native | 1.376× | 1.445× |
-| --noCheck peak RSS / published native | 1.216× | 1.245× |
-| --noCheck SIMD instructions / npm | 0.958× | 0.947× |
-| --noCheck time / Cargo release | 1.346× | 1.413× |
-| TSRS_FAST=1 time / default | 1.019× | 0.983× |
-| TSRS_FAST=1 time / native fast | 1.518× | 1.459× |
-| mixed batch, 1 worker time / 4 workers | 1.598× | 1.448× |
-| mixed batch, 4 workers peak RSS / 1 worker | 1.241× | 1.225× |
-| balanced batch, 1 worker time / 4 workers | 2.363× | 1.806× |
-| balanced batch, 4 workers peak RSS / 1 worker | 1.891× | 1.879× |
-| Full check time / Wasmer | 0.585× | 0.607× |
-| Full check time / Wasmtime | 0.756× | 0.793× |
+| Full check time / published native | 1.486× | 1.487× |
+| Full check SIMD time / published native | 1.466× | 1.500× |
+| Full check peak RSS / published native | 1.079× | 1.077× |
+| Full check SIMD instructions / npm | 0.979× | 0.974× |
+| Full check time / Cargo release | 1.303× | 1.317× |
+| --noCheck time / published native | 1.404× | 1.457× |
+| --noCheck SIMD time / published native | 1.372× | 1.429× |
+| --noCheck peak RSS / published native | 1.229× | 1.263× |
+| --noCheck SIMD instructions / npm | 0.958× | 0.949× |
+| --noCheck time / Cargo release | 1.326× | 1.367× |
+| TSRS_FAST=1 time / default | 1.014× | 1.025× |
+| TSRS_FAST=1 time / native fast | 1.496× | 1.553× |
+| mixed batch, 1 worker time / 4 workers | 1.580× | 1.343× |
+| mixed batch, 4 workers peak RSS / 1 worker | 1.240× | 1.227× |
+| balanced batch, 1 worker time / 4 workers | 2.354× | 1.806× |
+| balanced batch, 4 workers peak RSS / 1 worker | 1.873× | 1.856× |
+| Full check time / Wasmer | 0.582× | 0.555× |
+| Full check time / Wasmtime | 0.758× | 0.764× |
 | Full check peak RSS / Wasmer | 0.519× | 0.517× |
-| Full check peak RSS / Wasmtime | 0.843× | 0.807× |
-| TSRS_FAST=1 time / Wasmer | 0.588× | 0.595× |
-| TSRS_FAST=1 time / Wasmtime | 0.759× | 0.780× |
+| Full check peak RSS / Wasmtime | 0.862× | 0.834× |
+| TSRS_FAST=1 time / Wasmer | 0.585× | 0.561× |
+| TSRS_FAST=1 time / Wasmtime | 0.764× | 0.764× |
 | TSRS_FAST=1 peak RSS / Wasmer | 0.506× | 0.503× |
-| TSRS_FAST=1 peak RSS / Wasmtime | 0.824× | 0.798× |
-| --noCheck time / Wasmer | 0.448× | 0.519× |
-| --noCheck time / Wasmtime | 0.754× | 0.852× |
-| --noCheck peak RSS / Wasmer | 0.491× | 0.491× |
-| --noCheck peak RSS / Wasmtime | 0.851× | 0.810× |
+| TSRS_FAST=1 peak RSS / Wasmtime | 0.827× | 0.807× |
+| --noCheck time / Wasmer | 0.451× | 0.449× |
+| --noCheck time / Wasmtime | 0.772× | 0.790× |
+| --noCheck peak RSS / Wasmer | 0.489× | 0.497× |
+| --noCheck peak RSS / Wasmtime | 0.848× | 0.856× |
 
 ## Measurements
 

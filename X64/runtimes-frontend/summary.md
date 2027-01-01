@@ -6,64 +6,64 @@ Each sample includes process startup, loading, initialization, file access and e
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| startup | native | 2.984 | 2.579 | 3.718 | 8.43 | n/a |
-| startup | blood-tsrs | 4.918 | 4.224 | 5.678 | 17.47 | n/a |
-| startup | wasmer | 28.846 | 26.335 | 33.394 | 60.29 | n/a |
-| startup | wasmtime | 4.654 | 3.632 | 6.078 | 25.70 | n/a |
-| jsonc | native | 8.714 | 7.107 | 10.608 | 16.04 | n/a |
-| jsonc | blood-tsrs | 12.363 | 10.810 | 13.445 | 26.92 | n/a |
-| jsonc | wasmer | 35.115 | 32.965 | 39.224 | 60.30 | n/a |
-| jsonc | wasmtime | 14.444 | 12.278 | 17.586 | 28.92 | n/a |
-| tsdoc | native | 11.791 | 8.972 | 13.526 | 16.52 | n/a |
-| tsdoc | blood-tsrs | 16.296 | 14.100 | 22.881 | 28.23 | n/a |
-| tsdoc | wasmer | 40.166 | 38.447 | 52.249 | 60.30 | n/a |
-| tsdoc | wasmtime | 19.147 | 17.722 | 25.795 | 33.88 | n/a |
-| date-fns | native | 31.357 | 29.044 | 33.592 | 39.14 | n/a |
-| date-fns | blood-tsrs | 47.539 | 45.656 | 54.380 | 37.91 | n/a |
-| date-fns | wasmer | 72.213 | 68.329 | 122.301 | 75.32 | n/a |
-| date-fns | wasmtime | 56.000 | 54.521 | 74.632 | 51.94 | n/a |
-| locales | native | 42.362 | 39.432 | 50.876 | 48.16 | n/a |
-| locales | blood-tsrs | 68.425 | 65.887 | 73.465 | 44.40 | n/a |
-| locales | wasmer | 88.678 | 83.782 | 124.565 | 80.29 | n/a |
-| locales | wasmtime | 80.168 | 76.499 | 90.940 | 58.33 | n/a |
+| startup | native | 1.861 | 1.490 | 2.367 | 8.45 | 1.43 |
+| startup | blood-tsrs | 3.130 | 2.467 | 3.582 | 17.44 | 4.10 |
+| startup | wasmer | 20.783 | 18.890 | 25.711 | 60.31 | 59.88 |
+| startup | wasmtime | 2.853 | 2.420 | 4.047 | 25.71 | 9.99 |
+| jsonc | native | 6.782 | 5.680 | 7.849 | 16.02 | 27.13 |
+| jsonc | blood-tsrs | 8.687 | 7.563 | 11.090 | 26.67 | 48.86 |
+| jsonc | wasmer | 28.946 | 26.367 | 32.641 | 60.30 | 119.56 |
+| jsonc | wasmtime | 10.400 | 9.259 | 13.174 | 28.92 | 83.78 |
+| tsdoc | native | 8.226 | 7.474 | 10.418 | 16.50 | 44.23 |
+| tsdoc | blood-tsrs | 12.247 | 11.081 | 15.359 | 28.20 | 80.34 |
+| tsdoc | wasmer | 33.801 | 31.287 | 39.128 | 60.37 | 158.08 |
+| tsdoc | wasmtime | 15.235 | 13.971 | 19.342 | 30.40 | 130.91 |
+| date-fns | native | 23.911 | 22.441 | 29.452 | 39.10 | 170.05 |
+| date-fns | blood-tsrs | 36.917 | 34.542 | 44.887 | 37.86 | 313.14 |
+| date-fns | wasmer | 63.823 | 61.019 | 73.594 | 71.16 | 461.80 |
+| date-fns | wasmtime | 48.000 | 46.291 | 58.080 | 45.85 | 498.10 |
+| locales | native | 34.235 | 31.451 | 45.399 | 44.68 | 254.78 |
+| locales | blood-tsrs | 53.392 | 49.719 | 61.833 | 44.39 | 473.60 |
+| locales | wasmer | 82.830 | 78.969 | 99.640 | 80.25 | 660.71 |
+| locales | wasmtime | 70.767 | 67.688 | 90.672 | 58.36 | 737.11 |
 
 Ratios of medians. Values below 1 favor blood-tsrs.
 
 | Project | Time / Wasmer | Time / Wasmtime | Peak RSS / Wasmer | Peak RSS / Wasmtime |
 |---|---:|---:|---:|---:|
-| startup | 0.171× | 1.057× | 0.290× | 0.680× |
-| jsonc | 0.352× | 0.856× | 0.447× | 0.931× |
-| tsdoc | 0.406× | 0.851× | 0.468× | 0.833× |
-| date-fns | 0.658× | 0.849× | 0.503× | 0.730× |
-| locales | 0.772× | 0.854× | 0.553× | 0.761× |
-| Geometric mean | 0.519× | 0.852× | 0.491× | 0.810× |
+| startup | 0.151× | 1.097× | 0.289× | 0.678× |
+| jsonc | 0.300× | 0.835× | 0.442× | 0.922× |
+| tsdoc | 0.362× | 0.804× | 0.467× | 0.928× |
+| date-fns | 0.578× | 0.769× | 0.532× | 0.826× |
+| locales | 0.645× | 0.754× | 0.553× | 0.761× |
+| Geometric mean | 0.449× | 0.790× | 0.497× | 0.856× |
 
 Geometric means of the 4 entry point medians, excluding the separate startup measurement.
 
 | Engine | Time (ms) | Time / native | Peak RSS (MB) |
 |---|---:|---:|---:|
-| native | 19.221 | 1.000× | 26.58 |
-| blood-tsrs | 28.452 | 1.480× | 33.63 |
-| wasmer | 54.821 | 2.852× | 68.48 |
-| wasmtime | 33.381 | 1.737× | 41.51 |
+| native | 14.619 | 1.000× | 26.06 |
+| blood-tsrs | 21.399 | 1.464× | 33.53 |
+| wasmer | 47.689 | 3.262× | 67.52 |
+| wasmtime | 27.086 | 1.853× | 39.16 |
 
 Separate --diagnostics runs. Median milliseconds.
 
 | Project | Engine | Parse | Bind | Parse + bind | Check |
 |---|---|---:|---:|---:|---:|
-| jsonc | native | 4.0 | 1.0 | 5.0 | 0.0 |
+| jsonc | native | 3.0 | 1.0 | 4.0 | 0.0 |
 | jsonc | blood-tsrs | 4.0 | 2.0 | 6.0 | 0.0 |
 | jsonc | wasmer | 5.0 | 2.0 | 7.0 | 0.0 |
-| jsonc | wasmtime | 5.5 | 3.0 | 8.0 | 0.0 |
-| tsdoc | native | 6.0 | 2.0 | 8.0 | 0.0 |
-| tsdoc | blood-tsrs | 8.0 | 3.0 | 11.0 | 0.0 |
-| tsdoc | wasmer | 9.0 | 4.0 | 12.5 | 0.0 |
-| tsdoc | wasmtime | 9.0 | 4.0 | 14.0 | 0.0 |
-| date-fns | native | 19.0 | 7.0 | 26.0 | 0.0 |
-| date-fns | blood-tsrs | 31.0 | 10.0 | 41.0 | 0.0 |
-| date-fns | wasmer | 30.0 | 13.0 | 44.0 | 0.0 |
-| date-fns | wasmtime | 35.0 | 15.0 | 49.5 | 0.0 |
-| locales | native | 27.0 | 10.0 | 37.5 | 1.0 |
-| locales | blood-tsrs | 47.0 | 14.0 | 61.0 | 0.0 |
-| locales | wasmer | 46.0 | 15.0 | 61.0 | 0.0 |
-| locales | wasmtime | 53.0 | 20.0 | 74.0 | 0.0 |
+| jsonc | wasmtime | 5.0 | 2.0 | 7.5 | 0.0 |
+| tsdoc | native | 5.0 | 2.0 | 6.5 | 0.0 |
+| tsdoc | blood-tsrs | 7.0 | 2.0 | 9.0 | 0.0 |
+| tsdoc | wasmer | 8.0 | 3.0 | 11.0 | 0.0 |
+| tsdoc | wasmtime | 9.0 | 3.0 | 12.0 | 0.0 |
+| date-fns | native | 16.0 | 5.0 | 21.0 | 0.0 |
+| date-fns | blood-tsrs | 25.0 | 7.0 | 32.0 | 0.0 |
+| date-fns | wasmer | 28.5 | 10.0 | 39.5 | 0.0 |
+| date-fns | wasmtime | 32.0 | 11.0 | 44.0 | 0.0 |
+| locales | native | 23.0 | 6.5 | 29.0 | 0.0 |
+| locales | blood-tsrs | 37.0 | 9.0 | 47.0 | 0.0 |
+| locales | wasmer | 43.0 | 13.5 | 57.0 | 0.0 |
+| locales | wasmtime | 47.0 | 16.0 | 63.0 | 0.0 |
