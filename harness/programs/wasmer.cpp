@@ -86,23 +86,29 @@ int main(int argc, char** argv)
     }
     wasm_importtype_vec_t wanted;
     wasm_module_imports(module, &wanted);
-    wasm_extern_vec_t imports;
-    wasm_extern_vec_new_uninitialized(&imports, wanted.size);
+    // The WASI externs are borrowed from provided and stay alive until the
+    // instance is gone. Only the two host callbacks belong to this adapter.
+    std::vector<wasm_extern_t*> items;
+    std::vector<wasm_func_t*> callbacks;
     for (size_t i = 0; i < wanted.size; ++i) {
         const auto* item = wanted.data[i];
         auto from = name(wasm_importtype_module(item));
         auto field = name(wasm_importtype_name(item));
         if (from == "wasi_snapshot_preview1") {
             require(services[field], field.c_str());
-            imports.data[i] = wasm_extern_copy(services[field]);
+            items.push_back(const_cast<wasm_extern_t*>(services[field]));
         } else {
             require(from == "tsrs_host" && (field == "fs" || field == "fs_take"), field.c_str());
             auto* type = wasm_externtype_as_functype_const(wasm_importtype_type(item));
             require(type && wasm_functype_params(type)->size == (field == "fs" ? 3u : 1u) &&
                     wasm_functype_results(type)->size == (field == "fs" ? 1u : 0u), "tsrs host ABI");
-            imports.data[i] = wasm_func_as_extern(wasm_func_new_with_env(store, type, field == "fs" ? fs : take, nullptr, nullptr));
+            callbacks.push_back(wasm_func_new_with_env(store, type, field == "fs" ? fs : take, nullptr, nullptr));
+            require(callbacks.back(), field.c_str());
+            items.push_back(wasm_func_as_extern(callbacks.back()));
         }
+        require(items.back(), field.c_str());
     }
+    wasm_extern_vec_t imports = {items.size(), items.data()};
     wasm_trap_t* trap = nullptr;
     auto* instance = wasm_instance_new(store, module, &imports, &trap);
     require(instance && wasi_env_initialize_instance(wasi, store, instance), "creating Wasmer instance");
@@ -120,7 +126,7 @@ int main(int argc, char** argv)
     wasm_extern_vec_delete(&exports);
     wasm_exporttype_vec_delete(&names);
     wasm_instance_delete(instance);
-    wasm_extern_vec_delete(&imports);
+    for (auto* fn : callbacks) { wasm_func_delete(fn); }
     wasm_importtype_vec_delete(&wanted);
     wasmer_named_extern_vec_delete(&provided);
     wasi_env_delete(wasi);
