@@ -100,6 +100,8 @@ The [worker pool](host/app/main.blood) can finish the checks in either order. It
 
 [Latest KPIs](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/KPI.md) · [Run history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) · [Method and earlier results](BENCHMARKS.md)
 
+The [Wasm translation step](BENCHMARKS.md#translating-the-published-wasm) took 2.4–4.1% less time with the updated converter on one thread. It produced identical Blood files, so this saving applies only when building the checker.
+
 ### Native tsrs, Wasmer and Wasmtime
 
 In the [first four-way comparison](BENCHMARKS.md#wasmer-and-wasmtime-results), **native tsrs was fastest**. **blood-tsrs was the fastest of the three Wasm hosts** on all four inputs on both the Neoverse N2 (ARM64) and the AMD EPYC 7763 (x64). The hosts compiled the same `@tsrs/wasm@7.1.0` module before timing.
@@ -159,7 +161,7 @@ The runners used a Neoverse N2 and an AMD EPYC 7763. The [earlier measurements](
 1. The [build script](harness/blood/tsrs_build.blood) verifies the Wasm input. The default comes from npm. Two optional builds compile pinned upstream Rust source for `wasm32-wasip1`.
 2. [wasm2blood](https://github.com/kazhiramatsu/wasm2blood) translates the module with `--keep-malloc --fs-import tsrs_host:fs --host-state HostState`. The guest keeps its allocator. The host supplies file access to the selected import and its callers. The build installs [`imports.blood`](host/imports.blood) before translation and leaves the generated code unchanged.
 3. Blood builds the [host and guest](harness/blood/tsrs.blood) with ThinLTO. Profile-guided optimization trains on `typescript@5.9.3/lib/typescript.d.ts`, separate from the measured projects.
-4. The [application](host/app/main.blood) gives each instance its own [host state](https://github.com/kazhiramatsu/wasm2blood/blob/2bf1774/docs/usage.md#host-state) before initialization. The state holds the project root, a pending reply and cached directory handles. After collecting diagnostics, the application recovers the state with `into_data` and closes the handles.
+4. The [application](host/app/main.blood) gives each instance its own [host state](https://github.com/kazhiramatsu/wasm2blood/blob/38b3da0/docs/usage.md#host-state) before initialization. The state holds the project root, a pending reply and cached directory handles. After collecting diagnostics, the application recovers the state with `into_data` and closes the handles.
 
 The upstream tsrs contributors maintain the checker. This host and its [first measurements](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f7/harness) started in wasm2blood, whose design draws on [@goccy’s wasm2go](https://github.com/goccy/wasm2go).
 
@@ -210,7 +212,7 @@ To repeat just the [four-way comparison](BENCHMARKS.md#comparing-wasmer-and-wasm
 
 The KPI job validates input hashes, file lists, diagnostics and exit codes. It updates the [history](https://github.com/kazhiramatsu/blood-tsrs/blob/kpi/history.tsv) only when both CPUs report a complete set for the same commit on `main`. Only text reports and lists of input files are uploaded. The Wasm, Blood output and executables stay on the temporary runners.
 
-Use `./blood-tsrs lint` locally for type checking and linting. `./blood-tsrs setup` builds just the [pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/2bf1774/converter) into `target/wasm2blood`. The full test suite and measurements run in GitHub Actions.
+Use `./blood-tsrs lint` locally for type checking and linting. `./blood-tsrs setup` builds just the [pinned converter](https://github.com/kazhiramatsu/wasm2blood/tree/38b3da0/converter) into `target/wasm2blood`. The full test suite and measurements run in GitHub Actions.
 
 ### License
 

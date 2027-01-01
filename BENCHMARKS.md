@@ -66,6 +66,21 @@ The following figures are geometric means of the four project medians for full c
 
 On ARM64, blood-tsrs took 58.5% of Wasmer's time and 75.6% of Wasmtime's time. On x64 those figures were 60.7% and 79.3%. The [ARM64 measurements](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/ARM64/runtimes/summary.md) and [x64 measurements](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/X64/runtimes/summary.md) include all projects and phase timings. The [history](https://github.com/kazhiramatsu/blood-tsrs/blob/e8cc4339460e3068040f61fe71f15ce9d5456ba4/history.tsv) records 28 ratios per CPU, including the fast preset and `--noCheck`.
 
+## Translating the published Wasm
+
+The [pinned converter](https://github.com/kazhiramatsu/wasm2blood/blob/38b3da0/converter/lower.blood#L757-L805) keeps the most recent expression in an accumulator while reading Wasm. This saves work during the translation step of `./blood-tsrs convert` and `./blood-tsrs build`. The generated files matched byte for byte in both comparisons, so the checker runs the same Blood code.
+
+The [first run](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53130061214) and [repeat](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53131291870) each translated `@tsrs/wasm@7.1.0` 36 times per converter on one logical CPU with `-j 1`, alternating the order. The baseline was [2bf1774](https://github.com/kazhiramatsu/wasm2blood/tree/2bf1774). Times are medians for the translator alone. Download, compiler setup, Blood compilation and PGO training are excluded.
+
+| Run | CPU | Before → after (ms) | Million instructions | Peak RSS before → after (MB) |
+|---|---|---:|---:|---:|
+| First | Neoverse N2 | 207.61 → 199.11 | 1,807.46 → 1,740.80 | 22.102 → 22.102 |
+| First | Xeon 6975P-C | 190.77 → 186.22 | 1,933.73 → 1,855.61 | 22.882 → 22.886 |
+| Repeat | Neoverse N2 | 208.39 → 200.14 | 1,807.46 → 1,740.80 | 22.102 → 22.102 |
+| Repeat | EPYC 7763 | 249.91 → 241.10 | 1,933.73 → 1,855.61 | 22.757 → 22.762 |
+
+ARM64 counts retired user instructions. x64 uses separate Cachegrind runs. Other [code generation experiments](https://github.com/kazhiramatsu/blood-tsrs/blob/03eebf16480d348aa706e0221584e0964bc70dcd/EXPERIMENTS.md) changed the output. One trial removed 2,368 copies. Another reused 150 integer loads. Neither improved TypeScript checking consistently. Those passes remain experimental.
+
 ## First standalone run
 
 [Run 52947980158](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158) used [blood-tsrs 91c00ad](https://github.com/kazhiramatsu/blood-tsrs/tree/91c00ad94fd19e64eb3f67f3ef0e0d45c192b228) and [wasm2blood 9fc04f7](https://github.com/kazhiramatsu/wasm2blood/tree/9fc04f73acc50e428518a5707ed96e6eab242051). The [ARM64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578802) ran on a Neoverse N2. The [x64 job](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52947980158/job/163936578757) ran on an AMD EPYC 7763. The [combined report](https://github.com/kazhiramatsu/blood-tsrs/blob/d4697a389526fdc7d745089882addb4f30f32ed4/KPI.md) links to the individual samples for both CPUs.
