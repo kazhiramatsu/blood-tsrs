@@ -1,4 +1,4 @@
-name: Check elapsed time, CPU and memory traffic
+name: Attribute executed memory operations and file calls
 on:
   push:
     branches: [try/tsrs-cycles-710]
@@ -7,6 +7,7 @@ on:
       - "harness/blood/cycles.blood"
       - "harness/blood/traffic.blood"
       - "harness/programs/usage.c"
+      - "harness/blood/io_trace.blood"
 permissions:
   contents: read
 
@@ -21,6 +22,8 @@ jobs:
     env:
       TSRS_FAST: "0"
       LC_ALL: C
+      BLOOD_KEEP_SYMS: "1"
+      CARGO_PROFILE_RELEASE_STRIP: "none"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +31,7 @@ jobs:
       - name: Prepare tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind strace
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
           sudo sysctl -w kernel.perf_event_paranoid=2
           mkdir -p target/harness/profile

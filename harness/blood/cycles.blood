@@ -116,5 +116,10 @@ fn diagnose(t: Tools) needs { Machine } fails { Failure } {
             Failure { message } => { warn("${engines[i].name}: $message"); failed = true }
         }
     }
+    for i in 1..engines.len() {
+        try { inspect_io(dir, engines[i], cases)? } catch {
+            Failure { message } => { warn("${engines[i].name}: $message"); failed = true }
+        }
+    }
     if failed { fail Failure { message: "at least one profile did not validate" } }
 }

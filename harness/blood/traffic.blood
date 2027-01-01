@@ -19,6 +19,10 @@ priv struct InstructionCounts {
     binder_direct: u64 = 0
     binder_stack_slots: u64 = 0
     copy_traffic: u64 = 0
+    copy_loads: u64 = 0
+    copy_stores: u64 = 0
+    copy_unknown: u64 = 0
+    copy_sample: str = ""
     total: u64 = 0
     classified: u64 = 0
     dispatch: u64 = 0
@@ -196,6 +200,44 @@ priv fn InstructionCounts.end_function(mut r: InstructionCounts, name: str) {
     r.prev_3 = 0
 }
 
+// Decode the width of simple data loads and stores in copy_all.
+// Do not assign a size to other mnemonics or classify an address
+// computation as a memory transaction.
+priv fn transfer_width(op: str, tail: str, arm: bool) -> (u64, bool) {
+    if arm {
+        let load = op.starts_with("ld")
+        if !load && !op.starts_with("st") { return (0, false) }
+        if op.ends_with("b") { return (1, load) }
+        if op.ends_with("h") { return (2, load) }
+        let pair = op == "ldp" || op == "stp" || op == "ldnp" || op == "stnp"
+        if !pair && op != "ldr" && op != "str" && op != "ldur" && op != "stur" { return (0, load) }
+        let width = match tail.trim().byte(0) {
+            'b' => 1u64
+            'h' => 2u64
+            'w' | 's' => 4u64
+            'x' | 'd' => 8u64
+            'q' => 16u64
+            _ => 0u64
+        }
+        return (if pair { width * 2 } else { width }, load)
+    }
+    if !op.starts_with("mov") && !op.starts_with("vmov") { return (0, false) }
+    let .Some((a, _)) = cut(tail, ",") else { return (0, false) }
+    let load = !a.contains("[")
+    for (pattern, size) in [("zmmword ptr", 64u64), ("ymmword ptr", 32u64), ("xmmword ptr", 16u64), ("qword ptr", 8u64), ("dword ptr", 4u64), ("word ptr", 2u64), ("byte ptr", 1u64)] {
+        if tail.contains(pattern) { return (size, load) }
+    }
+    (0, false)
+}
+
+test "scalar and paired copy widths exclude arithmetic" {
+    assert transfer_width("ldp", "x8, x9, [x0]", true) == (16u64, true)
+    assert transfer_width("strb", "w8, [x1]", true) == (1u64, false)
+    assert transfer_width("vmovdqu", "xmmword ptr [rbx + rax], xmm0", false) == (16u64, false)
+    assert transfer_width("movzx", "eax, byte ptr [rcx]", false) == (1u64, true)
+    assert transfer_width("lea", "rax, [rbx]", false) == (0u64, false)
+}
+
 priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
     let name = "unknown"
     let zero_mask = 0u64
@@ -243,7 +285,13 @@ priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
                         runs[i].binder_stack_slots += n * ((stack_mask >> bit) & 1u64)
                     }
                 }
-                if copied && kind == 8 { runs[i].copy_traffic += n }
+                if copied && kind == 8 {
+                    runs[i].copy_traffic += n
+                    let (width, load) = transfer_width(op, tail, arm)
+                    if width == 0 { runs[i].copy_unknown += n }
+                    if load { runs[i].copy_loads += width * n } else { runs[i].copy_stores += width * n }
+                    if i == 0 && runs[i].copy_sample.len() < 1120 { runs[i].copy_sample.push("copy_all $op $tail  executions $n  width $width\n") }
+                }
                 runs[i].categories[kind] += n
                 runs[i].classified += n
                 if indexed { runs[i].indexed += n }
@@ -346,7 +394,7 @@ fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { 
     let literal = if arm { "mov_0x1000000" } else { "literal_0x101000000" }
     let table = "project\tengine\ttotal\timage\tclassified\tdispatch\t$literal\tguest\tindexed_memory\tself_move\tprecall_move_slots\tprecall_slots"
     table.push("\tdispatch_stack\tdispatch_entries\tdispatch_conditions\tliteral_arg2\tarm_add_uxtw\tarm_address_uxtw\tguest_entries\tcopy_all\tcopy_entries")
-    table.push("\treads\twrites\tsim_D1_read_misses\tsim_D1_write_misses\tlibcopy\tlibfill\tbinder_direct_calls\tbinder_sp_stores_in_prev8\tbinder_zero_stores_in_prev8\tcopy_memory_ops")
+    table.push("\treads\twrites\tsim_D1_read_misses\tsim_D1_write_misses\tlibcopy\tlibfill\tbinder_direct_calls\tbinder_sp_stores_in_prev8\tbinder_zero_stores_in_prev8\tcopy_memory_ops\tcopy_load_bytes\tcopy_store_bytes\tcopy_unclassified_memory")
     let details = "project\tengine\tentries\tinstructions"
     for label in INSTRUCTIONS { table.push("\t$label"); details.push("\t$label") }
     details.push("\tfunction\n")
@@ -357,11 +405,15 @@ fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { 
         let label = "${cases[i].name}\t${e.name}"
         let row = "$label\t${r.total}\t${r.image}\t${r.classified}\t${r.dispatch}\t${r.lengths}\t${r.guest}\t${r.indexed}\t${r.self_copy}\t${r.prev_moves}\t${r.prev_total}"
         row.push("\t${r.dispatch_stack}\t${r.dispatch_visits}\t${r.dispatched_branches}\t${r.length_arg}\t${r.address_add}\t${r.address_fused}\t${r.guest_entries}\t${r.copies}\t${r.copy_visits}")
-        row.push("\t${r.reads}\t${r.writes}\t${r.read_misses}\t${r.write_misses}\t${r.libcopy}\t${r.libfill}\t${r.binder_direct}\t${r.binder_stack_slots}\t${r.binder_stack_zero}\t${r.copy_traffic}")
+        row.push("\t${r.reads}\t${r.writes}\t${r.read_misses}\t${r.write_misses}\t${r.libcopy}\t${r.libfill}\t${r.binder_direct}\t${r.binder_stack_slots}\t${r.binder_stack_zero}\t${r.copy_traffic}\t${r.copy_loads}\t${r.copy_stores}\t${r.copy_unknown}")
         for detail in r.detail_rows.lines() { if !detail.is_empty() { details.push("$label$detail\n") } }
         for n in r.categories { row.push("\t$n") }
         table.push("$row\n")
         say(row)?
+        if !r.copy_sample.is_empty() { say(r.copy_sample)? }
+        if e.name == "blood" && (r.copy_visits == 0 || r.guest_entries == 0 || r.detail_rows.is_empty()) {
+            fail Failure { message: "Blood symbols are required for the attribution run" }
+        }
         write_text("$dir/${e.name}.tsv", table)?
         if r.classified * 1000 < r.image * 995 || r.classified > r.image {
             fail Failure { message: "insufficient disassembly coverage for ${e.name}" }

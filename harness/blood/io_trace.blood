@@ -1,0 +1,63 @@
+namespace harness
+
+// Count only a test process's calls. The raw trace never leaves the runner.
+// File names, memory addresses, content and syscall durations are omitted.
+priv const SYSCALLS: [str; 26] = [
+    "read", "readv", "pread64", "preadv", "write", "writev", "pwrite64",
+    "openat", "open", "close", "fstat", "stat", "lstat", "statx", "newfstatat",
+    "readlink", "readlinkat", "getdents64", "mmap", "munmap", "mremap", "mprotect",
+    "madvise", "brk", "clone", "clone3"
+]
+
+@derive(Copy)
+priv struct SysCounts { calls: u64 = 0, errors: u64 = 0, bytes: u64 = 0, partial: u64 = 0 }
+
+priv fn sys_row(line: str, mut totals: Vec<SysCounts>) {
+    let .Some((prefix, rest)) = cut(line, "(") else { return }
+    let fields = prefix.split(" ")
+    let op = fields[fields.len()-1]
+    for i in 0..SYSCALLS.len() {
+        if SYSCALLS[i] != op { continue }
+        totals[i].calls += 1
+        let .Ok(eq) = try std.text.rfind(rest, " = ") else { totals[i].partial += 1; return }
+        let ret = rest[eq+3..rest.len()].trim()
+        if ret.starts_with("-") { totals[i].errors += 1; return }
+        if i <= 6 || i == 15 || i == 16 || i == 17 {
+            let bytes: Option<u64> = try std.num.parse_u64(ret)
+            if bytes is .Some(n) { totals[i].bytes += n } else { totals[i].partial += 1 }
+        }
+        return
+    }
+}
+
+test "system totals distinguish OS reads, file calls and errors" {
+    let totals = Vec.filled(SYSCALLS.len(), SysCounts {})
+    sys_row("512  read(4, \"\"..., 4096)   = 973", mut totals)
+    sys_row("512  openat(AT_FDCWD, \"input\", O_RDONLY) = -1 ENOENT", mut totals)
+    sys_row("512  read(4, \"\", 4096) = 0", mut totals)
+    assert totals[0].calls == 2 && totals[0].bytes == 973 && totals[0].partial == 0
+    assert totals[7].calls == 1 && totals[7].errors == 1
+}
+
+fn inspect_io(dir: str, e: Engine, cases: Vec<ProfileCase>) needs { Machine } fails { Failure } {
+    let report = "task\tengine\tcall\tcalls\terrors\treturned_bytes\tincomplete\n"
+    for c in cases {
+        let p = e.program
+        let path = "$dir/syscalls.tmp"
+        let selection = "trace=${std.text.join(SYSCALLS[..].to_vec(), ",")}"
+        let wrapper = program("strace", ["-qq", "-f", "-s", "0", "-e", selection, "-o", path.clone(), p.path.clone()]).with(p.arguments).with(c.args).in_dir(p.dir)
+        wrapper.environment = p.environment.clone()
+        let result = finish(wrapper)?
+        if !result.ok || !result.out.is_empty() { fail Failure { message: "system call trace failed ${result.err}" } }
+        let totals = Vec.filled(SYSCALLS.len(), SysCounts {})
+        for line in read_text(path)?.lines() { sys_row(line, mut totals) }
+        remove(path)?
+        if totals[0].calls == 0 || totals[7].calls == 0 { fail Failure { message: "missing read or openat results" } }
+        for i in 0..totals.len() {
+            let n = totals[i]
+            if n.calls == 0 { continue }
+            report.push("${c.name}\t${e.name}\t${SYSCALLS[i]}\t${n.calls}\t${n.errors}\t${n.bytes}\t${n.partial}\n")
+        }
+    }
+    write_text("$dir/${e.name}.io.tsv", report)?
+}
