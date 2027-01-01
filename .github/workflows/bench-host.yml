@@ -1,0 +1,52 @@
+name: Paired host FS benchmark
+on:
+  push:
+    branches: [try/tsrs-host-fs-710]
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 95
+    env:
+      TSRS_FAST: "0"
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare measurement tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind strace
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          sudo sysctl -w kernel.perf_event_paranoid=2
+          mkdir -p target/harness/bench-host
+          { uname -srmo; lscpu; valgrind --version; strace -V | head -n 1; } | tee target/harness/bench-host/runner.txt
+      - name: Build candidate checker
+        run: ./blood-tsrs build
+      - name: Paired benchmark (cargo, baseline host, candidate host)
+        run: ./blood-tsrs bench-host
+      - name: Show summary
+        if: always()
+        run: |
+          for f in target/harness/bench-host/build.md target/harness/bench-host/summary.md; do
+            if test -f "$f"; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bench-host-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/bench-host/runner.txt
+            target/harness/bench-host/build.md
+            target/harness/bench-host/summary.md
+            target/harness/bench-host/times.tsv
+            target/harness/bench-host/strace_compare.txt

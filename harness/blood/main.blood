@@ -40,6 +40,7 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
     let rest = args[1..args.len()].to_vec()
     match args[0] {
         "convert" => t.build_tsrs(rest, .Blood)?
+        "bench-host" => t.bench_host()?
         "build" => t.build_tsrs(rest, .Executable)?
         "run" => return t.tsrs_run(rest)?
         "lint" => t.lint()?

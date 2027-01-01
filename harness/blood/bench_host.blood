@@ -1,0 +1,124 @@
+namespace harness
+
+const HOST_BASELINE_COMMIT: str = "b1e184b"
+
+// Build the unmodified b1e184b host against the exact same generated tsrs Wasm Blood files,
+// trained independently on the same runner with ThinLTO and TypeScript 5.9.3 PGO.
+priv fn Tools.build_baseline_host(t: Tools, dir: str, root: str) -> Program needs { Machine } fails { Failure } {
+    let candidate_ws = t.programs("npm")
+    let baseline_ws = "$dir/baseline"
+    remove(baseline_ws)?
+    make_dir(baseline_ws)?
+    run(program("cp", ["-R", "$candidate_ws/tsrs", "$baseline_ws/tsrs"]))?
+    run(program("cp", ["-R", "$candidate_ws/app", "$baseline_ws/app"]))?
+    remove("$baseline_ws/app/pgo-thin")?
+    remove("$baseline_ws/app/pgo-gen")?
+    write_text("$baseline_ws/workspace.blood", read_text("$candidate_ws/workspace.blood")?)?
+    let old_imports = output(program("git", ["show", "$HOST_BASELINE_COMMIT:host/imports.blood"]).in_dir(t.root))?
+    let old_main = output(program("git", ["show", "$HOST_BASELINE_COMMIT:host/app/main.blood"]).in_dir(t.root))?
+    write_text("$baseline_ws/tsrs/imports.blood", old_imports)?
+    write_text("$baseline_ws/app/main.blood", old_main)?
+    // Verify generated Wasm files (everything except imports.blood) are byte-for-byte identical.
+    run(program("diff", ["-qr", "--exclude=imports.blood", "$candidate_ws/tsrs", "$baseline_ws/tsrs"]))?
+    t.tsrs_compile_trained(baseline_ws)?
+    let identity = ""
+    for (name, folder) in [("baseline", baseline_ws.clone()), ("candidate", candidate_ws)] {
+        identity.push("$name ($folder)\n")
+        identity.push(output(program("llvm-size", ["$folder/app/pgo-thin"]))?)
+        identity.push(output(program("sha256sum", ["$folder/app/pgo-thin", "$folder/tsrs/imports.blood", "$folder/app/main.blood", "$folder/train/typescript/lib/typescript.d.ts"]))?)
+    }
+    say(identity)?
+    write_text("$dir/build.md", "\n## Same Linux runner, identical Wasm Blood files, separately trained ThinLTO builds\n\n    ${identity.replace("\n", "\n    ")}\n\n")?
+    tsrs_request("$baseline_ws/app/pgo-thin", root, []).set("BLOOD_THREADS", "1")
+}
+
+fn Tools.bench_host(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("bench-host")
+    let root = "$dir/inputs"
+    make_dir(root)?
+    let x64 = std.os.host_cpu() is .X86_64
+    let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
+    let candidate = t.checked_build(.Published, commit, root)?
+    let baseline = t.build_baseline_host(dir, root)?
+    tsrs_inputs(root)?
+    let cargo = tsrs_plain_native(dir)?
+    let version = output(cargo.clone().with(["--version"]))?
+    t.build_usage()?
+    let engines: Vec<Engine> = [
+        Engine { name: "cargo", program: cargo.clone() }
+        Engine { name: "baseline", program: baseline }
+        Engine { name: "candidate", program: candidate }
+    ]
+    let cpu = tsrs_pin()?
+    tsrs_smoke(root, version, cargo, engines)?
+    tsrs_check_front_end(root, engines)?
+
+    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let report = "# tsrs $TSRS_VERSION host FS paired comparison, ${platform()}, logical CPU $cpu\n\nSame runner, identical generated Wasm files from $WASM2BLOOD_REVISION. Baseline host: $HOST_BASELINE_COMMIT; candidate host: $commit. $SINGLE_ROUNDS rounds, all six orders, 1 logical CPU.\n\n"
+    let modes: Vec<(str, bool, bool)> = [("full", false, false), ("frontend", true, false), ("fast", false, true)]
+    for (mode, disabled, fast) in modes {
+        let run_engines: Vec<Engine> = []
+        for e in engines {
+            let p = if fast { e.program.clone().set("TSRS_FAST", "1") } else { e.program.clone() }
+            run_engines.push(Engine { name: e.name.clone(), program: p })
+        }
+        report.push("## $mode\n\n| Project | Engine | Median ms | Min ms | Max ms | Peak MB | M instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
+        let ratios = "\nCandidate / baseline (and candidate / cargo), ratios of medians. Geometric mean over four inputs.\n\n| Project | Time (cand/base) | Instructions | Peak RSS | Faster rounds | Cand/Cargo | Base M insns | Cand M insns |\n|---|---:|---:|---:|---:|---:|---:|---:|\n"
+        let sums = [0.0f64, 0.0, 0.0, 0.0]
+        let projects = 0u64
+        for (name, entry, minimum) in tsrs_projects() {
+            if entry.is_empty() { continue }
+            let label = "$name-$mode"
+            let flags = tsrs_task_flags(name, entry, disabled)
+            tsrs_verify(dir, name, entry, minimum, flags, run_engines)?
+            let samples = t.tsrs_times(label, run_engines, flags, SINGLE_ROUNDS, "", mut log)?
+            let ms: Vec<f64> = []
+            for j in 0..run_engines.len() {
+                let (line, value) = tsrs_row(label, run_engines[j].name, samples[j])
+                report.push(line)
+                ms.push(value)
+            }
+            write_text("$dir/times.tsv", log)?
+            let before = tsrs_instructions(dir, label, run_engines[1], flags, "", samples[1], x64)?
+            let after = tsrs_instructions(dir, label, run_engines[2], flags, "", samples[2], x64)?
+            let wins = 0u64
+            for i in 0..SINGLE_ROUNDS { if samples[2][i].ms < samples[1][i].ms { wins += 1 } }
+            ratios.push("| $label |")
+            let row = [ms[2] / ms[1], after / before, peak(samples[2]) / peak(samples[1]), ms[2] / ms[0]]
+            for i in 0..row.len() {
+                sums[i] += std.f64.ln(row[i])
+                if i == 3 { ratios.push(" $wins/$SINGLE_ROUNDS |") }
+                ratios.push(" ${fixed(row[i], 5)} |")
+            }
+            ratios.push(" ${fixed(before, 3)} | ${fixed(after, 3)} |\n")
+            projects += 1
+        }
+        assert projects == 4
+        ratios.push("| Geometric mean |")
+        for i in 0..3u64 { ratios.push(" ${fixed(geomean(sums[i], projects), 5)} |") }
+        ratios.push(" | ${fixed(geomean(sums[3], projects), 5)} | | |\n\n")
+        report.push(ratios)
+        write_text("$dir/summary.md", report)?
+        say(ratios)?
+    }
+
+    // Also record untimed strace -c syscall counts on date-fns-full and locales-full for baseline vs candidate.
+    let strace_txt = ""
+    let tasks: Vec<(str, str)> = [("date-fns-full", "date-fns/src/index.ts"), ("locales-full", "date-fns/src/locale/index.ts")]
+    for (label, entry) in tasks {
+        let flags = tsrs_task_flags(if label.starts_with("locales") { "locales" } else { "date-fns" }, entry, false)
+        for idx in [1u64, 2u64] {
+            let e = engines[idx]
+            let p = e.program
+            let sum_path = "$dir/strace.tmp"
+            let w = program("strace", ["-qq", "-f", "-c", "-o", sum_path.clone(), p.path.clone()]).with(p.arguments).with(flags).in_dir(p.dir)
+            w.environment = p.environment.clone()
+            let r = finish(w)?
+            if !r.ok || !r.out.is_empty() { fail Failure { message: "strace failed for $label ${e.name}: ${r.err}" } }
+            strace_txt.push("=== $label ${e.name} ===\n${read_text(sum_path)?}\n")
+            remove(sum_path)?
+        }
+    }
+    write_text("$dir/strace_compare.txt", strace_txt)?
+}

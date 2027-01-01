@@ -1,7 +1,7 @@
 namespace app
 
 // Each call owns the module's memory, WASI state and pending file-system reply.
-priv fn check(root: str, args: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
+priv fn check(root: str, args: Vec<str>, limit: u64) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
   let request = std.bytes.of_str(root)
   request.push(0u8)
   request.push_bytes("0")
@@ -10,7 +10,7 @@ priv fn check(root: str, args: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.En
     request.push_bytes(arg)
   }
   provide { tsrs.Wasi.Process } {
-    let i = tsrs.new(tsrs.HostState.new(root))
+    let i = tsrs.new(tsrs.HostState.with_limit(root, limit))
     let ptr = tsrs.tsrs_input(mut i, request.len().to_i32())
     tsrs.write_bytes(mut i, ptr, request)
     let status = tsrs.tsrs_run(mut i).to_u8()
@@ -22,10 +22,10 @@ priv fn check(root: str, args: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.En
 priv struct Reply { code: u8, out: Vec<u8>, err: Vec<u8>, thread: u64 }
 
 // The Env service is local to the caller. Seed each request from its snapshot.
-priv fn captured(root: str, flags: Vec<str>, env: Vec<(str, str)>) -> Reply needs { std.sys.Clock, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
+priv fn captured(root: str, flags: Vec<str>, env: Vec<(str, str)>, limit: u64) -> Reply needs { std.sys.Clock, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
   provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
     for (key, value) in env { std.sys.Env.Test.set(key, value) }
-    let code = check(root, flags)
+    let code = check(root, flags, limit)
     Reply {
       code, out: std.sys.Stdio.Capture.stdout_bytes(), err: std.sys.Stdio.Capture.stderr_bytes()
       thread: std.perf.thread_id()
@@ -50,7 +50,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
   // Use the same service providers for both paths. Blood specializes the
   // guest for its providers, so the single check also trains the worker code.
   if args.is_empty() || args[0] != "--blood-batch" {
-    let reply = captured(root, args, env)
+    let reply = captured(root, args, env, 512u64)
     return if replay(reply) { reply.code } else { 1u8 }
   }
   let trace = std.sys.Env.var("TSRS_BENCH_TRACE") == .Some("1")
@@ -69,8 +69,10 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
     }
   }
   provide { std.tasks.PoolTasks } {
+    let workers = std.tasks.Tasks.width()
+    let limit = if workers <= 1u64 { 512u64 } else { std.num.max(64u64, 512u64 / workers) }
     let replies = std.tasks.par_map_dynamic(jobs, 1u64) { flags =>
-      captured(root, flags, env)
+      captured(root, flags, env, limit)
     }
     let code = 0u8
     for reply in replies {
