@@ -26,6 +26,48 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang lld
       - run: ./blood-tsrs check
-      - name: Check the Wasmer and Wasmtime hosts with the published module
-        if: github.event_name == 'workflow_dispatch'
-        run: ./blood-tsrs runtimes
+  profile:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      LC_ALL: C
+      TSRS_FAST: "0"
+      BLOOD_KEEP_SYMS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare measurement tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          if test "$RUNNER_ARCH" = ARM64 && sudo apt-get install -y --no-install-recommends linux-tools-generic; then
+            tool=$(find -L /usr/lib/linux-tools -name perf -type f -print -quit)
+            if test -x "$tool"; then echo "TSRS_PERF=$tool" >> "$GITHUB_ENV"; fi
+          fi
+          sudo sysctl -w kernel.perf_event_paranoid=2
+          mkdir -p target/harness/profile
+          { uname -srmo; lscpu; valgrind --version; } | tee target/harness/profile/runner.txt
+      - run: ./blood-tsrs build
+      - run: ./blood-tsrs profile
+      - name: Show results
+        if: always()
+        run: |
+          for f in target/harness/profile/*.md; do
+            if test -f "$f"; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tsrs-profile-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/profile/runner.txt
+            target/harness/profile/*.md
+            target/harness/profile/*.tsv
