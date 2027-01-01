@@ -83,6 +83,10 @@ fn check_origin(t: Tools) needs { Machine } fails { Failure } {
             }
             if line.contains("(m, ") { out_ld[id] += line.split("(m, ").len() - 1 }
             if line.starts_with("st") && line.contains("(mut m, ") { out_st[id] += 1 }
+            if (id == 6913 && (n == 1854 || n == 1855 || n == 1856 || n == 1857 || n == 1858 || n == 1860 || n == 1861 || n == 1862 || n == 1863 || n == 1864 || n == 1866 || n == 1869)) ||
+               (id == 7120 && (n == 8923 || n == 8924)) || (id == 2577 && n == 12267) {
+                say("lifetime site x$id ${entry.name}:$n ${review_excerpt(line)}")?
+            }
             if ((id == 7120 || id == 7124) && (line.starts_with("copy(") || n == 9156 || n == 9177 || n == 9178)) || (id == 2389 && n == 2066) || (id == 8674 && n == 10268) {
                 say("audit x$id ${entry.name}:$n ${review_excerpt(line)}")?
             }
