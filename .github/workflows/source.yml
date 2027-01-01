@@ -1,0 +1,21 @@
+name: Inspect generated tsrs expressions
+on:
+  push:
+    branches: [try/tsrs-cycles-710]
+    paths: ["harness/blood/source_review.blood", ".github/workflows/source.yml"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare the linker
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang lld
+      - run: ./blood-tsrs convert
+      - run: ./blood-tsrs inspect-source

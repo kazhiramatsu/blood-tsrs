@@ -1,0 +1,130 @@
+namespace harness
+
+// This is a read-only inspection of a fresh, uninstrumented conversion.
+// Only selected individual expressions, never complete files, leave the runner.
+priv struct Review {
+    functions: u64 = 0
+    views: u64 = 0
+    passes: u64 = 0
+    explicit: u64 = 0
+    generic: u64 = 0
+    short: u64 = 0
+    constant: u64 = 0
+    fills: u64 = 0
+    calls: u64 = 0
+    zeros: Vec<u64> = []
+    examples: u64 = 0
+}
+
+priv fn review_excerpt(line: str) -> str {
+    if line.len() <= 215 { return line.clone() }
+    "${line[0..212]}..."
+}
+
+// Generated calls keep their arguments on one line. Ignore inner commas.
+priv fn review_args(tail: str) -> Vec<str> fails { Failure } {
+    let start = 0u64
+    let depth = 0u64
+    let result: Vec<str> = []
+    for i in 0..tail.len() {
+        let c = tail.byte(i)
+        if depth == 0 && (c == ',' || c == ')') {
+            result.push(tail[start..i].trim().clone())
+            if c == ')' { return result }
+            start = i + 1
+        } else if c == '(' || c == '{' || c == '[' { depth += 1 }
+        else if c == ')' || c == '}' || c == ']' { depth -= 1 }
+    }
+    fail Failure { message: "unfinished expression ${review_excerpt(tail)}" }
+}
+
+priv fn review_binder(mut r: Review, site: str, line: str) needs { Machine } fails { Failure } {
+    let .Some((prefix, tail)) = cut(line, "x2157(move pass(") else { return }
+    let args = review_args("move pass($tail")?
+    if r.calls == 0 { for _ in 2..args.len() { r.zeros.push(0u64) } }
+    if args.len() != r.zeros.len() + 2 { fail Failure { message: "different argument count at $site" } }
+    let params: Vec<str> = []
+    for i in 0..r.zeros.len() {
+        let expr = args[i+2].clone()
+        if expr == "a$i" && cut(prefix, "let a$i = ") is .Some((_, rest)) && cut(rest, "; ") is .Some((value, _)) { expr = value }
+        if expr == "0i32" || expr == "0i64" { r.zeros[i] += 1 }
+        params.push(expr)
+    }
+    if r.calls < 5 { say("direct $site x2157(..., ${review_excerpt(std.text.join(params, ", "))})")? }
+    r.calls += 1
+}
+
+priv fn review_copy(mut r: Review, site: str, line: str) needs { Machine } fails { Failure } {
+    if line.contains("copy16(mut ") { r.short += 1 }
+    if cut(line, "copy(mut ") is .Some((_, tail)) {
+        let args = review_args(tail)?
+        r.generic += 1
+        if args[3].ends_with("i32") {
+            let literal: Option<u64> = try std.num.parse_u64(args[3][0..args[3].len()-3])
+            if literal is .Some(_) { r.constant += 1 }
+        }
+    }
+    if r.examples < 4 {
+        say("bulk $site ${review_excerpt(line)}")?
+        r.examples += 1
+    }
+}
+
+priv fn inspect_source(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("npm/tsrs")
+    let files: Vec<str> = []
+    for entry in (std.sys.Fs.list(dir) ?? []) {
+        if entry.name.starts_with("code_") && entry.name.ends_with(".blood") { files.push(entry.name.clone()) }
+    }
+    files.sort()
+    let r = Review {}
+    for file in files {
+        let n = 0u64
+        let current = ""
+        let hot = false
+        let first_load = false
+        let first_store = false
+        let first_copy = false
+        let first_call = false
+        for raw in read_text("$dir/$file")?.lines() {
+            n += 1
+            let line = raw.trim()
+            if cut(line, "priv fn ") is .Some((_, tail)) && cut(tail, "(") is .Some((name, _)) {
+                current = name
+                if current.starts_with("x") { r.functions += 1 }
+                hot = current == "x2157" || current == "x7160" || current == "x7886" || current == "x2373" || current == "x2199"
+                first_load = hot
+                first_store = hot
+                first_call = hot
+                first_copy = hot
+                if hot { say("signature $file:$n ${review_excerpt(line)}")? }
+                continue
+            }
+            if line.contains("own(mut w)") { r.views += 1 }
+            let call = line.contains("move pass(")
+            if call {
+                r.passes += line.split("move pass(").len() - 1
+                if line.contains("x2157(") { review_binder(mut r, "$file:$n $current", line)? }
+            }
+            let bulk = line.contains("copy(mut ") || line.contains("copy16(mut ")
+            if bulk { review_copy(mut r, "$file:$n $current", line)? }
+            if line.contains("fill(mut ") { r.fills += 1 }
+            if line.contains(".clone(") || line.contains(".to_vec(") || line.contains("copy_from(") || line.contains("copy_within(") {
+                if r.explicit < 2 { say("explicit $file:$n $current ${review_excerpt(line)}")? }
+                r.explicit += 1
+            }
+            if hot {
+                let sample = false
+                if first_load && line.contains("(m, ") { first_load = false; sample = true }
+                if first_store && line.contains("(mut m, ") { first_store = false; sample = true }
+                if first_call && call { first_call = false; sample = true }
+                if first_copy && bulk { first_copy = false; sample = true }
+                if sample { say("sample $file:$n $current ${review_excerpt(line)}")? }
+            }
+        }
+    }
+    say("inventory files=${files.len()} x=${r.functions} own=${r.views} pass=${r.passes} explicit=${r.explicit} copy=${r.generic} constant=${r.constant} copy16=${r.short} fill=${r.fills}")?
+    for i in 0..r.zeros.len() { say("binder direct p$i literal_zero=${r.zeros[i]}/${r.calls}")? }
+    if r.functions == 0 || r.generic == 0 || r.calls == 0 { fail Failure { message: "incomplete generated source sample" } }
+}
