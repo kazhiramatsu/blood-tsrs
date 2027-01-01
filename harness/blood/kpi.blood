@@ -33,7 +33,7 @@ test "KPI uses the geometric mean of input ratios and the median process peak" {
     assert SINGLE_ROUNDS % 6 == 0 && PRESET_ROUNDS % 24 == 0 && BATCH_ROUNDS % 12 == 0
 }
 
-fn Tools.checked_build(t: Tools, input: TsrsInput, commit: str, root: str) -> Program needs { Machine } fails { Failure } {
+priv fn Tools.checked_build(t: Tools, input: TsrsInput, commit: str, root: str) -> Program needs { Machine } fails { Failure } {
     let path = t.programs(input.label())
     run(program("sha256sum", ["-c", "SHA256SUMS"]).in_dir(path))?
     check_module(t.programs("tsrs-input-${input.label()}/tsrs.wasm"), input)?
