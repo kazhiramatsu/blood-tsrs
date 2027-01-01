@@ -1,36 +1,13 @@
-diff --git a/converter/calls.blood b/converter/calls.blood
-index a9d40ea..4c61275 100644
---- a/converter/calls.blood
-+++ b/converter/calls.blood
-@@ -301,6 +301,19 @@ fn break_circles(g: Calls, m: Module, live: Vec<bool>, cut: Vec<u32>) -> Vec<boo
-     chosen
+diff --git a/converter/runtime.blood b/converter/runtime.blood
+index 93ad5ee..e478e1b 100644
+--- a/converter/runtime.blood
++++ b/converter/runtime.blood
+@@ -9,5 +9,7 @@ const MEMORY: str = r##"// Linear memory. See memory32.blood for `LEN`, or memor
+ priv fn own(mut w: [u8]) -> [u8] from { w } {
+   // A shared memory lends only the pages in use, always in strict mode.
+-  if !SHARED && w.len() != LEN { assert false }
++  // Prove that every access fits without forcing callers to materialise the
++  // 64-bit length again when handing the slice on to another function.
++  if !SHARED && w.len() < LEN { assert false }
+   w
  }
-
-+/// Do not give the whole dispatcher the register saves and stack frame of its
-+/// largest arm. Leave direct callers and small dispatchers to the usual policy.
-+fn outline_table_entries(g: Calls, m: Module, live: Live, mut outlined: Vec<bool>) {
-+    let choices: Vec<Entry> = []
-+    for way in live.indirect {
-+        m.choices(way, mut choices)
-+        if choices.len() < 16 { continue }
-+        for e in choices {
-+            if e.func >= m.imported() && g.sites[e.func] == 0 { outlined[e.func] = true }
-+        }
-+    }
-+}
-+
- /// The indirect calls whose dispatchers are to be kept out of line for the same reason: those from which small functions
- /// alone lead to another call through the table, which might be one of the same type.
- fn break_table_circles(g: Calls, m: Module, live: Vec<bool>, cut: Vec<u32>) -> Vec<bool> {
-diff --git a/converter/translate.blood b/converter/translate.blood
-index 7fc0560..b1c0131 100644
---- a/converter/translate.blood
-+++ b/converter/translate.blood
-@@ -185,6 +185,7 @@ priv fn has_vector(m: Module) -> bool {
- priv fn make_plan(move m: Module, wasm: [u8], g: Calls, options: Options, move choice: Choice, move shared_indices: Vec<u32>) -> Plan fails { Error } {
-     let live = find_live(g, m, choice.family.funcs())
-     let outlined = break_circles(g, m, live.funcs, choice.family.funcs())
-+    outline_table_entries(g, m, live, mut outlined)
-     let outlined_tables = break_table_circles(g, m, live.funcs, choice.family.funcs())
-     let inlined = find_inlined(g, m, live.funcs, outlined, choice.family.funcs())
-     let through_f = find_through_f(g, m, live.funcs, choice.family.funcs())
