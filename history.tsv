@@ -95,3 +95,59 @@ b1753ec6ca2d91a4ccca1677ae3014af9d37d17d	53090055139	X64	balanced batch, 4 worke
 423a2a84f54e1a0ec0f92a0e971d74bd7c30fbaa	53107752467	X64	mixed batch, 4 workers peak RSS / 1 worker	1.226857
 423a2a84f54e1a0ec0f92a0e971d74bd7c30fbaa	53107752467	X64	balanced batch, 1 worker time / 4 workers	1.762671
 423a2a84f54e1a0ec0f92a0e971d74bd7c30fbaa	53107752467	X64	balanced batch, 4 workers peak RSS / 1 worker	1.852222
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check time / published native	1.508025
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check SIMD time / published native	1.479302
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check peak RSS / published native	1.079102
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check SIMD instructions / npm	0.978514
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check time / Cargo release	1.325211
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck time / published native	1.420535
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck SIMD time / published native	1.375914
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck peak RSS / published native	1.215599
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck SIMD instructions / npm	0.958186
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck time / Cargo release	1.346088
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 time / default	1.018898
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 time / native fast	1.518260
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	mixed batch, 1 worker time / 4 workers	1.597518
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	mixed batch, 4 workers peak RSS / 1 worker	1.240648
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	balanced batch, 1 worker time / 4 workers	2.362739
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	balanced batch, 4 workers peak RSS / 1 worker	1.890865
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check time / Wasmer	0.584789
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check time / Wasmtime	0.756074
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check peak RSS / Wasmer	0.519052
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	Full check peak RSS / Wasmtime	0.843363
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 time / Wasmer	0.587665
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 time / Wasmtime	0.759236
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 peak RSS / Wasmer	0.505973
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	TSRS_FAST=1 peak RSS / Wasmtime	0.824297
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck time / Wasmer	0.447939
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck time / Wasmtime	0.754245
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck peak RSS / Wasmer	0.491083
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	ARM64	--noCheck peak RSS / Wasmtime	0.851287
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check time / published native	1.493271
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check SIMD time / published native	1.459967
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check peak RSS / published native	1.058618
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check SIMD instructions / npm	0.973179
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check time / Cargo release	1.353339
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck time / published native	1.445340
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck SIMD time / published native	1.445292
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck peak RSS / published native	1.244943
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck SIMD instructions / npm	0.947436
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck time / Cargo release	1.412932
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 time / default	0.983013
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 time / native fast	1.458616
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	mixed batch, 1 worker time / 4 workers	1.447596
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	mixed batch, 4 workers peak RSS / 1 worker	1.225443
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	balanced batch, 1 worker time / 4 workers	1.806142
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	balanced batch, 4 workers peak RSS / 1 worker	1.879335
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check time / Wasmer	0.607164
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check time / Wasmtime	0.793321
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check peak RSS / Wasmer	0.516522
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	Full check peak RSS / Wasmtime	0.807263
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 time / Wasmer	0.594971
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 time / Wasmtime	0.779573
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 peak RSS / Wasmer	0.502947
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	TSRS_FAST=1 peak RSS / Wasmtime	0.797713
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck time / Wasmer	0.519006
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck time / Wasmtime	0.852353
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck peak RSS / Wasmer	0.491165
+99ae884c0ecf4bc835c7fff6bb4e3d0142503a26	53112194586	X64	--noCheck peak RSS / Wasmtime	0.810284
