@@ -1,5 +1,7 @@
 # Generating Blood from tsrs 7.1.0
 
+[Plan for the next single-threaded checker experiments](PLAN.md)
+
 **Keeping the top Wasm operand in a local accumulator cut translation time by 2.4–4.1%.** The [implementation](https://github.com/kazhiramatsu/wasm2blood/blob/eaf281e/converter/lower.blood#L757-L805) leaves generated files byte-for-byte identical. TypeScript checking therefore sees the same code.
 
 Two further ideas changed the generated code. Load reuse applied to about one in a thousand of the integer loads that used a simple base address. Removing register copies saved 54 KB of source. Neither consistently reduced the checker's elapsed time and instruction count. The [regular build](https://github.com/kazhiramatsu/blood-tsrs/tree/main) uses the converter pinned in [tools.blood](https://github.com/kazhiramatsu/blood-tsrs/blob/main/harness/blood/tools.blood). The experimental analyses remain on separate branches.
