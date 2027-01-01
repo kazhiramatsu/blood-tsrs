@@ -16,6 +16,11 @@ priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Mac
     }
     let workspace = "$path/checker"
     t.tsrs_prepare_with(workspace, t.tsrs_module(.Published)?, variant)?
+    // This diagnostic patch only counts IR nodes. The control must enter the
+    // two independent training runs with identical generated source.
+    let original = t.programs("npm")
+    run(program("diff", ["-qr", "$original/tsrs", "$workspace/tsrs"]))?
+    say("Control verified every file in both generated packages byte for byte.")?
     t.tsrs_compile_trained(workspace)?
     let identity = ""
     for (name, folder) in [("baseline", t.programs("npm")), ("candidate", workspace.clone())] {
@@ -52,7 +57,7 @@ fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
     tsrs_smoke(root, version, native, engines)?
     tsrs_check_front_end(root, engines)?
     let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
-    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nOnly translator.diff applied to $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. TSRS_FAST=0. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
+    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nControl with byte-identical generated sources from $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. TSRS_FAST=0. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
     let cases: Vec<ProfileCase> = []
     for disabled in [false, true] {
         let mode = if disabled { "frontend" } else { "full" }
