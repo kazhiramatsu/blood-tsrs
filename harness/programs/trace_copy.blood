@@ -1,0 +1,137 @@
+
+// Appended only on a throwaway runner. These values are logical byte
+// counts at the language boundary, independent of machine coalescing.
+@derive(Copy)
+priv struct CopyCount {
+  calls: u64 = 0
+  bytes: u64 = 0
+  empty: u64 = 0
+  self_calls: u64 = 0
+  self_bytes: u64 = 0
+  overlap: u64 = 0
+  equal_calls: u64 = 0
+  equal_bytes: u64 = 0
+  extra: u64 = 0
+  forward: u64 = 0
+  reversed: u64 = 0
+  files: u64 = 0
+  file_bytes: u64 = 0
+}
+
+priv struct CopyTrace {
+  counts: Vec<CopyCount> = Vec.filled(SITE_LIMITu64, CopyCount {})
+  lengths: Vec<CopyCount> = Vec.filled(263u64, CopyCount {})
+  last_src: u64 = 0
+  last_dst: u64 = 0
+  last_size: u64 = 0
+  last_read: u64 = 0
+  content: Vec<u8> = []
+  op: i32 = -1
+  requests: u64 = 0
+  path_bytes: u64 = 0
+  takes: u64 = 0
+  taken_bytes: u64 = 0
+  reads: u64 = 0
+  read_bytes: u64 = 0
+  unique: Map<str, u64> = Map.new()
+  repeats: u64 = 0
+  repeated_bytes: u64 = 0
+  recent_path: str = ""
+  fast_files: u64 = 0
+  fast_bytes: u64 = 0
+  has_copy: bool = false
+}
+
+priv fn trace_take(mut host: HostState, to: u64) {
+  let size = host.staged.len()
+  host.probe.takes += 1
+  host.probe.taken_bytes += size
+  if host.probe.op == 0 && size > 0 {
+    host.probe.reads += 1
+    host.probe.read_bytes += size
+    if host.probe.unique.get_cloned_str(host.probe.recent_path) is .Some(_) {
+      host.probe.repeats += 1
+      host.probe.repeated_bytes += size
+    }
+    host.probe.unique.insert(host.probe.recent_path.clone(), size)
+    host.probe.last_read = to
+    host.probe.has_copy = false
+    host.probe.content = std.mem.take(mut host.staged)
+  }
+}
+
+priv fn count_copy(mut c: CopyCount, d: u64, s: u64, n: u64, equal: bool, extra: u64, fwd: bool, rev: bool, file: bool) {
+  c.calls += 1
+  c.bytes += n
+  c.extra += extra
+  if n == 0 { c.empty += 1; return }
+  if d == s { c.self_calls += 1; c.self_bytes += n }
+  else if d < s + n && s < d + n { c.overlap += 1 }
+  if equal && d != s { c.equal_calls += 1; c.equal_bytes += n }
+  if fwd { c.forward += 1 }
+  if rev { c.reversed += 1 }
+  if file { c.files += 1; c.file_bytes += n }
+}
+
+priv fn same_span(x: [u8], y: [u8]) -> bool {
+  if x.len() != y.len() { return false }
+  for i in 0..x.len() { if x[i] != y[i] { return false } }
+  true
+}
+
+priv fn mark_copy(m: [u8], d: u64, s: u64, n: u64, bulk: bool, mut a: CopyTrace, site: u64) {
+  let equal = same_span(m[d..d+n], m[s..s+n])
+  let fwd = n == a.last_size && s == a.last_dst
+  let rev = fwd && d == a.last_src
+  // Count at most one full content match before the next file arrives.
+  let file = n != 0 && s == a.last_read && n == a.content.len() && d != s && same_span(m[s..s+n], a.content)
+  if file {
+    if !a.has_copy { a.fast_files += 1; a.fast_bytes += n }
+    a.content = []
+  }
+  a.has_copy = true
+  a.last_src = s
+  a.last_dst = d
+  a.last_size = n
+  let extra = 0u64
+  if bulk {
+    let transferred = if n == 0 { 0u64 } else if n <= 3 { 3u64 } else if n < 8 { 8u64 } else { (n + 15u64) / 16u64 * 16u64 }
+    extra = transferred - n
+    let bucket = if n <= 256 { n } else if n <= 512 { 257u64 } else if n <= 1024 { 258u64 } else if n <= 4096 { 259u64 } else if n <= 16384 { 260u64 } else if n <= 65536 { 261u64 } else { 262u64 }
+    count_copy(mut a.lengths[bucket], d, s, n, equal, extra, fwd, rev, file)
+  }
+  count_copy(mut a.counts[site], d, s, n, equal, extra, fwd, rev, file)
+}
+
+@inline(never)
+priv fn probe_bulk(mut m: [u8], d: i32, s: i32, n: i32, mut host: HostState, site: u64) {
+  mark_copy(m, d.to_u32().to_u64(), s.to_u32().to_u64(), n.to_u32().to_u64(), true, mut host.probe, site)
+  copy(mut m, d, s, n)
+}
+
+// Only a store whose value is exactly one integer load of the same width
+// is matched. All addresses remain evaluated once in guest order.
+@inline(never) @overflow(wrap)
+priv fn probe_field(mut m: [u8], d: i32, dst: u64, s: i32, src: u64, n: u64, mut host: HostState, site: u64) {
+  mark_copy(m, d.to_u32().to_u64() + dst, s.to_u32().to_u64() + src, n, false, mut host.probe, site)
+  match n {
+    8u64 => st64(mut m, d, dst, ld64(m, s, src))
+    4u64 => st32(mut m, d, dst, ld32(m, s, src))
+    2u64 => st16(mut m, d, dst, ld16u(m, s, src))
+    1u64 => st8(mut m, d, dst, ld8u(m, s, src))
+    _ => { assert false }
+  }
+}
+
+priv fn emit_count(tag: str, index: u64, c: CopyCount) needs { std.sys.Stdio } {
+  if c.calls == 0 { return }
+  std.sys.Stdio.eprintln("probe\t$tag\t$index\t${c.calls}\t${c.bytes}\t${c.empty}\t${c.self_calls}\t${c.self_bytes}\t${c.overlap}\t${c.equal_calls}\t${c.equal_bytes}\t${c.extra}\t${c.forward}\t${c.reversed}\t${c.files}\t${c.file_bytes}")
+}
+
+pub fn dump_trace(state: HostState, command: u64) needs { std.sys.Stdio } {
+  let p = state.probe
+  std.sys.Stdio.eprintln("probe\thost\t$command\t${p.requests}\t${p.path_bytes}\t${p.takes}\t${p.taken_bytes}\t${p.reads}\t${p.read_bytes}\t${p.repeats}\t${p.repeated_bytes}\t${p.fast_files}\t${p.fast_bytes}")
+  for i in 0..p.counts.len() { emit_count("site", i, p.counts[i]) }
+  for i in 0..p.lengths.len() { emit_count("size", i, p.lengths[i]) }
+  std.sys.Stdio.eprintln("probe\tend")
+}

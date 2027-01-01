@@ -16,13 +16,13 @@ priv struct Review {
     examples: u64 = 0
 }
 
-priv fn review_excerpt(line: str) -> str {
+fn review_excerpt(line: str) -> str {
     if line.len() <= 215 { return line.clone() }
     "${line[0..212]}..."
 }
 
 // Generated calls keep their arguments on one line. Ignore inner commas.
-priv fn review_args(tail: str) -> Vec<str> fails { Failure } {
+fn review_args(tail: str) -> Vec<str> fails { Failure } {
     let start = 0u64
     let depth = 0u64
     let result: Vec<str> = []

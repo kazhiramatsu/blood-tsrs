@@ -40,7 +40,7 @@ fn Tools.tsrs_prepare(t: Tools, dir: str, wasm: str) needs { Machine } fails { F
     }
 }
 
-priv fn Tools.tsrs_compile(t: Tools, dir: str, exe: str, flags: Vec<str>) needs { Machine } fails { Failure } {
+fn Tools.tsrs_compile(t: Tools, dir: str, exe: str, flags: Vec<str>) needs { Machine } fails { Failure } {
     let build = t.blood(["build", "app.main", "--release", "-o", exe.clone()]).with(flags).in_dir("$dir/app")
     say(build.shown())?
     if !watch(build)? { fail Failure { message: "building tsrs $exe failed" } }

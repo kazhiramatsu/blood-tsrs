@@ -1,0 +1,247 @@
+namespace harness
+
+priv struct TraceSite { point: str, group: str, size: str }
+priv struct CopyMap {
+    sites: Vec<TraceSite> = []
+    bulk: u64 = 0
+    constants: u64 = 0
+    stores: u64 = 0
+    literals: u64 = 0
+    decoded: u64 = 0
+    padding: u64 = 0
+}
+
+priv fn call_end(s: str) -> u64 fails { Failure } {
+    let depth = 0u64
+    for i in 0..s.len() {
+        if s.byte(i) == '(' { depth += 1 }
+        if s.byte(i) == ')' {
+            if depth == 0 { return i }
+            depth -= 1
+        }
+    }
+    fail Failure { message: "missing end of call" }
+}
+
+priv fn copy_probes(mut map: CopyMap, line: str, point: str) -> str fails { Failure } {
+    if cut(line, "copy(mut m, ") is .Some((a, tail)) {
+        let end = call_end(tail)?
+        let args = review_args(tail)?
+        if args.len() != 3 || tail.contains("copy(mut m, ") { fail Failure { message: "unusual copy at $point" } }
+        let id = map.sites.len()
+        let size = "var"
+        if args[2].ends_with("i32") {
+            let value: Option<u64> = try std.num.parse_u64(args[2][0..args[2].len()-3])
+            if value is .Some(n) { size = "$n"; map.constants += 1 }
+        }
+        map.bulk += 1
+        map.sites.push(TraceSite { point: point.clone(), group: "bulk", size })
+        return "${a}probe_bulk(mut m, ${tail[0..end]}, mut g.host, ${id}u64${tail[end..tail.len()]}"
+    }
+    if !line.starts_with("st") || !line.contains(", ld") { return line.clone() }
+    let .Some((store, tail)) = cut(line, "(mut m, ") else { return line.clone() }
+    let width = match store { "st64" => 8u64, "st32" => 4u64, "st16" => 2u64, "st8" => 1u64, _ => return line.clone() }
+    if call_end(tail)? + 1 != tail.len() { return line.clone() }
+    let args = review_args(tail)?
+    let .Some((load, read)) = cut(args[2], "(m, ") else { return line.clone() }
+    let loaded = match load { "ld64" => 8u64, "ld32" => 4u64, "ld16u" | "ld16s" => 2u64, "ld8u" | "ld8s" => 1u64, _ => return line.clone() }
+    if loaded != width || call_end(read)? + 1 != read.len() { return line.clone() }
+    let src = review_args(read)?
+    let id = map.sites.len()
+    map.sites.push(TraceSite { point: point.clone(), group: "field", size: "$width" })
+    "probe_field(mut m, ${args[0]}, ${args[1]}, ${src[0]}, ${src[1]}, ${width}u64, mut g.host, ${id}u64)"
+}
+
+test "instrument only integer load/store pairs of equal width or bulk transfers" {
+    let map = CopyMap {}
+    let a = copy_probes(mut map, "copy(mut m, v1, (v2 + ld32(m, v0, 3)), 8i32)", "p")?
+    assert a == "probe_bulk(mut m, v1, (v2 + ld32(m, v0, 3)), 8i32, mut g.host, 0u64)"
+    let b = copy_probes(mut map, "st64(mut m, v1, 16, ld64(m, v1, 8))", "p")?
+    assert b == "probe_field(mut m, v1, 16, v1, 8, 8u64, mut g.host, 1u64)"
+    for line in ["st32(mut m, v1, 0, ld8u(m, v2, 0))", "st32(mut m, v1, 0, ld32(m, v2, 0) + 1i32)"] {
+        assert copy_probes(mut map, line, "p")? == line
+    }
+    assert map.sites.len() == 2 && map.constants == 1 && map.bulk == 1
+}
+
+priv fn trace_init(mut map: CopyMap, text: str) fails { Failure } {
+    for raw in text.lines() {
+        let line = raw.trim()
+        if line.starts_with("unpack(mut m, ") {
+            let args = line.split(", ")
+            let n = whole(args[2].replace("u64", ""))?
+            map.decoded += n
+            if n >= 16 { map.padding += 4 * ((n - 4) / 12) }
+        }
+        if line.starts_with("let _ = std.slice.copy_from(mut m[") && cut(line, "mut m[") is .Some((_, part)) &&
+           cut(part, "u64..") is .Some((start, rest)) && cut(rest, "u64]") is .Some((end, _)) {
+            map.literals += whole(end)? - whole(start)?
+        }
+    }
+}
+
+priv fn insert_probes(t: Tools, dir: str) -> CopyMap needs { Machine } fails { Failure } {
+    let package = "$dir/tsrs"
+    let files: Vec<str> = []
+    let map = CopyMap {}
+    for entry in (std.sys.Fs.list(package) ?? []) {
+        if entry.name.starts_with("code_") && entry.name.ends_with(".blood") { files.push(entry.name.clone()) }
+        if entry.name.starts_with("data_") && entry.name.ends_with(".blood") { trace_init(mut map, read_text("$package/${entry.name}")?)? }
+    }
+    files.sort()
+    for file in files {
+        let data = ""
+        let current = ""
+        let index = 0u64
+        for raw in read_text("$package/$file")?.lines() {
+            index += 1
+            let line = raw.trim()
+            if cut(line, "priv fn ") is .Some((_, tail)) && cut(tail, "(") is .Some((name, _)) { current = name }
+            if line.starts_with("st") && line.contains("(mut m, ") { map.stores += 1 }
+            if line.contains("copy(mut m, ") || (line.starts_with("st") && line.contains(", ld")) {
+                let result = copy_probes(mut map, line, "$current\t$file:$index")?
+                data.push(" $result\n")
+            } else { data.push(raw); data.push("\n") }
+        }
+        write_text("$package/$file", data)?
+    }
+    say("trace sites=${map.sites.len()} bulk=${map.bulk} const=${map.constants} stores=${map.stores} literals=${map.literals} unpack=${map.decoded} unpack_extra=${map.padding}")?
+    if map.bulk != 2914 || map.constants != 1282 || map.sites.len() <= map.bulk {
+        fail Failure { message: "expected all bulk sites found by the read-only review" }
+    }
+    let imports = read_text("$package/imports.blood")?
+    imports = imports.replace("priv root: str", "priv root: str\n  priv probe: CopyTrace = CopyTrace {}")
+    imports = imports.replace("  lookup_anchored(mut g.host,", "  g.host.probe.requests += 1\n  g.host.probe.path_bytes += size\n  if op == 0 { g.host.probe.recent_path = path.clone() }\n  let answer = lookup_anchored(mut g.host,")
+    imports = imports.replace("\n}\n\n// Keep a bounded", "\n  g.host.probe.op = if answer >= 0 { op } else { -1i32 }\n  answer\n}\n\n// Keep a bounded")
+    imports = imports.replace("  g.host.staged = []", "  trace_take(mut g.host, to)\n  g.host.staged = []")
+    imports.push("\n")
+    imports.push(read_text(t.at("harness/programs/trace_copy.blood"))?.replace("SITE_LIMIT", "${map.sites.len()}"))
+    write_text("$package/imports.blood", imports)?
+    let app = read_text("$dir/app/main.blood")?.replace("    tsrs.HostState.close(tsrs.into_data(move i))", "    let state = tsrs.into_data(move i)\n    tsrs.dump_trace(state, request.len())\n    tsrs.HostState.close(move state)")
+    write_text("$dir/app/main.blood", app)?
+    map
+}
+
+// Only statistics go to the artifact, including numeric source locations.
+// The rest of the generated workspace is private to this job.
+priv struct TransferTotals {
+    values: Vec<u64> = Vec.filled(13u64, 0u64)
+}
+
+priv fn TransferTotals.record(mut data: TransferTotals, cells: Vec<str>) fails { Failure } {
+    if cells.len() != data.values.len() + 3 { fail Failure { message: "bad trace width" } }
+    for i in 0..data.values.len() { data.values[i] += whole(cells[3+i])? }
+}
+
+priv fn summary_line(totals: TransferTotals) -> str {
+    let text = ""
+    for n in totals.values { text.push("\t$n") }
+    text
+}
+
+priv fn trace_columns() -> str {
+    "calls\tbytes\tempty\tself_calls\tself_bytes\toverlap\tequal_calls\tequal_bytes\textra_each_side\tforward\treverse\tfull_files\tfull_file_bytes"
+}
+
+priv fn save_probes(map: CopyMap, dir: str, task: str, err: str, mut summaries: str, mut host: str) needs { Machine } fails { Failure } {
+    let by_site = "task\tsite\tfunc\tsource\tgroup\twidth\t${trace_columns()}\n"
+    let by_size = "task\tbucket\t${trace_columns()}\n"
+    let totals: Vec<TransferTotals> = []
+    for _ in 0u64..4u64 { totals.push(TransferTotals {}) }
+    let seen = false
+    let done = false
+    for line in err.lines() {
+        if line.is_empty() { continue }
+        let cells = line.split("\t")
+        if cells.len() < 2 || cells[0] != "probe" || done { fail Failure { message: "unexpected stderr ${review_excerpt(line)}" } }
+        match cells[1] {
+            "host" => {
+                if seen || cells.len() != 13 { fail Failure { message: "bad host result $line" } }
+                seen = true
+                host.push("$task\t${line[11..line.len()]}\n")
+            }
+            "site" => {
+                let id = whole(cells[2])?
+                let info = map.sites[id]
+                let row = TransferTotals {}
+                row.record(cells)?
+                let idx = if info.group == "field" { 0u64 } else if info.size == "var" { 1u64 } else { 2u64 }
+                totals[idx].record(cells)?
+                by_site.push("$task\t$id\t${info.point}\t${info.group}\t${info.size}${summary_line(row)}\n")
+            }
+            "size" => {
+                totals[3].record(cells)?
+                by_size.push("$task\t${line[11..line.len()]}\n")
+            }
+            "end" => { done = true }
+            _ => { fail Failure { message: "unknown trace row" } }
+        }
+    }
+    if !seen || !done { fail Failure { message: "incomplete copy trace" } }
+    for i in 0..totals[3].values.len() {
+        if totals[1].values[i] + totals[2].values[i] != totals[3].values[i] { fail Failure { message: "site and size totals disagree" } }
+    }
+    let labels = ["field", "variable", "constant", "bulk"]
+    for i in 0..totals.len() { summaries.push("$task\t${labels[i]}${summary_line(totals[i])}\n") }
+    write_text("$dir/$task.sites.tsv", by_site)?
+    write_text("$dir/$task.sizes.tsv", by_size)?
+}
+
+priv fn trace_files(text: str, dir: str) -> Vec<str> {
+    let names: Vec<str> = []
+    for path in text.lines() {
+        if !path.is_empty() { names.push(tsrs_filename(dir, path)) }
+    }
+    names.sort()
+    names
+}
+
+fn trace_copies(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("transfer")
+    let data = "$dir/reports"
+    let root = "$dir/inputs"
+    let guest = "$dir/workspace"
+    make_dir(root)?
+    make_dir(data)?
+    t.build_converter()?
+    t.tsrs_prepare(guest, t.tsrs_module(.Published)?)?
+    let map = insert_probes(t, guest)?
+    write_text("$data/initialization.tsv", "literal_bytes\tdecoded_bytes\toverlapping_unpack_store_bytes\tbulk_sites\tconstant_bulk\tstandalone_stores\tfields\n${map.literals}\t${map.decoded}\t${map.padding}\t${map.bulk}\t${map.constants}\t${map.stores}\t${map.sites.len()-map.bulk}\n")?
+    let check = t.blood(["check", "app.main"]).in_dir("$guest/app")
+    if !watch(check)? { fail Failure { message: "instrumentation check failed" } }
+    t.tsrs_compile(guest, "traced", [])?
+    native_package(dir, if std.os.host_cpu() is .X86_64 { "x64" } else { "arm64" })?
+    tsrs_inputs(root)?
+    let cmd = tsrs_request("$guest/app/traced", root, []).set("BLOOD_THREADS", "1").set("TSRS_FAST", "0")
+    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1").set("TSRS_FAST", "0")
+    let main = "task\tgroup\t${trace_columns()}\n"
+    let host = "task\trequest_bytes\tfs_requests\tpath_bytes\ttakes\ttaken_bytes\treads\tread_bytes\trepeated_paths\trepeated_read_bytes\tnext_full_files\tnext_full_bytes\n"
+    for disabled in [false, true] {
+        for (name, entry, minimum) in tsrs_projects() {
+            if name == "startup" && disabled { continue }
+            let label = if disabled { "$name-front" } else { "$name-full" }
+            let args = tsrs_task_flags(name, entry, disabled)
+            let p = cmd.clone().with(args)
+            let q = native.clone().with(args)
+            let result = finish(p)?
+            let expected = output(q)?
+            if !result.ok || result.out != expected || (name != "startup" && !expected.is_empty()) {
+                fail Failure { message: "$label unexpected result ${result.code} ${review_excerpt(result.err)}" }
+            }
+            if name != "startup" {
+                let list = finish(p.clone().with(["--listFiles"]))?
+                let files = trace_files(list.out, dir)
+                let original = trace_files(output(q.clone().with(["--listFiles"]))?, dir)
+                if !list.ok || files != original || !files.contains("$root/$entry") || files.len() < minimum {
+                    fail Failure { message: "input mismatch for $label, ${files.len()} / ${original.len()}" }
+                }
+            }
+            save_probes(map, data, label, result.err, mut main, mut host)?
+            write_text("$data/host.tsv", host)?
+            write_text("$data/summary.tsv", main)?
+        }
+    }
+    say(main)?
+    say(host)?
+}

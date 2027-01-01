@@ -95,7 +95,7 @@ fn tsrs_inputs(root: str) needs { Machine } fails { Failure } {
 }
 
 // Only the prefix of the compiler's own lib.*.d.ts differs between hosts.
-priv fn tsrs_filename(dir: str, path: str) -> str {
+fn tsrs_filename(dir: str, path: str) -> str {
     let prefix = "$dir/native/"
     if path.starts_with("${prefix}lib.") && path.ends_with(".d.ts") && !path[prefix.len()..path.len()].contains("/") {
         return path.replace(prefix, "bundled:///libs/")
