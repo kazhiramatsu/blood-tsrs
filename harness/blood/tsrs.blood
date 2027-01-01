@@ -27,23 +27,13 @@ fn Tools.tsrs_prepare(t: Tools, dir: str, wasm: str) needs { Machine } fails { F
     make_dir(dir)?
     let package = "$dir/tsrs"
     remove(package)?
+    // imports.blood belongs to the host. The converter preserves it on every run.
+    make_dir(package)?
+    write_text("$package/imports.blood", read_text(t.at("host/imports.blood"))?)?
     // tsrs already allocates nodes and symbols in an arena. Retain its WASI
     // allocator for the backing chunks and transient vectors and tables.
-    let convert = program(t.converter(), [wasm.clone(), "-o", package.clone(), "--keep-malloc", "--fs-import", "tsrs_host:fs"])
+    let convert = program(t.converter(), [wasm.clone(), "-o", package.clone(), "--keep-malloc", "--fs-import", "tsrs_host:fs", "--host-state", "HostState"])
     if !watch(convert)? { fail Failure { message: "tsrs.wasm translation failed" } }
-    let stubs = read_text("$package/imports.blood")?
-    if !stubs.contains("import_tsrs_host_fs(") || !stubs.contains("import_tsrs_host_fs_take(") {
-        fail Failure { message: "unexpected tsrs ABI" }
-    }
-    // The host stages one reply per instance until fs_take.
-    let lib = read_text("$package/lib.blood")?
-    if !lib.contains("pub struct G { priv pages:") || !lib.contains("pub struct Instance {") || !lib.contains("pub fn tsrs_run(") {
-        fail Failure { message: "unexpected tsrs module interface" }
-    }
-    // The instance owns the parent directory descriptors until close().
-    let globals = "pub linear struct G { priv staged: Vec<u8> = [], priv root: str = \"\", priv anchors: Map<str, str> = Map.new(), priv handles: Vec<std.os.Fd> = [], priv pages:"
-    write_text("$package/lib.blood", lib.replace("pub struct G { priv pages:", globals).replace("pub struct Instance {", "pub linear struct Instance {"))?
-    write_text("$package/imports.blood", read_text(t.at("host/imports.blood"))?)?
     make_dir("$dir/app")?
     for name in ["workspace.blood", "app/package.blood", "app/main.blood"] {
         write_text("$dir/$name", read_text(t.at("host/$name"))?)?

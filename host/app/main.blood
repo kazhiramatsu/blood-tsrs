@@ -10,12 +10,11 @@ priv fn check(root: str, args: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.En
     request.push_bytes(arg)
   }
   provide { tsrs.Wasi.Process } {
-    let i = tsrs.new()
-    tsrs.set_root(mut i, root)
+    let i = tsrs.new(tsrs.HostState.new(root))
     let ptr = tsrs.tsrs_input(mut i, request.len().to_i32())
     tsrs.write_bytes(mut i, ptr, request)
     let status = tsrs.tsrs_run(mut i).to_u8()
-    tsrs.close(move i)
+    tsrs.HostState.close(tsrs.into_data(move i))
     status
   }
 }
