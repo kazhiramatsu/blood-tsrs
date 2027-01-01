@@ -144,6 +144,17 @@ priv fn lifetime_source(t: Tools, dir: str) -> CopyMap needs { Machine } fails {
     if c.loads == 0 || c.stores == 0 || c.fills != 178 || map.bulk != 2914 || c.probes != map.sites.len() || c.binder != 1 || c.fences != 17 {
         fail Failure { message: "incomplete coverage" }
     }
+    let save = 0u64
+    let restore = 0u64
+    for i in 0..map.sites.len() {
+        if map.sites[i].point.starts_with("x7120\t") && map.sites[i].group == "bulk" { save = i }
+        if map.sites[i].point.starts_with("x7124\t") && map.sites[i].group == "bulk" { restore = i }
+    }
+    if save == 0 || restore == 0 || map.sites[save].size != "36" || map.sites[restore].size != "36" {
+        fail Failure { message: "scanner state transfer sites changed" }
+    }
+    let zero = map.sites.len()
+    map.sites.push(TraceSite { point: "fill\truntime.blood", group: "zero", size: "var" })
     let file_site = map.sites.len()
     let meta_site = file_site + 1
     map.sites.push(TraceSite { point: "fs_take\timports.blood", group: "file", size: "var" })
@@ -151,9 +162,10 @@ priv fn lifetime_source(t: Tools, dir: str) -> CopyMap needs { Machine } fails {
     let imports = read_text("$package/imports.blood")?
     imports = imports.replace("priv root: str", "priv root: str\n  priv life: Lifetime = Lifetime {}")
     imports = imports.replace("  let path = std.text.from_utf8_slice", "  first_use(mut g.host.life, from, size, 0u64)\n  g.host.life.host_op = op\n  let path = std.text.from_utf8_slice")
-    imports = imports.replace("  let _ = std.slice.copy_from(mut m[to", "  let site = if g.host.life.host_op == 0 { ${file_site}u64 } else { ${meta_site}u64 }\n  begin_transfer(mut g.host.life, to, g.host.staged.len(), site)\n  let _ = std.slice.copy_from(mut m[to")
+    imports = imports.replace("  let _ = std.slice.copy_from(mut m[to", "  let site = if g.host.life.host_op == 0 { ${file_site}u64 } else { ${meta_site}u64 }\n  record_delivery(mut g.host.life, to, g.host.staged.len(), site)\n  let _ = std.slice.copy_from(mut m[to")
     imports.push("\n")
-    imports.push(read_text(t.at("harness/programs/lifetime.blood"))?.replace("LIFE_LIMIT", "${map.sites.len()}"))
+    let lib = read_text(t.at("harness/programs/lifetime.blood"))?.replace("LIFE_LIMIT", "${map.sites.len()}")
+    imports.push(lib.replace("ZERO_INDEX", "$zero").replace("SAVE_INDEX", "$save").replace("RESTORE_INDEX", "$restore"))
     for op in READS { imports.push(access_func(op, false)) }
     for op in WRITES { imports.push(access_func(op, true)) }
     write_text("$package/imports.blood", imports)?
@@ -169,7 +181,7 @@ priv fn lifetime_columns() -> str {
 
 priv fn save_lifetime(map: CopyMap, dir: str, label: str, text: str, mut summary: str, mut meta: str) needs { Machine } fails { Failure } {
     let sites = "task\tsite\tfunc\tsource\tgroup\twidth\t${lifetime_columns()}\n"
-    let groups = ["field", "bulk", "file", "metadata"]
+    let groups = ["field", "bulk", "file", "metadata", "zero"]
     let rows: Vec<Vec<u64>> = []
     for _ in groups { rows.push(Vec.filled(15u64, 0u64)) }
     let count = 0u64
@@ -189,7 +201,7 @@ priv fn save_lifetime(map: CopyMap, dir: str, label: str, text: str, mut summary
                 if cols.len() != 18 { fail Failure { message: "bad life row" } }
                 let id = whole(cols[2])?
                 let info = map.sites[id]
-                let idx = match info.group { "bulk" => 1u64, "file" => 2u64, "metadata" => 3u64, _ => 0u64 }
+                let idx = match info.group { "bulk" => 1u64, "file" => 2u64, "metadata" => 3u64, "zero" => 4u64, _ => 0u64 }
                 let total = 0u64
                 sites.push("$label\t$id\t${info.point}\t${info.group}\t${info.size}")
                 for j in 0u64..15u64 {
@@ -233,7 +245,7 @@ fn trace_lifetime(t: Tools) needs { Machine } fails { Failure } {
     let cmd = tsrs_request("$guest/app/traced", root, []).set("BLOOD_THREADS", "1").set("TSRS_FAST", "0")
     let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1").set("TSRS_FAST", "0")
     let main = "task\tgroup\t${lifetime_columns()}\n"
-    let meta = "task\ttransfers\tfences\tloads\tstores\tfills\tfill_bytes\tx2157\tzero6\tzero7\tboth\n"
+    let meta = "task\ttransfers\tfences\tloads\tstores\tfills\tfill_bytes\tx2157\tzero6\tzero7\tboth\tfile_zero_bytes\tzeroed_files\tmeta_zero_bytes\tzeroed_meta\tsaves\tdirect_restores\n"
     for disabled in [false, true] {
         for (name, entry, minimum) in tsrs_projects() {
             if name == "startup" && disabled { continue }

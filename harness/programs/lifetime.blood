@@ -46,6 +46,12 @@ priv struct Lifetime {
   stores: u64 = 0
   fills: u64 = 0
   fill_bytes: u64 = 0
+  file_zero: u64 = 0
+  file_full: u64 = 0
+  meta_zero: u64 = 0
+  meta_full: u64 = 0
+  complete_saved: u64 = 0
+  direct_restore: u64 = 0
 }
 
 pub fn life_fence(mut h: HostState) {
@@ -88,6 +94,10 @@ priv fn first_use(mut l: Lifetime, at: u64, n: u64, kind: u64) {
 @inline(never)
 priv fn begin_transfer(mut l: Lifetime, d: u64, n: u64, site: u64) {
   first_use(mut l, d, n, 4u64)
+  tag_transfer(mut l, d, n, site)
+}
+
+priv fn tag_transfer(mut l: Lifetime, d: u64, n: u64, site: u64) {
   l.all.push(Transfer { site, n })
   assert l.all.len() < 4294967296u64
   if n == 0 { return }
@@ -96,8 +106,43 @@ priv fn begin_transfer(mut l: Lifetime, d: u64, n: u64, site: u64) {
   for i in d..d+n { l.pending[i] = tag }
 }
 
+// Match only a zero fill with no intervening tracked access or host fence.
+priv fn prior_zeros(l: Lifetime, d: u64, n: u64) -> u64 {
+  let z = 0u64
+  let end = std.num.min(l.pending.len(), d + n)
+  let i = d
+  while i < end {
+    let id = l.pending[i]
+    if id > l.cutoff && l.all[id.to_u64()-1].site == ZERO_INDEXu64 { z += 1 }
+    i += 1
+  }
+  z
+}
+
+priv fn record_delivery(mut l: Lifetime, to: u64, n: u64, site: u64) {
+  let z = prior_zeros(l, to, n)
+  if l.host_op == 0 {
+    l.file_zero += z
+    if z != 0 && z == n { l.file_full += 1 }
+  } else {
+    l.meta_zero += z
+    if z != 0 && z == n { l.meta_full += 1 }
+  }
+  begin_transfer(mut l, to, n, site)
+}
+
+priv fn check_restore(mut l: Lifetime, from: u64, n: u64) {
+  if n != 36 || l.pending.len() < from + n { return }
+  let id = l.pending[from]
+  if id <= l.cutoff || l.all[id.to_u64()-1].site != SAVE_INDEXu64 { return }
+  for i in from..from+n { if l.pending[i] != id { return } }
+  l.direct_restore += 1
+}
+
 @inline(never)
 priv fn probe_bulk(mut m: [u8], d: i32, s: i32, n: i32, mut host: HostState, site: u64) {
+  if site == SAVE_INDEXu64 { host.life.complete_saved += 1 }
+  if site == RESTORE_INDEXu64 { check_restore(mut host.life, s.to_u32().to_u64(), n.to_u32().to_u64()) }
   first_use(mut host.life, s.to_u32().to_u64(), n.to_u32().to_u64(), 1u64)
   begin_transfer(mut host.life, d.to_u32().to_u64(), n.to_u32().to_u64(), site)
   copy(mut m, d, s, n)
@@ -119,6 +164,7 @@ priv fn probe_field(mut m: [u8], d: i32, dst: u64, s: i32, src: u64, n: u64, mut
 @inline(never)
 priv fn watch_fill(mut m: [u8], d: i32, value: i32, n: i32, mut h: HostState) {
   first_use(mut h.life, d.to_u32().to_u64(), n.to_u32().to_u64(), 5u64)
+  if value.to_u8() == 0 { tag_transfer(mut h.life, d.to_u32().to_u64(), n.to_u32().to_u64(), ZERO_INDEXu64) }
   h.life.fills += 1
   h.life.fill_bytes += n.to_u32().to_u64()
   fill(mut m, d, value, n)
@@ -143,9 +189,34 @@ priv fn account(mut total: LifeTotals, item: Transfer) {
   if item.n == forwarded { total.all_forward += 1; total.all_forward_bytes += item.n }
 }
 
+priv fn life_sanity() {
+  let l = Lifetime {}
+  begin_transfer(mut l, 3, 8, 17)
+  first_use(mut l, 3, 2, 0)
+  first_use(mut l, 4, 3, 3)
+  begin_transfer(mut l, 7, 4, 18)
+  assert l.all[0].read == 2 && l.all[0].store == 2 && l.all[0].replaced == 4
+  first_use(mut l, 7, 4, 5)
+  tag_transfer(mut l, 7, 4, ZERO_INDEXu64)
+  assert prior_zeros(l, 4, 8) == 4
+  first_use(mut l, 8, 1, 0)
+  assert prior_zeros(l, 7, 4) == 3
+  l.cutoff = l.all.len().to_u32()
+  assert prior_zeros(l, 7, 4) == 0
+  first_use(mut l, 7, 4, 0)
+  assert l.all[2].read == 1 && l.all[1].fill == 4
+  begin_transfer(mut l, 1, 36, SAVE_INDEXu64)
+  check_restore(mut l, 1, 36)
+  assert l.direct_restore == 1
+  first_use(mut l, 11, 1, 0)
+  check_restore(mut l, 1, 36)
+  assert l.direct_restore == 1
+}
+
 pub fn dump_life(h: HostState) needs { std.sys.Stdio } {
+  life_sanity()
   let l = h.life
-  std.sys.Stdio.eprintln("life\tmeta\t${l.all.len()}\t${l.barriers}\t${l.loads}\t${l.stores}\t${l.fills}\t${l.fill_bytes}\t${l.binder}\t${l.zero6}\t${l.zero7}\t${l.zero_both}")
+  std.sys.Stdio.eprintln("life\tmeta\t${l.all.len()}\t${l.barriers}\t${l.loads}\t${l.stores}\t${l.fills}\t${l.fill_bytes}\t${l.binder}\t${l.zero6}\t${l.zero7}\t${l.zero_both}\t${l.file_zero}\t${l.file_full}\t${l.meta_zero}\t${l.meta_full}\t${l.complete_saved}\t${l.direct_restore}")
   let totals = Vec.filled(LIFE_LIMITu64, LifeTotals {})
   for rec in l.all { account(mut totals[rec.site], rec) }
   for i in 0..totals.len() {
