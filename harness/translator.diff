@@ -1,0 +1,42 @@
+diff --git a/converter/emit.blood b/converter/emit.blood
+index 7c6763f..044c041 100644
+--- a/converter/emit.blood
++++ b/converter/emit.blood
+@@ -1756,12 +1756,14 @@ priv fn Emit.stmt(mut e: Emit, ir: Arena, id: NodeId) {
+         }
+         EVAL => e.value(ir, node_id(n.a))
+         MEM_COPY => {
+-            // Compilers emit 16-byte copies in inner loops, so they get a loop-free version.
++            // Keep small, constant byte counts visible to the native compiler. A
++            // memory64 module has already widened every count in Lower.prefixed.
+             let length = ir.get(node_id(n.c))
+             let (to, from) = (ir.memory_of(node_id(n.a)), ir.memory_of(node_id(n.b)))
+             let short = is_integer(length, 16) && !e.strict && to == from
+             if to == from {
+-                e.put(if short { "copy16" } else { "copy" })
++                let fixed = !e.strict && length.kind == I32 && length.a > 0 && length.a <= 128
++                e.put(if short { "copy16" } else if fixed { "copy_fixed" } else { "copy" })
+                 e.start_store(to)
+             } else if e.shares(to) { e.put(if e.shares(from) { "copy_shared(" } else { "copy_to_shared(" }) }
+             else if e.shares(from) { e.put(if to == 0 { "copy_to_slice(mut " } else { "copy_from_shared(mut " }) }
+diff --git a/converter/runtime.blood b/converter/runtime.blood
+index 93ad5ee..43f7e22 100644
+--- a/converter/runtime.blood
++++ b/converter/runtime.blood
+@@ -242,6 +242,16 @@ priv fn far(address: i32, offset: u64) -> i32 {
+ @inline(always) priv fn copy(mut m: [u8], d: i32, s: i32, n: i32) { copy_all(move m, d, s, n) }
+ @inline(always) priv fn fill(mut m: [u8], d: i32, v: i32, n: i32) { fill_all(move m, d, v, n) }
+
++// A constant, short memory.copy. Keep the offset arithmetic wide and preserve overlap.
++@inline(always) @overflow(wrap)
++priv fn copy_fixed(mut m: [u8], d: i32, s: i32, n: i32) {
++  let size = n.to_u32().to_u64()
++  let (to, from) = (d.to_u32().to_u64(), s.to_u32().to_u64())
++  let last = 4294967296u64 - size
++  assert to <= last && from <= last
++  std.slice.copy_within(mut m, to, from, size)
++}
++
+ // Up to 16 bytes, and the odd end of more, are read before anything is written, so it does not matter how they overlap.
+ // No access needs a check of its own once the first line has made sure that no address wraps around.
+ @inline(never) @overflow(wrap)

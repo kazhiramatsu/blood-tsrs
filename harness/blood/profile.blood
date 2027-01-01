@@ -227,7 +227,7 @@ priv fn trace_case(dir: str, e: Engine, c: ProfileCase) -> InstructionCounts nee
     counts
 }
 
-priv fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { Machine } fails { Failure } {
+fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { Machine } fails { Failure } {
     let runs: Vec<InstructionCounts> = []
     for c in cases { runs.push(trace_case(dir, e, c)?) }
     classify(disassemble(e.program.path, arm)?, mut runs, arm)

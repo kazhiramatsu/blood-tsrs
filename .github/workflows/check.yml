@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       call_policy:
-        description: "Compare a fourfold budget for inlining at multiple sites"
+        description: "Compare a single converter change from harness/translator.diff"
         type: boolean
         default: false
 
