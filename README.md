@@ -80,7 +80,7 @@ blood-tsrs run /absolute/path/to/project --noEmit --strict src/main.ts
 
 ```sh
 TSRS_FAST=1 blood-tsrs --noEmit --strict ok.ts
-blood-tsrs --noEmit --fast --strict ok.ts
+blood-tsrs --fast --noEmit --strict ok.ts
 ```
 
 These select the same tsrs preset. Use `--fast false` to override the environment. The preset changes compiler behavior and its effect on elapsed time [varies by project](BENCHMARKS.md#fast-preset-and-independent-checks).
@@ -155,12 +155,19 @@ Use `convert` in place of `build` to stop after translation. Add `--wasm-only` t
 
 The two source options require Git and rustup. The [build script](harness/blood/tsrs_wasm.blood) checks out [tsrs a65767f](https://github.com/oxc-project/tsrs/tree/a65767fabed748f84e7293abfa4c853a02f560be) under `target/harness/upstream/`. It follows the [upstream recipe](https://github.com/oxc-project/tsrs/blob/a65767fabed748f84e7293abfa4c853a02f560be/tools/wasm/build.sh) with Rust 1.100.1, `wasm32-wasip1`, `opt-level=s`, fat LTO, one codegen unit and Binaryen 133 `-Os`. The SIMD build adds `-C target-feature=+simd128`.
 
-| Module | Bytes | SHA-256 |
-|---|---:|---|
-| npm and source | 10,201,598 | `7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f` |
-| simd128 | 10,170,886 | `16b2ec4e179774fdb269941290e7c9e32cfe4b7d2ea93fc2e10c8c5ea7eaadea` |
+The published npm input has one SHA-256 on all platforms. When building from source, Rust produces different Wasm bytes on each build host, even before Binaryen runs. The [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089598437) and [SIMD](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089600943) checks reproduced these digests in separate checkouts.
 
-The [original verification](BENCHMARKS.md#standalone-build-verification) found matching npm and source Wasm bytes. The final executable hashes varied between builds.
+| Input | Build host | Bytes | Wasm SHA-256 |
+|---|---|---:|---|
+| npm | All | 10,201,598 | `7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f` |
+| source | Linux x64 | 10,201,598 | `7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f` |
+| simd128 | Linux x64 | 10,170,886 | `16b2ec4e179774fdb269941290e7c9e32cfe4b7d2ea93fc2e10c8c5ea7eaadea` |
+| source | Linux ARM64 | 10,202,545 | `a4143153eec5211b38fe37c01ceab9e1e3ded1fcc4b89a360635eb84e14e6efd` |
+| simd128 | Linux ARM64 | 10,171,804 | `21843c6658a0a5517047348df3dd861320246ec63ab1aea4020981fffbe2395f` |
+| source | macOS ARM64 | 10,203,487 | `045b1fc2c41e3d160fdb76582824514d92c670444a658ee6f58d7b42a0740f94` |
+| simd128 | macOS ARM64 | 10,172,708 | `a917969257ab2f315ebb43f04f7cde8dffa5028c710e6e3d492be09ed7a04154` |
+
+The [original verification](BENCHMARKS.md#standalone-build-verification) used a single Linux x64 job to prepare the input for both CPUs. Use the default npm input to translate the same bytes everywhere.
 
 </details>
 

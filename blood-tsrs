@@ -4,16 +4,24 @@
 set -eu
 HARNESS_ROOT=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 export HARNESS_ROOT
+direct=false
 case ${1-} in
-  --noEmit|--version|--blood-batch)
-    if [ ! -x "$HARNESS_ROOT/target/tsrs" ]; then
-      "$HARNESS_ROOT/blood-tsrs" build >&2
-    fi
-    TSRS_BENCH_ROOT=$(pwd -P)
-    export TSRS_BENCH_ROOT
-    exec "$HARNESS_ROOT/target/tsrs" "$@"
+  --version|--blood-batch) direct=true ;;
+  -h|--help) ;;
+  -*) # Allow tsrs flags such as --fast before --noEmit.
+    for arg in "$@"; do
+      if [ "$arg" = --noEmit ]; then direct=true; break; fi
+    done
     ;;
 esac
+if [ "$direct" = true ]; then
+  if [ ! -x "$HARNESS_ROOT/target/tsrs" ]; then
+    "$HARNESS_ROOT/blood-tsrs" build >&2
+  fi
+  TSRS_BENCH_ROOT=$(pwd -P)
+  export TSRS_BENCH_ROOT
+  exec "$HARNESS_ROOT/target/tsrs" "$@"
+fi
 cd "$HARNESS_ROOT"
 
 # Large guest modules need a larger stack. Only change the soft limit in

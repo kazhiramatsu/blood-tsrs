@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: "Wasm input (source reproduces npm, simd128 adds SIMD)"
+        description: "Wasm input (published npm module, source rebuild or SIMD rebuild)"
         type: choice
         options: [npm, source, simd128]
         default: npm
@@ -34,13 +34,24 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev
+          sudo apt-get install -y --no-install-recommends git curl ca-certificates tar openssl libdigest-sha-perl \
+            clang-18 lld-18 llvm-18 libclang-rt-18-dev
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
       - name: Check the conversion and CLI without Actions environment variables
         shell: bash
         run: |
           unset GITHUB_ACTIONS GITHUB_REPOSITORY GITHUB_SERVER_URL GITHUB_SHA RUNNER_TEMP CI
           ./blood-tsrs convert ${BUILD_FLAG:+"$BUILD_FLAG"}
+          wasm="target/harness/tsrs-input-$MODULE/tsrs.wasm"
+          cp "$wasm" "$wasm.good"
+          printf x >> "$wasm"
+          if ./blood-tsrs build --wasm-only ${BUILD_FLAG:+"$BUILD_FLAG"} 2>target/digest-error; then
+            echo "Accepted modified Wasm"
+            exit 1
+          fi
+          grep -F "tsrs.wasm: expected" target/digest-error
+          mv "$wasm.good" "$wasm"
+          ./blood-tsrs build --wasm-only ${BUILD_FLAG:+"$BUILD_FLAG"}
           workspace="target/harness/$MODULE"
           test -f "$workspace/tsrs/lib.blood"
           cmp host/imports.blood "$workspace/tsrs/imports.blood"
@@ -66,7 +77,7 @@ jobs:
             printf 'const n: string = 1\n' > bad.ts
             blood-tsrs --version | grep -F "tsrs 7.1.0"
             blood-tsrs --noEmit --strict ok.ts
-            blood-tsrs --noEmit --fast --strict ok.ts
+            blood-tsrs --fast --noEmit --strict ok.ts
             status=0
             BLOOD_THREADS=2 blood-tsrs --blood-batch --noEmit --strict ok.ts --blood-next --noEmit --pretty false bad.ts > out || status=$?
             test "$status" -eq 2

@@ -134,11 +134,39 @@ fn Tools.tsrs_source(t: Tools, dir: str, simd: bool) needs { Machine } fails { F
     run(opt.with(["-Os", "--strip-debug", "--strip-producers", raw, "-o", "$dir/tsrs.wasm"]))?
 }
 
+// Cargo already emits different wasm32-wasip1 bytes on these three hosts.
+// Keep one exact digest per source build. npm always uses the published bytes.
+priv fn TsrsInput.digest(input: TsrsInput, host: str) -> str fails { Failure } {
+    if input == .Published { return TSRS_WASM_SHA256 }
+    match host {
+        "linux-aarch64" => if input == .Simd { "21843c6658a0a5517047348df3dd861320246ec63ab1aea4020981fffbe2395f" }
+            else { "a4143153eec5211b38fe37c01ceab9e1e3ded1fcc4b89a360635eb84e14e6efd" }
+        "macos-arm64" => if input == .Simd { "a917969257ab2f315ebb43f04f7cde8dffa5028c710e6e3d492be09ed7a04154" }
+            else { "045b1fc2c41e3d160fdb76582824514d92c670444a658ee6f58d7b42a0740f94" }
+        "linux-x86_64" => if input == .Simd { TSRS_SIMD_SHA256 } else { TSRS_WASM_SHA256 }
+        _ => fail Failure { message: "no pinned tsrs Wasm for $host" }
+    }
+}
+
+test "published Wasm is identical across hosts and rebuilt inputs have distinct pins" {
+    let seen: Vec<str> = []
+    for host in ["linux-x86_64", "linux-aarch64", "macos-arm64"] {
+        assert TsrsInput.Published.digest(host)? == TSRS_WASM_SHA256
+        let source = TsrsInput.Source.digest(host)?
+        assert (source == TSRS_WASM_SHA256) == (host == "linux-x86_64")
+        for sha in [source, TsrsInput.Simd.digest(host)?] {
+            assert sha.len() == 64 && !seen.contains(sha)
+            seen.push(sha.clone())
+        }
+    }
+    assert (try TsrsInput.Source.digest("unknown")) is .Err(_)
+}
+
 fn check_module(path: str, input: TsrsInput) needs { Machine } fails { Failure } {
     let hash = std.crypto.Sha256.new()
     hash.update(read_bytes(path)?)
     let actual = std.enc.hex_str(hash.finish())
-    let expected = if input == .Simd { TSRS_SIMD_SHA256 } else { TSRS_WASM_SHA256 }
+    let expected = input.digest(platform())?
     if actual != expected { fail Failure { message: "$path: expected $expected, got $actual" } }
     say("$actual  $path")?
 }

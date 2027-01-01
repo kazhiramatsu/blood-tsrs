@@ -140,7 +140,7 @@ At [blood-tsrs 338a455](https://github.com/kazhiramatsu/blood-tsrs/tree/338a455d
 | [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688) | `7fe978aa6c8a` | [`2c4b86f5c34b`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233820) | [`75a546d3dbb5`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931688/job/163928233739) |
 | [simd128](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813) | `16b2ec4e1797` | [`05fbe89fc232`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663282) | [`ce3c29be6fa8`](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/52946931813/job/163927663277) |
 
-The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The [reproduction check](README.md#build-options) applies to the input Wasm.
+The table shows SHA-256 prefixes. The full npm and source Wasm digests matched on both CPUs. The final executables from the two builds had different digests on each CPU. The source Wasm for both CPUs was compiled on Linux x64. The final compilation ran separately on each CPU.
 
 ## Repeating the comparison
 
@@ -149,6 +149,8 @@ The table shows SHA-256 prefixes. The full npm and source Wasm digests matched o
 Open [KPI](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/kpi.yml) and select **Run workflow** on `main`. Changes to the host, harness and build or KPI workflows on `main` also start a run. The separate [CI workflow](https://github.com/kazhiramatsu/blood-tsrs/actions/workflows/check.yml) runs the smaller tests on pushes and pull requests.
 
 Each CPU job builds both variants from its own checkout with `./blood-tsrs build` and `./blood-tsrs build --simd128`. The harness checks the executable hashes, build identities and Wasm digests on that same runner, then fetches the pinned native packages and source trees. It builds a second native CLI from the same upstream revision with Cargo release settings. All compilation and PGO training finish before measurement.
+
+The published npm Wasm stays identical on all CPUs. In [source](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089598437) and [SIMD](https://github.com/kazhiramatsu/blood-tsrs/actions/runs/53089600943) rebuilds, Rust produced different bytes on Linux x64, Linux ARM64 and macOS ARM64 before Binaryen ran. Each build now checks the [digest for its host](README.md#build-options). Compare the SHA-256 values in `runner.txt` when comparing runs. In particular, the current ARM64 SIMD comparison includes a change of build host relative to the published Wasm. The earlier ARM64 run used a SIMD module prepared on x64.
 
 | Suite | Processes per round | Rounds | Additional data |
 |---|---|---:|---|

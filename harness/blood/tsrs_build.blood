@@ -50,7 +50,7 @@ fn Tools.build_tsrs(t: Tools, options: Vec<str>, stage: BuildStage) needs { Mach
     let origin = if input == .Published { "@tsrs/wasm@$TSRS_VERSION" } else { "${input.label()}, Rust 1.100.1 -Os, Binaryen 133 -Os" }
     let info = "$version\n${platform()}\nblood-tsrs $commit\nwasm2blood $WASM2BLOOD_REVISION\ntsrs $TSRS_REVISION\ninput $origin\nBlood $blood --release --lto thin\nPGO typescript@5.9.3/lib/typescript.d.ts\n$llvm\n"
     write_text("$dir/BUILD.txt", info)?
-    let checks = output(program("shasum", ["-a", "256", "app/pgo-thin", "BUILD.txt"]).in_dir(dir))?
+    let checks = output(program("shasum", ["-a", "256", "app/pgo-thin", "BUILD.txt", "../tsrs-input-${input.label()}/tsrs.wasm"]).in_dir(dir))?
     write_text("$dir/SHA256SUMS", checks)?
     // KPI reads each variant in place. Keep a single convenient local command
     // and update it only after a successful build and smoke check.
