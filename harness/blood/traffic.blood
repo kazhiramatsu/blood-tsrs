@@ -1,0 +1,386 @@
+namespace harness
+
+// Classify the instructions that actually ran. Callgrind includes a second
+// cost line after "calls=" for the whole callee. Counting it as caller work
+// would charge every call path again at each level.
+priv struct InstructionCounts {
+    visits: Map<u64, u64> = Map.new()
+    image: u64 = 0
+    reads: u64 = 0
+    writes: u64 = 0
+    read_misses: u64 = 0
+    write_misses: u64 = 0
+    libcopy: u64 = 0
+    libfill: u64 = 0
+    entries: u64 = 0
+    detail: Vec<u64> = []
+    detail_rows: str = ""
+    binder_stack_zero: u64 = 0
+    binder_direct: u64 = 0
+    binder_stack_slots: u64 = 0
+    copy_traffic: u64 = 0
+    total: u64 = 0
+    classified: u64 = 0
+    dispatch: u64 = 0
+    lengths: u64 = 0
+    dispatch_stack: u64 = 0
+    dispatch_visits: u64 = 0
+    dispatched_branches: u64 = 0
+    length_arg: u64 = 0
+    address_add: u64 = 0
+    address_fused: u64 = 0
+    guest_entries: u64 = 0
+    copies: u64 = 0
+    copy_visits: u64 = 0
+    indexed: u64 = 0
+    self_copy: u64 = 0
+    guest: u64 = 0
+    prev_1: u64 = 0
+    prev_2: u64 = 0
+    prev_3: u64 = 0
+    prev_moves: u64 = 0
+    prev_total: u64 = 0
+    categories: Vec<u64> = []
+    functions: Vec<ProfileFunction> = []
+    cost: u64 = 0
+}
+
+priv struct ProfileFunction { name: str, count: u64 }
+priv const INSTRUCTIONS: [str; 17] = [
+    "call", "ret", "push_pop", "jump", "branch", "lea_or_adr", "sp_memory", "frame_memory", "other_memory",
+    "register_move", "constant_move", "compare", "extend", "nop", "alu", "select", "other"
+]
+
+priv fn counter_at(words: Vec<str>, i: u64) -> u64 fails { Failure } {
+    if i >= words.len() || words[i] == "." { return 0 }
+    whole(words[i])?
+}
+
+priv fn visits(profile: str, executable: str) -> InstructionCounts fails { Failure } {
+    let c = InstructionCounts {}
+    c.categories = Vec.filled(INSTRUCTIONS.len(), 0u64)
+    c.detail = Vec.filled(INSTRUCTIONS.len(), 0u64)
+    let outside_copy = false
+    let outside_fill = false
+    let cache = false
+    let inside = false
+    let skip = false
+    let objects = ""
+    let format = false
+    let ir = false
+    let counted = 0u64
+    for line in profile.lines() {
+        if line.starts_with("positions:") { format = line[10..line.len()].trim() == "instr" }
+        if line.starts_with("events:") {
+            let events = line[7..line.len()].trim()
+            cache = events.starts_with("Ir Dr Dw I1mr D1mr D1mw")
+            ir = events == "Ir" || cache
+        }
+        if line.starts_with("fn=") {
+            outside_copy = line.contains("memcpy") || line.contains("memmove") || line.contains("bcopy")
+            outside_fill = line.contains("memset") || line.contains("bzero")
+        }
+        if line.starts_with("ob=") {
+            inside = line[3..line.len()].trim() == executable
+            if objects.len() < 1200 && !objects.contains(line) { objects.push("$line\n") }
+            continue
+        }
+        if line.starts_with("calls=") { skip = true; continue }
+        if line.starts_with("totals: ") { let words = line[8..line.len()].trim().split(" ")
+            c.total = counter_at(words, 0)?
+            if cache {
+                c.reads = counter_at(words, 1)?
+                c.writes = counter_at(words, 2)?
+                c.read_misses = counter_at(words, 4)?
+                c.write_misses = counter_at(words, 5)?
+            }
+            continue }
+        if !line.starts_with("0x") { continue }
+        if skip { skip = false; continue }
+        let .Some((pc, cost)) = cut(line, " ") else { fail Failure { message: "bad Callgrind row $line" } }
+        let n = if cache { counter_at(cost.split(" "), 0)? } else { whole(cost)? }
+        if outside_copy { c.libcopy += n }
+        if outside_fill { c.libfill += n }
+        counted += n
+        if !inside { continue }
+        let address = std.num.parse_u64_radix(pc[2..pc.len()], 16) catch { _ => fail Failure { message: "bad address $pc" } }
+        c.visits.insert(address, (c.visits.lookup(address) ?? 0) + n)
+        c.image += n
+    }
+    if !format || !ir || c.image == 0 || counted != c.total {
+        fail Failure { message: "Callgrind self costs for $executable sum to $counted versus total ${c.total}, ${c.image} in the main image, positions $format, Ir $ir, objects $objects" }
+    }
+    c
+}
+
+// Separate actual stack-pointer operands from accesses with rbp/x29.
+// A frame register is sometimes used for general-purpose addressing.
+priv fn instruction_class(op: str, tail: str, arm: bool) -> u64 {
+    if arm {
+        match op {
+            "bl" | "blr" => return 0
+            "ret" => return 1
+            "b" | "br" => return 3
+            "cbz" | "cbnz" | "tbz" | "tbnz" => return 4
+            "adr" | "adrp" => return 5
+            "movz" | "movk" | "movn" => return 10
+            "cmp" | "cmn" | "tst" | "ccmp" | "ccmn" => return 11
+            "sxtw" | "uxtw" | "sxth" | "uxth" | "sxtb" | "uxtb" => return 12
+            "csel" | "csinc" | "csinv" | "cset" | "cneg" | "cinc" | "csetm" => return 15
+            _ => {}
+        }
+        if op.starts_with("b.") { return 4 }
+        if tail.contains("[sp") { return 6 }
+        if tail.contains("[x29") { return 7 }
+        if tail.contains("[") || op.starts_with("ld") || op.starts_with("st") { return 8 }
+        if op == "mov" { return if tail.contains("#") { 10 } else { 9 } }
+    } else {
+        match op {
+            "call" => return 0
+            "ret" => return 1
+            "push" | "pop" => return 2
+            "jmp" => return 3
+            "lea" => return 5
+            "nop" | "data16" => return 13
+            _ => {}
+        }
+        if op.starts_with("j") { return 4 }
+        if tail.contains("[rsp") { return 6 }
+        if tail.contains("[rbp") { return 7 }
+        if tail.contains("[") { return 8 }
+        if op == "mov" || op == "movabs" {
+            if tail.contains("0x") || tail.ends_with(", 0") || tail.ends_with(", 1") { return 10 }
+            return 9
+        }
+        if op == "cmp" || op == "test" { return 11 }
+        if op == "movzx" || op == "movsx" || op == "movsxd" { return 12 }
+        if op.starts_with("cmov") || op.starts_with("set") { return 15 }
+    }
+    match op {
+        "nop" => 13
+        "add" | "adds" | "sub" | "subs" | "mul" | "imul" | "and" | "ands" | "or" | "orr" | "xor" | "eor" | "inc" | "dec" | "lsl" | "lsr" | "shl" | "shr" | "asr" | "sar" | "neg" | "not" | "bic" | "ubfx" | "madd" | "msub" | "ror" => 14
+        _ => 16
+    }
+}
+
+// Also count selected overlapping patterns, without attributing a cycle
+// cost. Indexed addressing can perform useful work in the memory operation.
+priv fn is_indexed(tail: str, arm: bool) -> bool {
+    if arm {
+        let .Some((_, from)) = cut(tail, "[") else { return false }
+        let .Some((inside, _)) = cut(from, "]") else { return false }
+        return inside.contains(", w") || inside.contains(", x")
+    }
+    tail.contains(" + r") || tail.contains("*r")
+}
+
+priv fn InstructionCounts.end_function(mut r: InstructionCounts, name: str) {
+    if r.cost != 0 {
+        if name.contains("tsrs_tsrs.x2157_") || name.contains("tsrs_tsrs.x7160_") || name.contains("tsrs_tsrs.x7886_") || name.contains("tsrs_tsrs.x2199_") || name.contains("tsrs_tsrs.x2373_") ||
+           name.contains(".copy_all") || name.contains(".fill_all") || name.contains(".unpack") || name.contains(".lookup_anchored") || name.contains(".import_tsrs_") ||
+           name.contains("read_regular_bounded") || name.contains("into_vec") || name.contains("memcpy") || name.contains("memmove") || name.contains("declare_symbol_ex") || name.contains("create_identifier_with_diagnostic") {
+            r.detail_rows.push("\t${r.entries}\t${r.cost}")
+            for d in r.detail { r.detail_rows.push("\t$d") }
+            r.detail_rows.push("\t$name\n")
+        }
+        r.functions.push(ProfileFunction { name: name.clone(), count: r.cost })
+        if name.contains("tsrs_tsrs.xci") || name.contains("tsrs_tsrs.xcr") { r.dispatch += r.cost }
+        if name.contains("tsrs_tsrs.x") { r.guest += r.cost }
+        if name.contains("tsrs_tsrs.copy_all") { r.copies += r.cost }
+    }
+    r.entries = 0
+    for j in 0..r.detail.len() { r.detail[j] = 0 }
+    r.cost = 0
+    r.prev_1 = 0
+    r.prev_2 = 0
+    r.prev_3 = 0
+}
+
+priv fn classify(assembly: str, mut runs: Vec<InstructionCounts>, arm: bool) {
+    let name = "unknown"
+    let zero_mask = 0u64
+    let stack_mask = 0u64
+    let dispatch = false
+    let copied = false
+    let guest = false
+    let entry = false
+    for line in assembly.lines() {
+        if line.ends_with(">:") {
+            for j in 0..runs.len() { runs[j].end_function(name) }
+            name = line.clone()
+            zero_mask = 0
+            stack_mask = 0
+            dispatch = name.contains("tsrs_tsrs.xci") || name.contains("tsrs_tsrs.xcr")
+            copied = name.contains("tsrs_tsrs.copy_all")
+            guest = name.contains("tsrs_tsrs.x")
+            entry = true
+            continue
+        }
+        let .Ok(colon) = try line.find(":") else { continue }
+        let parsed: Option<u64> = try std.num.parse_u64_radix(line[0..colon].trim(), 16)
+        let .Some(address) = parsed else { continue }
+        let text = line[colon+1..line.len()].trim().replace("\t", " ")
+        let (op, rest) = cut(text, " ") ?? (text.clone(), "")
+        let (operands, _) = cut(rest, if arm { "//" } else { "#" }) ?? (rest.clone(), "")
+        let tail = operands.trim()
+        let kind = instruction_class(op, tail, arm)
+        let binder_call = kind == 0 && tail.contains("tsrs_tsrs.x2157_")
+        let store = arm && kind == 6 && op.starts_with("st")
+        let zero = store && (tail.starts_with("wzr,") || tail.starts_with("xzr,"))
+        let indexed = kind == 8 && is_indexed(tail, arm)
+        let same = false
+        if kind == 9 && cut(tail, ", ") is .Some((a, b)) { same = a == b }
+        for i in 0..runs.len() {
+            let n = runs[i].visits.lookup(address) ?? 0u64
+            if n > 0 {
+                runs[i].cost += n
+                if entry { runs[i].entries += n }
+                runs[i].detail[kind] += n
+                if binder_call {
+                    runs[i].binder_direct += n
+                    for bit in 0u64..8u64 {
+                        runs[i].binder_stack_zero += n * ((zero_mask >> bit) & 1u64)
+                        runs[i].binder_stack_slots += n * ((stack_mask >> bit) & 1u64)
+                    }
+                }
+                if copied && kind == 8 { runs[i].copy_traffic += n }
+                runs[i].categories[kind] += n
+                runs[i].classified += n
+                if indexed { runs[i].indexed += n }
+                if same { runs[i].self_copy += n }
+                if dispatch {
+                    if entry { runs[i].dispatch_visits += n }
+                    if kind == 2 || kind == 6 || kind == 7 { runs[i].dispatch_stack += n }
+                    if kind == 4 || kind == 11 { runs[i].dispatched_branches += n }
+                }
+                if entry && copied { runs[i].copy_visits += n }
+                if entry && guest { runs[i].guest_entries += n }
+                if arm {
+                    // These are proxies for address forms, including ones outside the translated code.
+                    if op == "add" && tail.starts_with("x") && tail.contains(", uxtw") { runs[i].address_add += n }
+                    if indexed && tail.contains(", uxtw") { runs[i].address_fused += n }
+                    // This is the low half only, so report the literal, not a full length.
+                    if op == "mov" && tail.ends_with(", #0x1000000") {
+                        runs[i].lengths += n
+                        if tail.starts_with("x1,") { runs[i].length_arg += n }
+                    }
+                } else if tail.contains("0x101000000") {
+                    runs[i].lengths += n
+                    if tail.starts_with("rsi,") { runs[i].length_arg += n }
+                }
+                if kind == 0 {
+                    // Static neighbourhood only, never a second count in the partition.
+                    runs[i].prev_total += 3 * n
+                    runs[i].prev_moves += n * (runs[i].prev_1 + runs[i].prev_2 + runs[i].prev_3)
+                }
+            }
+            runs[i].prev_3 = runs[i].prev_2
+            runs[i].prev_2 = runs[i].prev_1
+            runs[i].prev_1 = if kind == 9 { 1 } else { 0 }
+        }
+        if kind == 0 || kind == 1 || kind == 3 || kind == 4 {
+            zero_mask = 0
+            stack_mask = 0
+        }
+        zero_mask = ((zero_mask << 1) & 255u64) + if zero { 1u64 } else { 0u64 }
+        stack_mask = ((stack_mask << 1) & 255u64) + if store { 1u64 } else { 0u64 }
+        entry = false
+    }
+    for j in 0..runs.len() { runs[j].end_function(name) }
+}
+
+test "instruction totals ignore inclusive costs and external objects" {
+    let data = "positions: instr\nevents: Ir\nob=/p\nfn=x\n0x12 2\ncalls=2 0x42\n0x12 6\n0x19 2\nob=/q\n0x12 1\nob=/p\n0x42 6\ntotals: 11\n"
+    let runs: Vec<InstructionCounts> = [visits(data, "/p")?]
+    let text = "000010 <host>:\n  12: call 0x42\n  19: mov rdi, rbx\n000042 <tsrs_tsrs.xci3>:\n  42:\tmov\teax, dword ptr [rsp + 0x20]\n"
+    classify(text, mut runs, false)
+    assert runs[0].total == 11 && runs[0].image == 10 && runs[0].classified == 10
+    assert runs[0].dispatch == 6
+    assert runs[0].dispatch_visits == 6 && runs[0].dispatch_stack == 6
+    assert runs[0].categories[0] == 2 && runs[0].categories[9] == 2 && runs[0].categories[6] == 6
+}
+
+test "stack and indexed memory accesses are distinguished on both CPUs" {
+    assert instruction_class("ldr", "w8, [x9, w10, uxtw]", true) == 8
+    assert is_indexed("w8, [x9, w10, uxtw]", true)
+    assert instruction_class("ldp", "x29, x30, [sp], #0x20", true) == 6
+    assert instruction_class("tbnz", "x0, #0, 0x10", true) == 4
+    assert instruction_class("mov", "eax, dword ptr [rcx + rdx]", false) == 8
+    assert is_indexed("eax, dword ptr [rcx + rdx]", false)
+    assert instruction_class("cmp", "rax, qword ptr [rbp - 0x8]", false) == 7
+}
+
+priv fn disassemble(path: str, arm: bool) -> str needs { Machine } fails { Failure } {
+    let p = program("llvm-objdump", ["-d", "--no-show-raw-insn", "--print-imm-hex", path.clone()])
+    if !arm { p.arguments.push("--x86-asm-syntax=intel") }
+    let dump = std.sys.run_bytes(p.command(), 768 * 1024 * 1024) catch { e => fail problem(e) }
+    if dump.status != .Code(0) || dump.truncated { fail Failure { message: "cannot inspect $path" } }
+    std.text.from_utf8_slice(dump.stdout) catch { _ => fail Failure { message: "expected textual disassembly" } }
+}
+
+struct ProfileCase { name: str, args: Vec<str> }
+
+priv fn trace_case(dir: str, e: Engine, c: ProfileCase) -> InstructionCounts needs { Machine } fails { Failure } {
+    let path = "$dir/${e.name}.${c.name}.callgrind"
+    let p = e.program
+    let count = program("valgrind", [
+        "--tool=callgrind", "--cache-sim=yes", "--I1=32768,8,64", "--D1=32768,8,64", "--LL=8388608,16,64", "--dump-instr=yes", "--dump-line=no", "--compress-pos=no", "--compress-strings=no",
+        "--callgrind-out-file=$path", "--main-stacksize=268435456", p.path.clone()
+    ]).with(p.arguments).with(c.args).in_dir(p.dir)
+    count.environment = p.environment.clone()
+    let result = finish(count)?
+    say(result.err)?
+    if !result.ok || !result.out.is_empty() { fail Failure { message: "Callgrind for ${p.path} failed" } }
+    let data = read_text(path)?
+    say(data[0..std.num.min(560u64, data.len())].clone())?
+    let counts = visits(data, p.path)?
+    if counts.reads == 0 || counts.writes == 0 { fail Failure { message: "missing cache events" } }
+    remove(path)?
+    counts
+}
+
+fn profile_one(dir: str, e: Engine, cases: Vec<ProfileCase>, arm: bool) needs { Machine } fails { Failure } {
+    let runs: Vec<InstructionCounts> = []
+    for c in cases { runs.push(trace_case(dir, e, c)?) }
+    classify(disassemble(e.program.path, arm)?, mut runs, arm)
+    let literal = if arm { "mov_0x1000000" } else { "literal_0x101000000" }
+    let table = "project\tengine\ttotal\timage\tclassified\tdispatch\t$literal\tguest\tindexed_memory\tself_move\tprecall_move_slots\tprecall_slots"
+    table.push("\tdispatch_stack\tdispatch_entries\tdispatch_conditions\tliteral_arg2\tarm_add_uxtw\tarm_address_uxtw\tguest_entries\tcopy_all\tcopy_entries")
+    table.push("\treads\twrites\tsim_D1_read_misses\tsim_D1_write_misses\tlibcopy\tlibfill\tbinder_direct_calls\tbinder_sp_stores_in_prev8\tbinder_zero_stores_in_prev8\tcopy_memory_ops")
+    let details = "project\tengine\tentries\tinstructions"
+    for label in INSTRUCTIONS { table.push("\t$label"); details.push("\t$label") }
+    details.push("\tfunction\n")
+    table.push("\n")
+    let top = "project\tengine\tinstructions\tfunction\n"
+    for i in 0..runs.len() {
+        let r = runs[i]
+        let label = "${cases[i].name}\t${e.name}"
+        let row = "$label\t${r.total}\t${r.image}\t${r.classified}\t${r.dispatch}\t${r.lengths}\t${r.guest}\t${r.indexed}\t${r.self_copy}\t${r.prev_moves}\t${r.prev_total}"
+        row.push("\t${r.dispatch_stack}\t${r.dispatch_visits}\t${r.dispatched_branches}\t${r.length_arg}\t${r.address_add}\t${r.address_fused}\t${r.guest_entries}\t${r.copies}\t${r.copy_visits}")
+        row.push("\t${r.reads}\t${r.writes}\t${r.read_misses}\t${r.write_misses}\t${r.libcopy}\t${r.libfill}\t${r.binder_direct}\t${r.binder_stack_slots}\t${r.binder_stack_zero}\t${r.copy_traffic}")
+        for detail in r.detail_rows.lines() { if !detail.is_empty() { details.push("$label$detail\n") } }
+        for n in r.categories { row.push("\t$n") }
+        table.push("$row\n")
+        say(row)?
+        write_text("$dir/${e.name}.tsv", table)?
+        if r.classified * 1000 < r.image * 995 || r.classified > r.image {
+            fail Failure { message: "insufficient disassembly coverage for ${e.name}" }
+        }
+        let hot = r.functions.clone()
+        hot.sort_by { a, b => if a.count > b.count { .Less } else if a.count < b.count { .Greater } else { .Equal } }
+        for j in 0..std.num.min(100u64, hot.len()) {
+            top.push("$label\t${hot[j].count}\t${hot[j].name}\n")
+        }
+    }
+    write_text("$dir/${e.name}.hot.tsv", top)?
+    write_text("$dir/${e.name}.detail.tsv", details)?
+    write_text("$dir/${e.name}.md", "\n## ${e.name}\n\nCallgrind self instructions. Data references cover the entire process. Misses use simulated 32 KiB 8-way L1 caches and an 8 MiB 16-way last level with 64-byte lines. ARM stack store fields weight the preceding eight static instructions by direct calls, stopping at control transfers. The last ${INSTRUCTIONS.len()} columns partition the main executable. Earlier columns overlap.\n\n    ${table.replace("\n", "\n    ")}\n\n")?
+}
+
+
+test "simulated traffic includes shared objects and ignores inclusive call costs" {
+    let data = "positions: instr\nevents: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw\nob=/p\nfn=x\n0x12 2 0 1\ncalls=2 0x42\n0x12 6 4 0\nob=/q\nfn=memmove\n0x19 6 4\nob=/p\nfn=y\n0x42 1\ntotals: 9 4 1 0 1 0\n"
+    let c = visits(data, "/p")?
+    assert c.total == 9 && c.image == 3 && c.libcopy == 6
+    assert c.reads == 4 && c.writes == 1 && c.read_misses == 1 && c.write_misses == 0
+}

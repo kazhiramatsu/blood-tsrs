@@ -11,6 +11,14 @@ pub struct Usage {
     /// Millions of instructions that the processor completed in user mode. Only Linux tells, and only with
     /// `sysctl kernel.perf_event_paranoid` at 2 or less.
     minstr: Option<f64>
+    clocks: f64 = 0.0
+    coverage: f64 = 0.0
+    user_ms: f64 = 0.0
+    sys_ms: f64 = 0.0
+    minor: f64 = 0.0
+    major: f64 = 0.0
+    voluntary: f64 = 0.0
+    preempt: f64 = 0.0
 }
 
 /// Builds the small program that `measure` starts others with. `programs/usage.c` says what it is good for.
@@ -30,9 +38,16 @@ fn Tools.measure(t: Tools, p: Program) -> Usage needs { Machine } fails { Failur
     let done = finish(watched)?
     if !done.ok { fail Failure { message: "${p.shown()} failed\n${done.out}${done.err}" } }
     let words = read_text(result)?.trim().split(" ")
-    if words.len() != 3 { fail Failure { message: "invalid measurements for ${p.path}" } }
+    if words.len() != 14 { fail Failure { message: "invalid measurements for ${p.path}" } }
     let count = number(words[2])?
+    let enabled = number(words[4])?
+    let busy = number(words[6])?
+    let cov1 = if enabled == 0.0 { 0.0 } else { number(words[5])? / enabled }
+    let cov2 = if busy == 0.0 { 0.0 } else { number(words[7])? / busy }
     Usage {
+        clocks: number(words[3])? / 1e6, coverage: if cov1 < cov2 { cov1 } else { cov2 }
+        user_ms: number(words[8])? / 1000.0, sys_ms: number(words[9])? / 1000.0
+        minor: number(words[10])?, major: number(words[11])?, voluntary: number(words[12])?, preempt: number(words[13])?
         out: done.out, ms: number(words[0])? / 1e6, peak_mb: number(words[1])? / 1e6
         minstr: if count > 0.0 { .Some(count / 1e6) } else { .None }
     }

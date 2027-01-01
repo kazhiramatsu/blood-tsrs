@@ -1,0 +1,53 @@
+name: Check elapsed time, CPU and memory traffic
+on:
+  push:
+    branches: [try/tsrs-cycles-710]
+    paths:
+      - ".github/workflows/cycles.yml"
+      - "harness/blood/cycles.blood"
+      - "harness/blood/traffic.blood"
+      - "harness/programs/usage.c"
+permissions:
+  contents: read
+
+jobs:
+  counters:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 85
+    env:
+      TSRS_FAST: "0"
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 libclang-rt-18-dev valgrind
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          sudo sysctl -w kernel.perf_event_paranoid=2
+          mkdir -p target/harness/profile
+          { uname -srmo; lscpu; valgrind --version; } | tee target/harness/profile/runner.txt
+      - name: Build the regular checker without copy probes
+        run: ./blood-tsrs build
+      - name: Compare with the ordinary Cargo release
+        run: ./blood-tsrs diagnose
+      - if: always()
+        run: |
+          for report in target/harness/profile/*.md; do
+            if test -f "$report"; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cycles-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            target/harness/profile/runner.txt
+            target/harness/profile/*.tsv
+            target/harness/profile/*.md

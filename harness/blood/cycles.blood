@@ -1,0 +1,120 @@
+namespace harness
+
+priv struct CPUReading {
+    ms: f64
+    user_ms: f64
+    sys_ms: f64
+    resid: f64
+    cycles: f64
+    instr: f64
+    cpi: f64
+    faults: f64
+    rss: f64
+    pmu_samples: u64
+}
+
+priv fn cpu_row(label: str, engine: str, runs: Vec<Usage>, count: f64, mut rows: str) -> CPUReading {
+    let fields: Vec<Vec<f64>> = []
+    for _ in 0u64..9u64 { fields.push([]) }
+    for i in 0..runs.len() {
+        let u = runs[i]
+        let resid = u.ms - u.user_ms - u.sys_ms
+        let n = u.minstr ?? 0.0
+        let ok = n > 0.0 && u.clocks > 0.0 && u.coverage >= 0.99
+        let cpi = if ok { u.clocks / n } else { 0.0 }
+        fields[0].push(u.ms)
+        fields[1].push(u.user_ms)
+        fields[2].push(u.sys_ms)
+        fields[3].push(resid)
+        fields[4].push(u.minor)
+        fields[5].push(u.peak_mb)
+        if ok {
+            fields[6].push(n)
+            fields[7].push(u.clocks)
+            fields[8].push(cpi)
+        }
+        rows.push("$label\t$engine\t${i+1}")
+        for x in [u.ms, u.user_ms, u.sys_ms, resid, u.peak_mb, u.minor, u.major, u.voluntary, u.preempt, n, u.clocks, u.coverage, cpi] {
+            rows.push("\t${fixed(x, 6)}")
+        }
+        rows.push("\n")
+    }
+    let num = fields[8].len()
+    let med: Vec<f64> = []
+    for j in 0..fields.len() {
+        med.push(if fields[j].is_empty() { 0.0 } else { tsrs_median(mut fields[j]) })
+    }
+    CPUReading {
+        ms: med[0], user_ms: med[1], sys_ms: med[2], resid: med[3], faults: med[4], rss: med[5]
+        instr: if num > 0 { med[6] } else { count }, cycles: med[7], cpi: med[8], pmu_samples: num
+    }
+}
+
+priv fn ratio(a: f64, b: f64) -> str { if b > 0.0 { fixed(a / b, 4) } else { "n/a" } }
+
+fn diagnose(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let arm = !(std.os.host_cpu() is .X86_64)
+    let dir = t.programs("profile")
+    let root = "$dir/inputs"
+    make_dir(root)?
+    let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
+    let npm = t.checked_build(.Published, commit, root)?
+    native_package(dir, if arm { "arm64" } else { "x64" })?
+    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1")
+    let version = output(native.clone().with(["--version"]))?
+    if !version.contains("tsrs $TSRS_VERSION") { fail Failure { message: version } }
+    t.build_usage()?
+    tsrs_inputs(root)?
+    let cargo = tsrs_plain_native(dir)?
+    let engines: Vec<Engine> = [
+        Engine { name: "native", program: native.clone() }
+        Engine { name: "cargo", program: cargo }
+        Engine { name: "blood", program: npm }
+    ]
+    let cpu = tsrs_pin()?
+    tsrs_smoke(root, version, native, engines)?
+    tsrs_check_front_end(root, engines)?
+    let cases: Vec<ProfileCase> = []
+    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\n$SINGLE_ROUNDS rounds covering all six orders. TSRS_FAST=0. One process per task. Each cell is a median. Residual = wall time minus child user and system time in each round. User cycles and CPI need both PMU events scheduled at least 99% of the time. Without both events the instruction column uses a separate Cachegrind run on x64 or the instruction counter on ARM64. No simulated CPI.\n\n"
+    report.push("| Task | Engine | Wall ms | User ms | System ms | Residual ms | Peak MB | Minor faults | M inst | M cycles | CPI | PMU n |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+    let compare = "\n## Blood / ordinary Cargo release\n\n| Task | Wall | Paired wall | User | System | Inst | Cycles | CPI | Extra wall ms | Extra user ms | Extra sys ms | Extra residual ms | Extra M inst |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let rows = "project\tengine\tround\twall_ms\tuser_ms\tsystem_ms\tresidual_ms\tpeak_MB\tminor\tmajor\tvoluntary\tinvoluntary\tinstructions_M\tcycles_M\tmin_coverage\tuser_cpi\n"
+    for disabled in [false, true] {
+        for (name, entry, minimum) in tsrs_projects() {
+            if disabled && name == "startup" { continue }
+            let label = if disabled { "$name-front" } else { "$name-full" }
+            let args = tsrs_task_flags(name, entry, disabled)
+            let wanted = if name == "startup" { version } else { "" }
+            if name != "startup" { tsrs_verify(dir, name, entry, minimum, args, engines)? }
+            let runs = t.tsrs_times(label, engines, args, SINGLE_ROUNDS, wanted, mut log)?
+            let numbers: Vec<CPUReading> = []
+            for i in 1..engines.len() {
+                let name2 = engines[i].name
+                let count = tsrs_instructions(dir, label, engines[i], args, wanted, runs[i], !arm)?
+                let q = cpu_row(label, name2, runs[i], count, mut rows)
+                let clocks = if q.pmu_samples == 0 { "n/a | n/a" } else { "${fixed(q.cycles, 3)} | ${fixed(q.cpi, 4)}" }
+                report.push("| $label | $name2 | ${fixed(q.ms, 3)} | ${fixed(q.user_ms, 3)} | ${fixed(q.sys_ms, 3)} | ${fixed(q.resid, 3)} | ${fixed(q.rss, 2)} | ${fixed(q.faults, 1)} | ${fixed(q.instr, 3)} | $clocks | ${q.pmu_samples} |\n")
+                numbers.push(q)
+            }
+            let paired: Vec<f64> = []
+            for j in 0..SINGLE_ROUNDS { paired.push(runs[2][j].ms / runs[1][j].ms) }
+            let a = numbers[0]
+            let b = numbers[1]
+            compare.push("| $label | ${ratio(b.ms,a.ms)} | ${fixed(tsrs_median(mut paired),4)} | ${ratio(b.user_ms,a.user_ms)} | ${ratio(b.sys_ms,a.sys_ms)} | ${ratio(b.instr,a.instr)} | ${ratio(b.cycles,a.cycles)} | ${ratio(b.cpi,a.cpi)} | ${fixed(b.ms-a.ms,3)} | ${fixed(b.user_ms-a.user_ms,3)} | ${fixed(b.sys_ms-a.sys_ms,3)} | ${fixed(b.resid-a.resid,3)} | ${fixed(b.instr-a.instr,3)} |\n")
+            write_text("$dir/cycles.md", "$report$compare")?
+            write_text("$dir/times.tsv", log)?
+            write_text("$dir/counters.tsv", rows)?
+            if (name == "date-fns" || (name == "locales" && !disabled)) { cases.push(ProfileCase { name: label, args }) }
+        }
+    }
+    say("$report$compare")?
+    let failed = false
+    for i in 1..engines.len() {
+        try { profile_one(dir, engines[i], cases, arm)? } catch {
+            Failure { message } => { warn("${engines[i].name}: $message"); failed = true }
+        }
+    }
+    if failed { fail Failure { message: "at least one profile did not validate" } }
+}
