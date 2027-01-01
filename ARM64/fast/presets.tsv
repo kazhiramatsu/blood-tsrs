@@ -1,32 +1,32 @@
 project	engine	TSRS_FAST	cli	files	lines	identifiers	symbols	types	instantiations
 jsonc	tsrs	0	default	63	12695	12256	7767	1761	189
 jsonc	tsrs	1	--fast false	63	12695	12256	7767	1761	189
-jsonc	tsrs	1	default	63	12695	12256	5319	1603	185
-jsonc	tsrs	0	--fast	63	12695	12256	5316	1599	185
+jsonc	tsrs	1	default	63	12695	12256	5366	1705	220
+jsonc	tsrs	0	--fast	63	12695	12256	5331	1819	188
 jsonc	node-wasm	0	default	63	12695	12256	7102	1116	151
 jsonc	node-wasm	1	--fast false	63	12695	12256	7102	1116	151
 jsonc	node-wasm	1	default	63	12695	12256	4666	1116	151
 jsonc	node-wasm	0	--fast	63	12695	12256	4666	1116	151
 tsdoc	tsrs	0	default	115	21203	18880	10954	5230	1020
 tsdoc	tsrs	1	--fast false	115	21203	18880	10954	5230	1020
-tsdoc	tsrs	1	default	115	21203	18880	8558	4879	1073
-tsdoc	tsrs	0	--fast	115	21203	18880	8536	4879	988
+tsdoc	tsrs	1	default	115	21203	18880	8481	4689	995
+tsdoc	tsrs	0	--fast	115	21203	18880	8558	4917	1071
 tsdoc	node-wasm	0	default	115	21203	18880	9968	2773	791
 tsdoc	node-wasm	1	--fast false	115	21203	18880	9968	2773	791
 tsdoc	node-wasm	1	default	115	21203	18880	7531	2768	789
 tsdoc	node-wasm	0	--fast	115	21203	18880	7531	2768	789
 date-fns	tsrs	0	default	369	77075	66352	45111	11914	9547
 date-fns	tsrs	1	--fast false	369	77075	66352	45111	11914	9547
-date-fns	tsrs	1	default	369	77075	66352	24152	11223	8540
-date-fns	tsrs	0	--fast	369	77075	66352	24208	11365	8597
+date-fns	tsrs	1	default	369	77075	66352	24239	11239	8583
+date-fns	tsrs	0	--fast	369	77075	66352	24218	11062	8594
 date-fns	node-wasm	0	default	369	77075	66352	43768	8648	8233
 date-fns	node-wasm	1	--fast false	369	77075	66352	43768	8648	8233
 date-fns	node-wasm	1	default	369	77075	66352	22906	8109	7658
 date-fns	node-wasm	0	--fast	369	77075	66352	22906	8109	7658
 locales	tsrs	0	default	603	108533	90496	101712	42110	32377
 locales	tsrs	1	--fast false	603	108533	90496	101712	42110	32377
-locales	tsrs	1	default	603	108533	90496	81278	44773	33409
-locales	tsrs	0	--fast	603	108533	90496	81224	45111	33486
+locales	tsrs	1	default	603	108533	90496	81217	45120	33558
+locales	tsrs	0	--fast	603	108533	90496	81253	45222	33604
 locales	node-wasm	0	default	603	108533	90496	100247	38495	29881
 locales	node-wasm	1	--fast false	603	108533	90496	100247	38495	29881
 locales	node-wasm	1	default	603	108533	90496	79392	38403	28008

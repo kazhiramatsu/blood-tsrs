@@ -1,577 +1,577 @@
 batch	round	position	engine	ms	peak_MB	million_instructions
-mixed-fast0	1	1	blood-1	314.265165	52.445184	
-mixed-fast0	1	2	blood-2	210.571112	66.330624	
-mixed-fast0	1	3	native-4	167.878176	55.459840	
-mixed-fast0	1	4	blood-4	234.877079	67.391488	
-mixed-fast0	1	5	native-2	167.497631	58.163200	
-mixed-fast0	1	6	native-1	229.028680	58.109952	
-mixed-fast0	2	1	blood-2	214.994216	66.744320	
-mixed-fast0	2	2	blood-4	223.262555	68.689920	
-mixed-fast0	2	3	blood-1	307.521716	52.396032	
-mixed-fast0	2	4	native-1	237.864540	58.204160	
-mixed-fast0	2	5	native-4	157.089905	55.824384	
-mixed-fast0	2	6	native-2	180.905450	58.134528	
-mixed-fast0	3	1	blood-4	227.120968	67.559424	
-mixed-fast0	3	2	native-1	232.997685	58.101760	
-mixed-fast0	3	3	blood-2	221.320631	64.630784	
-mixed-fast0	3	4	native-2	144.897842	58.277888	
-mixed-fast0	3	5	blood-1	316.463447	52.342784	
-mixed-fast0	3	6	native-4	158.931430	55.595008	
-mixed-fast0	4	1	native-1	228.939735	58.200064	
-mixed-fast0	4	2	native-2	160.596801	58.023936	
-mixed-fast0	4	3	blood-4	230.181252	67.661824	
-mixed-fast0	4	4	native-4	158.440785	55.779328	
-mixed-fast0	4	5	blood-2	212.451437	64.942080	
-mixed-fast0	4	6	blood-1	308.523581	52.445184	
-mixed-fast0	5	1	native-2	147.663792	58.130432	
-mixed-fast0	5	2	native-4	163.486960	55.316480	
-mixed-fast0	5	3	native-1	251.409899	58.068992	
-mixed-fast0	5	4	blood-1	307.824287	52.396032	
-mixed-fast0	5	5	blood-4	233.430664	66.535424	
-mixed-fast0	5	6	blood-2	212.505311	66.588672	
-mixed-fast0	6	1	native-4	158.829896	55.738368	
-mixed-fast0	6	2	blood-1	308.563587	52.514816	
-mixed-fast0	6	3	native-2	158.971428	57.978880	
-mixed-fast0	6	4	blood-2	220.618029	66.457600	
-mixed-fast0	6	5	native-1	233.509985	58.228736	
-mixed-fast0	6	6	blood-4	230.590404	67.178496	
-mixed-fast0	7	1	native-1	224.786251	58.159104	
-mixed-fast0	7	2	native-2	132.738250	57.786368	
-mixed-fast0	7	3	blood-4	234.149011	66.682880	
-mixed-fast0	7	4	native-4	139.792755	47.464448	
-mixed-fast0	7	5	blood-2	197.687882	68.788224	
-mixed-fast0	7	6	blood-1	306.355009	52.404224	
-mixed-fast0	8	1	native-2	156.136763	58.150912	
-mixed-fast0	8	2	native-4	134.210532	47.800320	
-mixed-fast0	8	3	native-1	237.481296	58.028032	
-mixed-fast0	8	4	blood-1	309.633040	52.461568	
-mixed-fast0	8	5	blood-4	242.481442	67.190784	
-mixed-fast0	8	6	blood-2	217.844716	66.392064	
-mixed-fast0	9	1	native-4	155.510076	58.200064	
-mixed-fast0	9	2	blood-1	317.021653	52.416512	
-mixed-fast0	9	3	native-2	170.190596	58.146816	
-mixed-fast0	9	4	blood-2	212.578236	66.719744	
-mixed-fast0	9	5	native-1	248.420695	58.167296	
-mixed-fast0	9	6	blood-4	252.440757	62.955520	
-mixed-fast0	10	1	blood-1	304.562764	52.330496	
-mixed-fast0	10	2	blood-2	211.438871	66.519040	
-mixed-fast0	10	3	native-4	155.476447	57.864192	
-mixed-fast0	10	4	blood-4	239.017699	64.724992	
-mixed-fast0	10	5	native-2	148.129885	58.028032	
-mixed-fast0	10	6	native-1	229.439334	58.163200	
-mixed-fast0	11	1	blood-2	212.166955	66.658304	
-mixed-fast0	11	2	blood-4	232.104858	68.411392	
-mixed-fast0	11	3	blood-1	313.663006	52.314112	
-mixed-fast0	11	4	native-1	231.623569	58.109952	
-mixed-fast0	11	5	native-4	165.136509	55.623680	
-mixed-fast0	11	6	native-2	178.720006	58.138624	
-mixed-fast0	12	1	blood-4	231.485806	67.461120	
-mixed-fast0	12	2	native-1	227.637826	58.150912	
-mixed-fast0	12	3	blood-2	215.367187	66.457600	
-mixed-fast0	12	4	native-2	148.595068	58.150912	
-mixed-fast0	12	5	blood-1	307.735225	52.408320	
-mixed-fast0	12	6	native-4	164.737796	55.414784	
-mixed-fast0	13	1	blood-1	316.027445	52.281344	
-mixed-fast0	13	2	blood-2	211.195792	66.187264	
-mixed-fast0	13	3	native-4	156.011994	58.163200	
-mixed-fast0	13	4	blood-4	244.672159	66.916352	
-mixed-fast0	13	5	native-2	165.071316	57.982976	
-mixed-fast0	13	6	native-1	242.193003	58.015744	
-mixed-fast0	14	1	blood-2	217.245325	65.413120	
-mixed-fast0	14	2	blood-4	233.539927	67.198976	
-mixed-fast0	14	3	blood-1	311.590074	52.453376	
-mixed-fast0	14	4	native-1	234.656279	57.991168	
-mixed-fast0	14	5	native-4	158.104525	55.877632	
-mixed-fast0	14	6	native-2	171.952432	55.435264	
-mixed-fast0	15	1	blood-4	245.424620	66.715648	
-mixed-fast0	15	2	native-1	240.728402	58.105856	
-mixed-fast0	15	3	blood-2	218.893394	64.442368	
-mixed-fast0	15	4	native-2	156.863870	58.171392	
-mixed-fast0	15	5	blood-1	307.413292	52.510720	
-mixed-fast0	15	6	native-4	151.914965	58.023936	
-mixed-fast0	16	1	native-1	246.440164	58.032128	
-mixed-fast0	16	2	native-2	153.523028	47.390720	
-mixed-fast0	16	3	blood-4	242.157943	67.284992	
-mixed-fast0	16	4	native-4	168.031619	55.894016	
-mixed-fast0	16	5	blood-2	195.529709	68.632576	
-mixed-fast0	16	6	blood-1	308.288392	52.486144	
-mixed-fast0	17	1	native-2	163.957000	58.167296	
-mixed-fast0	17	2	native-4	152.520303	55.508992	
-mixed-fast0	17	3	native-1	229.564976	58.085376	
-mixed-fast0	17	4	blood-1	312.695068	52.391936	
-mixed-fast0	17	5	blood-4	216.618562	69.353472	
-mixed-fast0	17	6	blood-2	215.550042	66.506752	
-mixed-fast0	18	1	native-4	154.634646	55.861248	
-mixed-fast0	18	2	blood-1	311.699770	52.473856	
-mixed-fast0	18	3	native-2	168.301569	58.179584	
-mixed-fast0	18	4	blood-2	217.188803	66.531328	
-mixed-fast0	18	5	native-1	231.348346	58.228736	
-mixed-fast0	18	6	blood-4	228.680852	67.842048	
-mixed-fast0	19	1	native-1	223.268248	58.114048	
-mixed-fast0	19	2	native-2	132.199666	58.200064	
-mixed-fast0	19	3	blood-4	251.127228	65.703936	
-mixed-fast0	19	4	native-4	142.242617	57.491456	
-mixed-fast0	19	5	blood-2	213.484875	65.904640	
-mixed-fast0	19	6	blood-1	304.005605	52.363264	
-mixed-fast0	20	1	native-2	169.354477	57.982976	
-mixed-fast0	20	2	native-4	163.523016	55.623680	
-mixed-fast0	20	3	native-1	227.718689	58.122240	
-mixed-fast0	20	4	blood-1	319.075238	52.543488	
-mixed-fast0	20	5	blood-4	245.280679	63.881216	
-mixed-fast0	20	6	blood-2	216.192255	66.457600	
-mixed-fast0	21	1	native-4	155.175151	55.705600	
-mixed-fast0	21	2	blood-1	312.314675	52.350976	
-mixed-fast0	21	3	native-2	167.675345	57.995264	
-mixed-fast0	21	4	blood-2	215.247371	66.457600	
-mixed-fast0	21	5	native-1	220.634022	58.118144	
-mixed-fast0	21	6	blood-4	218.743850	68.603904	
-mixed-fast0	22	1	blood-1	303.456083	52.457472	
-mixed-fast0	22	2	blood-2	215.751211	66.613248	
-mixed-fast0	22	3	native-4	156.315341	57.430016	
-mixed-fast0	22	4	blood-4	239.320192	66.273280	
-mixed-fast0	22	5	native-2	132.365877	57.942016	
-mixed-fast0	22	6	native-1	224.971493	58.159104	
-mixed-fast0	23	1	blood-2	203.902655	67.747840	
-mixed-fast0	23	2	blood-4	245.373032	62.226432	
-mixed-fast0	23	3	blood-1	305.844379	52.449280	
-mixed-fast0	23	4	native-1	230.970220	57.987072	
-mixed-fast0	23	5	native-4	150.201930	57.671680	
-mixed-fast0	23	6	native-2	175.883031	55.246848	
-mixed-fast0	24	1	blood-4	228.231623	66.826240	
-mixed-fast0	24	2	native-1	234.664441	58.093568	
-mixed-fast0	24	3	blood-2	209.027767	66.424832	
-mixed-fast0	24	4	native-2	155.194618	58.068992	
-mixed-fast0	24	5	blood-1	310.703123	52.436992	
-mixed-fast0	24	6	native-4	135.386227	47.837184	
-balanced-fast0	1	1	blood-1	121.321151	35.377152	
-balanced-fast0	1	2	blood-2	95.382898	50.368512	
-balanced-fast0	1	3	native-4	57.789415	37.478400	
-balanced-fast0	1	4	blood-4	82.134116	73.506816	
-balanced-fast0	1	5	native-2	78.418699	37.089280	
-balanced-fast0	1	6	native-1	126.969369	33.267712	
-balanced-fast0	2	1	blood-2	92.954777	49.721344	
-balanced-fast0	2	2	blood-4	77.134930	70.905856	
-balanced-fast0	2	3	blood-1	124.299526	35.250176	
-balanced-fast0	2	4	native-1	123.729872	37.081088	
-balanced-fast0	2	5	native-4	54.358951	29.405184	
-balanced-fast0	2	6	native-2	72.612416	29.519872	
-balanced-fast0	3	1	blood-4	79.211363	72.392704	
-balanced-fast0	3	2	native-1	122.108326	37.220352	
-balanced-fast0	3	3	blood-2	84.300920	49.954816	
-balanced-fast0	3	4	native-2	73.086242	37.158912	
-balanced-fast0	3	5	blood-1	121.210843	35.397632	
-balanced-fast0	3	6	native-4	58.751670	37.330944	
-balanced-fast0	4	1	native-1	123.022119	35.475456	
-balanced-fast0	4	2	native-2	73.270834	29.523968	
-balanced-fast0	4	3	blood-4	83.452608	74.788864	
-balanced-fast0	4	4	native-4	59.948374	29.581312	
-balanced-fast0	4	5	blood-2	92.068445	49.635328	
-balanced-fast0	4	6	blood-1	122.484880	35.385344	
-balanced-fast0	5	1	native-2	73.099735	37.220352	
-balanced-fast0	5	2	native-4	58.084651	37.105664	
-balanced-fast0	5	3	native-1	119.685836	37.244928	
-balanced-fast0	5	4	blood-1	126.861810	35.307520	
-balanced-fast0	5	5	blood-4	77.404334	75.120640	
-balanced-fast0	5	6	blood-2	104.323852	50.208768	
-balanced-fast0	6	1	native-4	60.061785	37.314560	
-balanced-fast0	6	2	blood-1	129.131106	35.418112	
-balanced-fast0	6	3	native-2	73.850705	36.917248	
-balanced-fast0	6	4	blood-2	93.172208	49.614848	
-balanced-fast0	6	5	native-1	126.712839	37.158912	
-balanced-fast0	6	6	blood-4	73.862657	75.108352	
-balanced-fast0	7	1	native-1	131.070472	34.168832	
-balanced-fast0	7	2	native-2	73.605206	29.356032	
-balanced-fast0	7	3	blood-4	83.256831	73.781248	
-balanced-fast0	7	4	native-4	61.702470	29.503488	
-balanced-fast0	7	5	blood-2	89.152901	50.151424	
-balanced-fast0	7	6	blood-1	130.667080	35.221504	
-balanced-fast0	8	1	native-2	77.480600	37.511168	
-balanced-fast0	8	2	native-4	59.601425	37.289984	
-balanced-fast0	8	3	native-1	123.738811	29.421568	
-balanced-fast0	8	4	blood-1	134.343285	35.340288	
-balanced-fast0	8	5	blood-4	82.208830	72.433664	
-balanced-fast0	8	6	blood-2	95.108490	50.262016	
-balanced-fast0	9	1	native-4	58.682479	37.015552	
-balanced-fast0	9	2	blood-1	125.405272	35.393536	
-balanced-fast0	9	3	native-2	72.138876	37.142528	
-balanced-fast0	9	4	blood-2	105.337343	50.405376	
-balanced-fast0	9	5	native-1	118.397456	37.142528	
-balanced-fast0	9	6	blood-4	80.386975	72.613888	
-balanced-fast0	10	1	blood-1	124.512605	35.487744	
-balanced-fast0	10	2	blood-2	99.000290	50.421760	
-balanced-fast0	10	3	native-4	59.436801	37.269504	
-balanced-fast0	10	4	blood-4	72.768611	75.247616	
-balanced-fast0	10	5	native-2	75.797038	29.421568	
-balanced-fast0	10	6	native-1	122.242724	37.134336	
-balanced-fast0	11	1	blood-2	92.561774	48.496640	
-balanced-fast0	11	2	blood-4	79.411175	73.166848	
-balanced-fast0	11	3	blood-1	125.057647	35.381248	
-balanced-fast0	11	4	native-1	125.192951	37.220352	
-balanced-fast0	11	5	native-4	55.187970	29.339648	
-balanced-fast0	11	6	native-2	67.710081	29.556736	
-balanced-fast0	12	1	blood-4	80.861323	75.247616	
-balanced-fast0	12	2	native-1	116.835061	37.183488	
-balanced-fast0	12	3	blood-2	97.011352	50.405376	
-balanced-fast0	12	4	native-2	67.752089	37.347328	
-balanced-fast0	12	5	blood-1	134.727321	35.246080	
-balanced-fast0	12	6	native-4	58.100545	37.093376	
-balanced-fast0	13	1	blood-1	126.401843	35.328000	
-balanced-fast0	13	2	blood-2	94.763771	50.565120	
-balanced-fast0	13	3	native-4	58.721595	37.015552	
-balanced-fast0	13	4	blood-4	79.436125	75.243520	
-balanced-fast0	13	5	native-2	76.870181	36.982784	
-balanced-fast0	13	6	native-1	130.245536	37.195776	
-balanced-fast0	14	1	blood-2	96.369671	49.696768	
-balanced-fast0	14	2	blood-4	82.110315	71.983104	
-balanced-fast0	14	3	blood-1	121.084607	35.336192	
-balanced-fast0	14	4	native-1	126.514463	37.171200	
-balanced-fast0	14	5	native-4	60.350766	29.540352	
-balanced-fast0	14	6	native-2	72.290438	29.589504	
-balanced-fast0	15	1	blood-4	79.241665	72.916992	
-balanced-fast0	15	2	native-1	126.208700	35.385344	
-balanced-fast0	15	3	blood-2	95.896271	49.246208	
-balanced-fast0	15	4	native-2	73.129286	34.439168	
-balanced-fast0	15	5	blood-1	124.870092	35.356672	
-balanced-fast0	15	6	native-4	56.370371	29.143040	
-balanced-fast0	16	1	native-1	121.864082	29.478912	
-balanced-fast0	16	2	native-2	76.329184	29.720576	
-balanced-fast0	16	3	blood-4	76.302825	73.744384	
-balanced-fast0	16	4	native-4	63.177544	29.536256	
-balanced-fast0	16	5	blood-2	96.008615	49.934336	
-balanced-fast0	16	6	blood-1	123.222376	35.475456	
-balanced-fast0	17	1	native-2	71.516274	37.249024	
-balanced-fast0	17	2	native-4	56.197608	29.429760	
-balanced-fast0	17	3	native-1	119.724089	37.253120	
-balanced-fast0	17	4	blood-1	130.631625	35.397632	
-balanced-fast0	17	5	blood-4	79.746845	75.599872	
-balanced-fast0	17	6	blood-2	99.842222	49.328128	
-balanced-fast0	18	1	native-4	54.234814	36.831232	
-balanced-fast0	18	2	blood-1	125.277464	35.389440	
-balanced-fast0	18	3	native-2	68.710704	37.289984	
-balanced-fast0	18	4	blood-2	98.218372	50.241536	
-balanced-fast0	18	5	native-1	125.600582	37.371904	
-balanced-fast0	18	6	blood-4	72.248782	75.739136	
-balanced-fast0	19	1	native-1	112.212573	29.446144	
-balanced-fast0	19	2	native-2	76.218349	37.183488	
-balanced-fast0	19	3	blood-4	82.360798	74.354688	
-balanced-fast0	19	4	native-4	61.709126	31.526912	
-balanced-fast0	19	5	blood-2	97.057492	48.668672	
-balanced-fast0	19	6	blood-1	130.354727	35.209216	
-balanced-fast0	20	1	native-2	75.122117	35.618816	
-balanced-fast0	20	2	native-4	64.825334	37.048320	
-balanced-fast0	20	3	native-1	128.845175	31.440896	
-balanced-fast0	20	4	blood-1	138.498320	35.328000	
-balanced-fast0	20	5	blood-4	82.394129	72.159232	
-balanced-fast0	20	6	blood-2	99.948372	50.163712	
-balanced-fast0	21	1	native-4	53.985395	37.101568	
-balanced-fast0	21	2	blood-1	132.787242	35.270656	
-balanced-fast0	21	3	native-2	78.145034	37.429248	
-balanced-fast0	21	4	blood-2	98.056089	48.406528	
-balanced-fast0	21	5	native-1	116.788013	37.224448	
-balanced-fast0	21	6	blood-4	80.915814	73.015296	
-balanced-fast0	22	1	blood-1	127.522993	35.352576	
-balanced-fast0	22	2	blood-2	96.774933	50.270208	
-balanced-fast0	22	3	native-4	60.294036	37.339136	
-balanced-fast0	22	4	blood-4	72.821989	77.959168	
-balanced-fast0	22	5	native-2	73.157608	29.532160	
-balanced-fast0	22	6	native-1	130.316562	32.374784	
-balanced-fast0	23	1	blood-2	89.415762	49.610752	
-balanced-fast0	23	2	blood-4	79.288782	75.042816	
-balanced-fast0	23	3	blood-1	125.733645	35.282944	
-balanced-fast0	23	4	native-1	127.780785	37.228544	
-balanced-fast0	23	5	native-4	56.203982	29.491200	
-balanced-fast0	23	6	native-2	75.789053	29.474816	
-balanced-fast0	24	1	blood-4	78.823123	75.141120	
-balanced-fast0	24	2	native-1	130.910322	37.212160	
-balanced-fast0	24	3	blood-2	95.823269	49.324032	
-balanced-fast0	24	4	native-2	76.826657	36.458496	
-balanced-fast0	24	5	blood-1	127.632366	35.328000	
-balanced-fast0	24	6	native-4	58.447229	29.446144	
-mixed-fast1	1	1	blood-1	301.252037	48.418816	
-mixed-fast1	1	2	blood-2	205.044767	58.462208	
-mixed-fast1	1	3	native-4	169.926864	53.465088	
-mixed-fast1	1	4	blood-4	224.558859	59.035648	
-mixed-fast1	1	5	native-2	152.907197	55.779328	
-mixed-fast1	1	6	native-1	224.993988	55.738368	
-mixed-fast1	2	1	blood-2	220.657729	55.369728	
-mixed-fast1	2	2	blood-4	236.212080	57.393152	
-mixed-fast1	2	3	blood-1	311.293929	48.181248	
-mixed-fast1	2	4	native-1	226.799897	55.914496	
-mixed-fast1	2	5	native-4	141.835653	55.959552	
-mixed-fast1	2	6	native-2	136.510812	56.037376	
-mixed-fast1	3	1	blood-4	227.596945	60.366848	
-mixed-fast1	3	2	native-1	226.004745	55.959552	
-mixed-fast1	3	3	blood-2	199.726754	60.776448	
-mixed-fast1	3	4	native-2	169.037823	55.955456	
-mixed-fast1	3	5	blood-1	309.594807	48.398336	
-mixed-fast1	3	6	native-4	157.105503	53.493760	
-mixed-fast1	4	1	native-1	224.339341	55.971840	
-mixed-fast1	4	2	native-2	168.635686	53.153792	
-mixed-fast1	4	3	blood-4	227.840210	59.244544	
-mixed-fast1	4	4	native-4	162.684108	55.234560	
-mixed-fast1	4	5	blood-2	199.922294	59.936768	
-mixed-fast1	4	6	blood-1	304.318674	48.377856	
-mixed-fast1	5	1	native-2	145.260748	55.914496	
-mixed-fast1	5	2	native-4	142.596495	45.424640	
-mixed-fast1	5	3	native-1	240.508599	55.824384	
-mixed-fast1	5	4	blood-1	313.391456	48.271360	
-mixed-fast1	5	5	blood-4	230.199552	59.457536	
-mixed-fast1	5	6	blood-2	212.612093	58.470400	
-mixed-fast1	6	1	native-4	156.956761	56.016896	
-mixed-fast1	6	2	blood-1	314.652954	48.271360	
-mixed-fast1	6	3	native-2	177.691372	55.840768	
-mixed-fast1	6	4	blood-2	208.551003	58.613760	
-mixed-fast1	6	5	native-1	234.536736	55.853056	
-mixed-fast1	6	6	blood-4	244.061581	58.880000	
-mixed-fast1	7	1	native-1	246.308072	55.877632	
-mixed-fast1	7	2	native-2	170.641397	55.320576	
-mixed-fast1	7	3	blood-4	237.159071	59.207680	
-mixed-fast1	7	4	native-4	154.678743	55.480320	
-mixed-fast1	7	5	blood-2	220.905262	58.421248	
-mixed-fast1	7	6	blood-1	304.450144	48.431104	
-mixed-fast1	8	1	native-2	156.156532	55.910400	
-mixed-fast1	8	2	native-4	145.561914	44.838912	
-mixed-fast1	8	3	native-1	225.727144	55.963648	
-mixed-fast1	8	4	blood-1	301.583164	48.439296	
-mixed-fast1	8	5	blood-4	224.610543	58.523648	
-mixed-fast1	8	6	blood-2	214.644633	58.527744	
-mixed-fast1	9	1	native-4	150.361034	55.975936	
-mixed-fast1	9	2	blood-1	301.868266	48.381952	
-mixed-fast1	9	3	native-2	144.779806	55.934976	
-mixed-fast1	9	4	blood-2	211.409867	58.408960	
-mixed-fast1	9	5	native-1	227.820213	55.955456	
-mixed-fast1	9	6	blood-4	234.243064	59.932672	
-mixed-fast1	10	1	blood-1	301.374708	48.308224	
-mixed-fast1	10	2	blood-2	214.914433	58.384384	
-mixed-fast1	10	3	native-4	151.143583	55.685120	
-mixed-fast1	10	4	blood-4	230.120866	59.895808	
-mixed-fast1	10	5	native-2	154.356262	55.398400	
-mixed-fast1	10	6	native-1	236.833351	55.959552	
-mixed-fast1	11	1	blood-2	210.030437	55.853056	
-mixed-fast1	11	2	blood-4	212.833483	60.616704	
-mixed-fast1	11	3	blood-1	304.647222	48.447488	
-mixed-fast1	11	4	native-1	230.375090	55.881728	
-mixed-fast1	11	5	native-4	151.200580	53.280768	
-mixed-fast1	11	6	native-2	143.528581	53.407744	
-mixed-fast1	12	1	blood-4	245.380464	58.847232	
-mixed-fast1	12	2	native-1	215.895117	55.955456	
-mixed-fast1	12	3	blood-2	217.636230	59.031552	
-mixed-fast1	12	4	native-2	163.059683	55.832576	
-mixed-fast1	12	5	blood-1	310.655077	48.365568	
-mixed-fast1	12	6	native-4	155.778357	55.828480	
-mixed-fast1	13	1	blood-1	303.002919	48.545792	
-mixed-fast1	13	2	blood-2	218.584289	58.642432	
-mixed-fast1	13	3	native-4	143.389618	53.358592	
-mixed-fast1	13	4	blood-4	230.299010	59.539456	
-mixed-fast1	13	5	native-2	147.539500	55.947264	
-mixed-fast1	13	6	native-1	235.942419	56.016896	
-mixed-fast1	14	1	blood-2	206.809983	58.331136	
-mixed-fast1	14	2	blood-4	230.886533	59.547648	
-mixed-fast1	14	3	blood-1	300.862208	48.431104	
-mixed-fast1	14	4	native-1	228.195238	55.959552	
-mixed-fast1	14	5	native-4	140.459242	45.350912	
-mixed-fast1	14	6	native-2	157.970335	55.894016	
-mixed-fast1	15	1	blood-4	224.272972	59.162624	
-mixed-fast1	15	2	native-1	230.426540	56.029184	
-mixed-fast1	15	3	blood-2	209.376628	58.376192	
-mixed-fast1	15	4	native-2	145.983671	55.853056	
-mixed-fast1	15	5	blood-1	305.658720	48.279552	
-mixed-fast1	15	6	native-4	148.548250	55.488512	
-mixed-fast1	16	1	native-1	221.948918	55.926784	
-mixed-fast1	16	2	native-2	152.835337	55.296000	
-mixed-fast1	16	3	blood-4	227.809156	60.284928	
-mixed-fast1	16	4	native-4	154.604742	53.473280	
-mixed-fast1	16	5	blood-2	203.148556	58.826752	
-mixed-fast1	16	6	blood-1	302.857013	48.521216	
-mixed-fast1	17	1	native-2	130.402005	55.898112	
-mixed-fast1	17	2	native-4	163.095711	55.226368	
-mixed-fast1	17	3	native-1	234.537841	55.754752	
-mixed-fast1	17	4	blood-1	307.073348	48.480256	
-mixed-fast1	17	5	blood-4	235.840920	59.596800	
-mixed-fast1	17	6	blood-2	205.218499	58.511360	
-mixed-fast1	18	1	native-4	144.456522	53.301248	
-mixed-fast1	18	2	blood-1	303.119044	48.508928	
-mixed-fast1	18	3	native-2	143.515465	55.865344	
-mixed-fast1	18	4	blood-2	215.397292	58.417152	
-mixed-fast1	18	5	native-1	243.654810	56.004608	
-mixed-fast1	18	6	blood-4	234.390893	59.334656	
-mixed-fast1	19	1	native-1	246.853197	56.033280	
-mixed-fast1	19	2	native-2	140.039817	55.463936	
-mixed-fast1	19	3	blood-4	237.965549	59.133952	
-mixed-fast1	19	4	native-4	151.268373	54.849536	
-mixed-fast1	19	5	blood-2	195.506250	60.522496	
-mixed-fast1	19	6	blood-1	304.876471	48.525312	
-mixed-fast1	20	1	native-2	172.207107	55.844864	
-mixed-fast1	20	2	native-4	154.021493	53.391360	
-mixed-fast1	20	3	native-1	229.442172	55.848960	
-mixed-fast1	20	4	blood-1	306.971082	48.402432	
-mixed-fast1	20	5	blood-4	219.716495	60.289024	
-mixed-fast1	20	6	blood-2	210.199377	58.400768	
-mixed-fast1	21	1	native-4	152.959241	55.832576	
-mixed-fast1	21	2	blood-1	307.482378	48.402432	
-mixed-fast1	21	3	native-2	151.734316	56.012800	
-mixed-fast1	21	4	blood-2	215.232391	58.494976	
-mixed-fast1	21	5	native-1	232.836982	56.004608	
-mixed-fast1	21	6	blood-4	229.593584	58.929152	
-mixed-fast1	22	1	blood-1	315.641480	48.267264	
-mixed-fast1	22	2	blood-2	210.553936	58.626048	
-mixed-fast1	22	3	native-4	160.972355	53.256192	
-mixed-fast1	22	4	blood-4	228.668610	58.970112	
-mixed-fast1	22	5	native-2	148.245442	55.865344	
-mixed-fast1	22	6	native-1	217.189135	55.959552	
-mixed-fast1	23	1	blood-2	210.680071	57.864192	
-mixed-fast1	23	2	blood-4	229.487608	59.604992	
-mixed-fast1	23	3	blood-1	304.014716	48.386048	
-mixed-fast1	23	4	native-1	232.425435	55.783424	
-mixed-fast1	23	5	native-4	135.310644	55.230464	
-mixed-fast1	23	6	native-2	144.697842	55.980032	
-mixed-fast1	24	1	blood-4	239.748845	55.500800	
-mixed-fast1	24	2	native-1	232.125692	55.914496	
-mixed-fast1	24	3	blood-2	211.822704	58.343424	
-mixed-fast1	24	4	native-2	146.745208	55.967744	
-mixed-fast1	24	5	blood-1	306.084038	48.447488	
-mixed-fast1	24	6	native-4	162.901712	53.207040	
-balanced-fast1	1	1	blood-1	129.215566	31.268864	
-balanced-fast1	1	2	blood-2	96.734712	42.065920	
-balanced-fast1	1	3	native-4	54.838706	32.878592	
-balanced-fast1	1	4	blood-4	77.959941	55.234560	
-balanced-fast1	1	5	native-2	69.757367	32.292864	
-balanced-fast1	1	6	native-1	127.511979	29.564928	
-balanced-fast1	2	1	blood-2	89.224403	41.709568	
-balanced-fast1	2	2	blood-4	72.371048	55.508992	
-balanced-fast1	2	3	blood-1	122.704240	31.457280	
-balanced-fast1	2	4	native-1	113.958596	32.878592	
-balanced-fast1	2	5	native-4	55.151382	24.997888	
-balanced-fast1	2	6	native-2	67.785210	25.010176	
-balanced-fast1	3	1	blood-4	77.558722	55.640064	
-balanced-fast1	3	2	native-1	117.158150	32.030720	
-balanced-fast1	3	3	blood-2	101.537715	42.242048	
-balanced-fast1	3	4	native-2	68.599006	32.645120	
-balanced-fast1	3	5	blood-1	126.393120	31.195136	
-balanced-fast1	3	6	native-4	55.104991	32.788480	
-balanced-fast1	4	1	native-1	121.060179	28.950528	
-balanced-fast1	4	2	native-2	67.830009	24.989696	
-balanced-fast1	4	3	blood-4	80.970556	54.784000	
-balanced-fast1	4	4	native-4	52.493502	24.928256	
-balanced-fast1	4	5	blood-2	86.656528	42.119168	
-balanced-fast1	4	6	blood-1	119.122683	31.387648	
-balanced-fast1	5	1	native-2	69.855161	32.714752	
-balanced-fast1	5	2	native-4	56.863127	25.079808	
-balanced-fast1	5	3	native-1	120.012210	32.817152	
-balanced-fast1	5	4	blood-1	130.993434	31.264768	
-balanced-fast1	5	5	blood-4	76.084990	55.226368	
-balanced-fast1	5	6	blood-2	95.145188	42.405888	
-balanced-fast1	6	1	native-4	51.923014	25.018368	
-balanced-fast1	6	2	blood-1	119.413615	31.367168	
-balanced-fast1	6	3	native-2	81.166916	32.231424	
-balanced-fast1	6	4	blood-2	99.683506	42.381312	
-balanced-fast1	6	5	native-1	116.251062	32.980992	
-balanced-fast1	6	6	blood-4	71.323420	57.675776	
-balanced-fast1	7	1	native-1	115.611350	32.993280	
-balanced-fast1	7	2	native-2	69.155893	25.120768	
-balanced-fast1	7	3	blood-4	76.884945	56.061952	
-balanced-fast1	7	4	native-4	59.625763	25.112576	
-balanced-fast1	7	5	blood-2	88.978301	41.435136	
-balanced-fast1	7	6	blood-1	119.483173	31.408128	
-balanced-fast1	8	1	native-2	73.147716	32.518144	
-balanced-fast1	8	2	native-4	52.875425	25.235456	
-balanced-fast1	8	3	native-1	126.154225	29.601792	
-balanced-fast1	8	4	blood-1	128.231739	31.154176	
-balanced-fast1	8	5	blood-4	75.919884	55.582720	
-balanced-fast1	8	6	blood-2	93.874438	42.205184	
-balanced-fast1	9	1	native-4	55.259479	32.907264	
-balanced-fast1	9	2	blood-1	119.857947	31.379456	
-balanced-fast1	9	3	native-2	70.944834	33.017856	
-balanced-fast1	9	4	blood-2	90.027730	41.250816	
-balanced-fast1	9	5	native-1	121.050223	32.944128	
-balanced-fast1	9	6	blood-4	76.976496	55.230464	
-balanced-fast1	10	1	blood-1	131.751233	31.100928	
-balanced-fast1	10	2	blood-2	91.846943	42.336256	
-balanced-fast1	10	3	native-4	56.550328	32.931840	
-balanced-fast1	10	4	blood-4	73.250880	59.490304	
-balanced-fast1	10	5	native-2	63.181097	25.067520	
-balanced-fast1	10	6	native-1	117.097550	27.029504	
-balanced-fast1	11	1	blood-2	91.293468	40.570880	
-balanced-fast1	11	2	blood-4	72.703285	58.130432	
-balanced-fast1	11	3	blood-1	121.185121	31.399936	
-balanced-fast1	11	4	native-1	120.556559	32.886784	
-balanced-fast1	11	5	native-4	48.764509	24.866816	
-balanced-fast1	11	6	native-2	70.488839	24.928256	
-balanced-fast1	12	1	blood-4	72.789008	58.228736	
-balanced-fast1	12	2	native-1	113.292446	32.485376	
-balanced-fast1	12	3	blood-2	95.085464	41.246720	
-balanced-fast1	12	4	native-2	67.793486	33.067008	
-balanced-fast1	12	5	blood-1	122.256751	31.399936	
-balanced-fast1	12	6	native-4	56.436153	32.743424	
-balanced-fast1	13	1	blood-1	120.860579	31.371264	
-balanced-fast1	13	2	blood-2	94.017544	42.205184	
-balanced-fast1	13	3	native-4	59.978232	32.735232	
-balanced-fast1	13	4	blood-4	70.243644	57.294848	
-balanced-fast1	13	5	native-2	76.431069	32.157696	
-balanced-fast1	13	6	native-1	127.757266	30.453760	
-balanced-fast1	14	1	blood-2	80.579505	41.934848	
-balanced-fast1	14	2	blood-4	69.522560	59.404288	
-balanced-fast1	14	3	blood-1	120.502676	31.338496	
-balanced-fast1	14	4	native-1	133.778783	32.841728	
-balanced-fast1	14	5	native-4	49.784437	25.120768	
-balanced-fast1	14	6	native-2	75.206431	32.817152	
-balanced-fast1	15	1	blood-4	75.152713	60.379136	
-balanced-fast1	15	2	native-1	123.606117	32.886784	
-balanced-fast1	15	3	blood-2	91.906745	41.328640	
-balanced-fast1	15	4	native-2	72.801263	32.403456	
-balanced-fast1	15	5	blood-1	123.455412	31.412224	
-balanced-fast1	15	6	native-4	53.752388	32.710656	
-balanced-fast1	16	1	native-1	131.723736	28.295168	
-balanced-fast1	16	2	native-2	73.889989	32.280576	
-balanced-fast1	16	3	blood-4	70.048258	59.998208	
-balanced-fast1	16	4	native-4	56.053833	25.223168	
-balanced-fast1	16	5	blood-2	89.666439	42.217472	
-balanced-fast1	16	6	blood-1	116.230753	31.371264	
-balanced-fast1	17	1	native-2	75.649240	32.509952	
-balanced-fast1	17	2	native-4	56.941158	25.149440	
-balanced-fast1	17	3	native-1	116.751247	31.961088	
-balanced-fast1	17	4	blood-1	126.913695	31.272960	
-balanced-fast1	17	5	blood-4	77.723203	55.484416	
-balanced-fast1	17	6	blood-2	94.012096	39.677952	
-balanced-fast1	18	1	native-4	55.732410	32.468992	
-balanced-fast1	18	2	blood-1	120.460637	31.309824	
-balanced-fast1	18	3	native-2	66.984773	32.882688	
-balanced-fast1	18	4	blood-2	81.794311	40.673280	
-balanced-fast1	18	5	native-1	116.100831	32.817152	
-balanced-fast1	18	6	blood-4	75.982080	55.529472	
-balanced-fast1	19	1	native-1	111.830489	30.191616	
-balanced-fast1	19	2	native-2	68.506596	25.034752	
-balanced-fast1	19	3	blood-4	70.472270	59.244544	
-balanced-fast1	19	4	native-4	58.474180	32.796672	
-balanced-fast1	19	5	blood-2	85.705237	40.841216	
-balanced-fast1	19	6	blood-1	119.061988	31.285248	
-balanced-fast1	20	1	native-2	73.319451	32.579584	
-balanced-fast1	20	2	native-4	60.575036	32.501760	
-balanced-fast1	20	3	native-1	126.572125	32.911360	
-balanced-fast1	20	4	blood-1	123.798103	31.297536	
-balanced-fast1	20	5	blood-4	69.439167	59.109376	
-balanced-fast1	20	6	blood-2	93.206475	41.451520	
-balanced-fast1	21	1	native-4	56.388570	32.468992	
-balanced-fast1	21	2	blood-1	127.583357	31.256576	
-balanced-fast1	21	3	native-2	74.067230	32.522240	
-balanced-fast1	21	4	blood-2	99.596578	42.213376	
-balanced-fast1	21	5	native-1	113.387674	32.903168	
-balanced-fast1	21	6	blood-4	68.568794	59.850752	
-balanced-fast1	22	1	blood-1	121.649245	31.322112	
-balanced-fast1	22	2	blood-2	90.784522	42.491904	
-balanced-fast1	22	3	native-4	54.017272	32.559104	
-balanced-fast1	22	4	blood-4	76.352767	55.603200	
-balanced-fast1	22	5	native-2	76.209813	26.734592	
-balanced-fast1	22	6	native-1	121.734846	32.976896	
-balanced-fast1	23	1	blood-2	99.110273	42.225664	
-balanced-fast1	23	2	blood-4	79.515936	55.250944	
-balanced-fast1	23	3	blood-1	118.544683	31.342592	
-balanced-fast1	23	4	native-1	121.652205	32.849920	
-balanced-fast1	23	5	native-4	57.447535	32.665600	
-balanced-fast1	23	6	native-2	75.692288	32.718848	
-balanced-fast1	24	1	blood-4	70.795612	61.083648	
-balanced-fast1	24	2	native-1	124.499082	31.924224	
-balanced-fast1	24	3	blood-2	81.461040	41.648128	
-balanced-fast1	24	4	native-2	76.636134	32.784384	
-balanced-fast1	24	5	blood-1	120.006859	31.219712	
-balanced-fast1	24	6	native-4	55.426271	32.768000	
+mixed-fast0	1	1	blood-1	243.369083	52.457472	2118.415
+mixed-fast0	1	2	blood-2	169.416137	66.367488	2120.190
+mixed-fast0	1	3	native-4	114.848922	55.767040	1162.181
+mixed-fast0	1	4	blood-4	177.949829	67.833856	2120.820
+mixed-fast0	1	5	native-2	104.385500	58.081280	1162.080
+mixed-fast0	1	6	native-1	174.018058	58.159104	1162.038
+mixed-fast0	2	1	blood-2	168.853448	64.684032	2120.191
+mixed-fast0	2	2	blood-4	168.393014	67.604480	2120.629
+mixed-fast0	2	3	blood-1	238.811060	52.441088	2118.414
+mixed-fast0	2	4	native-1	187.901856	58.191872	1161.988
+mixed-fast0	2	5	native-4	100.694557	58.093568	1162.207
+mixed-fast0	2	6	native-2	105.901316	47.722496	1162.078
+mixed-fast0	3	1	blood-4	187.871849	66.793472	2120.595
+mixed-fast0	3	2	native-1	181.264871	58.220544	1161.998
+mixed-fast0	3	3	blood-2	169.227475	66.678784	2120.191
+mixed-fast0	3	4	native-2	117.364483	57.839616	1162.064
+mixed-fast0	3	5	blood-1	239.583106	52.281344	2118.414
+mixed-fast0	3	6	native-4	106.526152	47.824896	1162.203
+mixed-fast0	4	1	native-1	182.028803	57.974784	1161.938
+mixed-fast0	4	2	native-2	125.759674	58.159104	1162.062
+mixed-fast0	4	3	blood-4	180.691652	66.125824	2120.600
+mixed-fast0	4	4	native-4	115.219427	55.341056	1162.274
+mixed-fast0	4	5	blood-2	151.902794	68.173824	2120.193
+mixed-fast0	4	6	blood-1	239.482939	52.408320	2118.414
+mixed-fast0	5	1	native-2	103.641102	58.167296	1161.953
+mixed-fast0	5	2	native-4	104.496499	48.820224	1162.251
+mixed-fast0	5	3	native-1	172.397866	57.389056	1161.926
+mixed-fast0	5	4	blood-1	232.908474	52.621312	2118.415
+mixed-fast0	5	5	blood-4	184.490523	66.019328	2120.593
+mixed-fast0	5	6	blood-2	154.426287	67.522560	2120.192
+mixed-fast0	6	1	native-4	102.110668	47.767552	1162.112
+mixed-fast0	6	2	blood-1	238.786333	52.449280	2118.414
+mixed-fast0	6	3	native-2	106.694820	58.134528	1162.043
+mixed-fast0	6	4	blood-2	165.591629	66.531328	2120.193
+mixed-fast0	6	5	native-1	168.879195	58.302464	1162.006
+mixed-fast0	6	6	blood-4	175.038226	67.604480	2120.606
+mixed-fast0	7	1	native-1	167.447008	58.142720	1162.065
+mixed-fast0	7	2	native-2	124.537776	58.155008	1162.093
+mixed-fast0	7	3	blood-4	175.533053	66.777088	2120.623
+mixed-fast0	7	4	native-4	116.236743	55.685120	1162.334
+mixed-fast0	7	5	blood-2	173.560246	66.502656	2120.187
+mixed-fast0	7	6	blood-1	237.414242	52.502528	2118.414
+mixed-fast0	8	1	native-2	113.828456	58.060800	1162.058
+mixed-fast0	8	2	native-4	112.236681	47.587328	1162.122
+mixed-fast0	8	3	native-1	168.316726	58.056704	1161.942
+mixed-fast0	8	4	blood-1	232.311022	52.400128	2118.414
+mixed-fast0	8	5	blood-4	164.050970	69.017600	2120.636
+mixed-fast0	8	6	blood-2	164.991359	66.469888	2120.192
+mixed-fast0	9	1	native-4	107.407449	58.032128	1162.295
+mixed-fast0	9	2	blood-1	241.011061	52.457472	2118.414
+mixed-fast0	9	3	native-2	100.645005	58.077184	1162.073
+mixed-fast0	9	4	blood-2	152.067626	68.489216	2120.195
+mixed-fast0	9	5	native-1	179.890741	58.159104	1161.994
+mixed-fast0	9	6	blood-4	175.002205	66.822144	2120.593
+mixed-fast0	10	1	blood-1	231.183898	52.457472	2118.414
+mixed-fast0	10	2	blood-2	164.986031	66.580480	2120.191
+mixed-fast0	10	3	native-4	122.657718	55.595008	1162.277
+mixed-fast0	10	4	blood-4	169.096866	68.718592	2120.609
+mixed-fast0	10	5	native-2	118.790735	58.212352	1162.038
+mixed-fast0	10	6	native-1	164.200178	58.089472	1161.989
+mixed-fast0	11	1	blood-2	158.091937	66.637824	2120.194
+mixed-fast0	11	2	blood-4	181.240054	65.814528	2120.625
+mixed-fast0	11	3	blood-1	237.179562	52.441088	2118.414
+mixed-fast0	11	4	native-1	191.075991	57.974784	1161.957
+mixed-fast0	11	5	native-4	125.333292	58.007552	1162.161
+mixed-fast0	11	6	native-2	108.661723	57.978880	1162.042
+mixed-fast0	12	1	blood-4	166.540429	69.144576	2120.628
+mixed-fast0	12	2	native-1	165.103354	58.052608	1161.892
+mixed-fast0	12	3	blood-2	165.069558	66.560000	2120.187
+mixed-fast0	12	4	native-2	108.939519	50.765824	1162.163
+mixed-fast0	12	5	blood-1	238.416432	52.408320	2118.414
+mixed-fast0	12	6	native-4	113.336445	57.458688	1162.110
+mixed-fast0	13	1	blood-1	238.577620	52.416512	2118.414
+mixed-fast0	13	2	blood-2	164.837255	66.502656	2120.194
+mixed-fast0	13	3	native-4	105.897528	57.888768	1162.173
+mixed-fast0	13	4	blood-4	180.542014	64.806912	2120.622
+mixed-fast0	13	5	native-2	115.318038	58.032128	1162.032
+mixed-fast0	13	6	native-1	162.952370	58.163200	1161.998
+mixed-fast0	14	1	blood-2	155.774179	67.096576	2120.192
+mixed-fast0	14	2	blood-4	167.194245	68.526080	2120.608
+mixed-fast0	14	3	blood-1	235.724232	52.477952	2118.414
+mixed-fast0	14	4	native-1	178.418465	58.130432	1161.906
+mixed-fast0	14	5	native-4	109.639785	51.003392	1162.263
+mixed-fast0	14	6	native-2	110.002048	54.263808	1162.042
+mixed-fast0	15	1	blood-4	165.670067	68.411392	2120.627
+mixed-fast0	15	2	native-1	177.978925	58.114048	1162.006
+mixed-fast0	15	3	blood-2	163.716145	65.204224	2120.184
+mixed-fast0	15	4	native-2	116.025205	58.105856	1162.124
+mixed-fast0	15	5	blood-1	238.517082	52.285440	2118.414
+mixed-fast0	15	6	native-4	113.015761	58.003456	1162.236
+mixed-fast0	16	1	native-1	191.540745	58.142720	1162.024
+mixed-fast0	16	2	native-2	109.004556	58.023936	1162.025
+mixed-fast0	16	3	blood-4	181.676017	67.477504	2120.803
+mixed-fast0	16	4	native-4	116.414431	55.394304	1162.197
+mixed-fast0	16	5	blood-2	149.729119	68.440064	2120.199
+mixed-fast0	16	6	blood-1	235.840507	52.424704	2118.414
+mixed-fast0	17	1	native-2	116.681992	58.187776	1162.088
+mixed-fast0	17	2	native-4	107.335388	55.480320	1162.277
+mixed-fast0	17	3	native-1	163.410400	58.204160	1161.950
+mixed-fast0	17	4	blood-1	238.468487	52.412416	2118.414
+mixed-fast0	17	5	blood-4	178.360473	67.362816	2120.629
+mixed-fast0	17	6	blood-2	164.243331	66.461696	2120.195
+mixed-fast0	18	1	native-4	108.858954	58.175488	1162.140
+mixed-fast0	18	2	blood-1	234.381524	52.449280	2118.414
+mixed-fast0	18	3	native-2	99.944404	57.896960	1162.159
+mixed-fast0	18	4	blood-2	157.610665	66.752512	2120.184
+mixed-fast0	18	5	native-1	162.333399	58.134528	1161.977
+mixed-fast0	18	6	blood-4	172.349090	66.924544	2120.597
+mixed-fast0	19	1	native-1	171.143356	58.126336	1162.044
+mixed-fast0	19	2	native-2	121.694725	55.721984	1162.029
+mixed-fast0	19	3	blood-4	175.246758	69.857280	2120.607
+mixed-fast0	19	4	native-4	114.040516	50.614272	1162.173
+mixed-fast0	19	5	blood-2	156.997380	66.940928	2120.184
+mixed-fast0	19	6	blood-1	237.226123	52.473856	2118.414
+mixed-fast0	20	1	native-2	99.975751	57.982976	1162.111
+mixed-fast0	20	2	native-4	114.242117	58.073088	1162.276
+mixed-fast0	20	3	native-1	158.243424	58.142720	1162.079
+mixed-fast0	20	4	blood-1	234.957721	52.391936	2118.414
+mixed-fast0	20	5	blood-4	183.528624	67.784704	2120.616
+mixed-fast0	20	6	blood-2	165.062495	66.363392	2120.192
+mixed-fast0	21	1	native-4	103.682165	58.138624	1162.256
+mixed-fast0	21	2	blood-1	235.012978	52.457472	2118.414
+mixed-fast0	21	3	native-2	127.102484	58.138624	1162.050
+mixed-fast0	21	4	blood-2	165.518719	65.544192	2120.186
+mixed-fast0	21	5	native-1	187.296208	58.200064	1161.983
+mixed-fast0	21	6	blood-4	160.137657	69.459968	2120.619
+mixed-fast0	22	1	blood-1	240.115375	52.391936	2118.414
+mixed-fast0	22	2	blood-2	166.748522	66.449408	2120.196
+mixed-fast0	22	3	native-4	117.234073	55.693312	1162.261
+mixed-fast0	22	4	blood-4	184.343998	66.179072	2120.594
+mixed-fast0	22	5	native-2	111.908546	58.224640	1162.072
+mixed-fast0	22	6	native-1	175.542861	58.032128	1161.912
+mixed-fast0	23	1	blood-2	154.222424	67.031040	2120.198
+mixed-fast0	23	2	blood-4	180.057131	67.006464	2120.609
+mixed-fast0	23	3	blood-1	242.491292	52.428800	2118.414
+mixed-fast0	23	4	native-1	174.571375	58.343424	1162.001
+mixed-fast0	23	5	native-4	111.423766	58.048512	1162.308
+mixed-fast0	23	6	native-2	115.193287	58.064896	1162.050
+mixed-fast0	24	1	blood-4	175.699835	66.256896	2120.623
+mixed-fast0	24	2	native-1	170.314348	58.281984	1162.006
+mixed-fast0	24	3	blood-2	148.259052	67.915776	2120.187
+mixed-fast0	24	4	native-2	101.907272	58.044416	1161.977
+mixed-fast0	24	5	blood-1	235.779440	52.477952	2118.414
+mixed-fast0	24	6	native-4	110.018435	47.763456	1162.206
+balanced-fast0	1	1	blood-1	105.093324	35.495936	908.940
+balanced-fast0	1	2	blood-2	69.256850	50.368512	909.476
+balanced-fast0	1	3	native-4	44.862143	37.212160	532.731
+balanced-fast0	1	4	blood-4	57.887382	73.617408	909.717
+balanced-fast0	1	5	native-2	53.042456	29.229056	532.724
+balanced-fast0	1	6	native-1	90.806039	37.199872	532.721
+balanced-fast0	2	1	blood-2	61.469106	50.085888	909.454
+balanced-fast0	2	2	blood-4	59.698513	71.176192	909.719
+balanced-fast0	2	3	blood-1	102.503899	35.233792	908.940
+balanced-fast0	2	4	native-1	97.401638	37.175296	532.634
+balanced-fast0	2	5	native-4	44.344639	29.478912	532.921
+balanced-fast0	2	6	native-2	52.327828	29.507584	532.786
+balanced-fast0	3	1	blood-4	57.813178	74.383360	909.746
+balanced-fast0	3	2	native-1	94.095218	29.483008	532.639
+balanced-fast0	3	3	blood-2	69.782541	49.377280	909.473
+balanced-fast0	3	4	native-2	54.429933	36.831232	532.766
+balanced-fast0	3	5	blood-1	98.562120	35.299328	908.940
+balanced-fast0	3	6	native-4	44.844126	29.483008	532.963
+balanced-fast0	4	1	native-1	95.361533	29.335552	532.663
+balanced-fast0	4	2	native-2	51.614825	29.614080	532.793
+balanced-fast0	4	3	blood-4	58.153302	72.663040	909.757
+balanced-fast0	4	4	native-4	44.170484	29.605888	532.950
+balanced-fast0	4	5	blood-2	71.187470	49.311744	909.476
+balanced-fast0	4	6	blood-1	96.124772	35.414016	908.940
+balanced-fast0	5	1	native-2	51.883280	37.281792	532.704
+balanced-fast0	5	2	native-4	37.767886	29.552640	532.922
+balanced-fast0	5	3	native-1	88.731847	37.388288	532.634
+balanced-fast0	5	4	blood-1	106.437773	35.487744	908.940
+balanced-fast0	5	5	blood-4	53.948276	75.128832	909.717
+balanced-fast0	5	6	blood-2	71.174107	50.491392	909.454
+balanced-fast0	6	1	native-4	42.352882	32.346112	532.790
+balanced-fast0	6	2	blood-1	97.957834	35.397632	908.940
+balanced-fast0	6	3	native-2	53.426013	36.036608	532.742
+balanced-fast0	6	4	blood-2	71.781031	50.593792	909.454
+balanced-fast0	6	5	native-1	92.963139	37.179392	532.635
+balanced-fast0	6	6	blood-4	51.293655	76.091392	909.747
+balanced-fast0	7	1	native-1	93.330808	30.449664	532.701
+balanced-fast0	7	2	native-2	52.437438	29.425664	532.836
+balanced-fast0	7	3	blood-4	55.469761	72.658944	909.747
+balanced-fast0	7	4	native-4	45.180753	29.552640	532.967
+balanced-fast0	7	5	blood-2	70.750673	49.414144	909.473
+balanced-fast0	7	6	blood-1	96.362053	35.254272	908.940
+balanced-fast0	8	1	native-2	57.267261	37.314560	532.655
+balanced-fast0	8	2	native-4	45.393901	36.945920	532.940
+balanced-fast0	8	3	native-1	85.297138	33.374208	532.682
+balanced-fast0	8	4	blood-1	99.561354	35.270656	908.940
+balanced-fast0	8	5	blood-4	56.377424	74.551296	909.718
+balanced-fast0	8	6	blood-2	72.384550	50.434048	909.476
+balanced-fast0	9	1	native-4	44.356091	37.216256	532.945
+balanced-fast0	9	2	blood-1	99.444129	35.315712	908.940
+balanced-fast0	9	3	native-2	50.479881	37.216256	532.805
+balanced-fast0	9	4	blood-2	72.664386	48.926720	909.476
+balanced-fast0	9	5	native-1	90.768087	37.183488	532.659
+balanced-fast0	9	6	blood-4	53.720647	75.165696	909.746
+balanced-fast0	10	1	blood-1	96.409786	35.348480	908.940
+balanced-fast0	10	2	blood-2	69.152093	50.245632	909.473
+balanced-fast0	10	3	native-4	39.546412	37.269504	532.854
+balanced-fast0	10	4	blood-4	57.275475	72.462336	909.747
+balanced-fast0	10	5	native-2	52.369187	29.278208	532.776
+balanced-fast0	10	6	native-1	92.304220	29.339648	532.631
+balanced-fast0	11	1	blood-2	64.402551	49.684480	909.476
+balanced-fast0	11	2	blood-4	61.644762	71.548928	909.757
+balanced-fast0	11	3	blood-1	94.887065	35.311616	908.940
+balanced-fast0	11	4	native-1	96.662154	37.302272	532.697
+balanced-fast0	11	5	native-4	41.919873	29.065216	532.895
+balanced-fast0	11	6	native-2	53.208210	29.458432	532.638
+balanced-fast0	12	1	blood-4	58.266850	73.801728	909.716
+balanced-fast0	12	2	native-1	87.070107	29.364224	532.661
+balanced-fast0	12	3	blood-2	69.839380	49.446912	909.454
+balanced-fast0	12	4	native-2	55.586591	37.355520	532.840
+balanced-fast0	12	5	blood-1	95.549555	35.131392	908.940
+balanced-fast0	12	6	native-4	40.112410	29.356032	532.737
+balanced-fast0	13	1	blood-1	102.782799	35.139584	908.940
+balanced-fast0	13	2	blood-2	71.672004	50.401280	909.451
+balanced-fast0	13	3	native-4	39.165515	37.081088	532.972
+balanced-fast0	13	4	blood-4	56.217515	75.161600	909.719
+balanced-fast0	13	5	native-2	52.478601	37.478400	532.802
+balanced-fast0	13	6	native-1	91.652558	29.376512	532.646
+balanced-fast0	14	1	blood-2	73.336319	50.270208	909.454
+balanced-fast0	14	2	blood-4	58.330513	74.162176	909.717
+balanced-fast0	14	3	blood-1	96.927702	35.418112	908.940
+balanced-fast0	14	4	native-1	91.498995	37.625856	532.660
+balanced-fast0	14	5	native-4	42.876221	29.478912	532.812
+balanced-fast0	14	6	native-2	47.495522	29.315072	532.602
+balanced-fast0	15	1	blood-4	54.631045	76.967936	909.718
+balanced-fast0	15	2	native-1	91.223282	29.409280	532.566
+balanced-fast0	15	3	blood-2	72.582669	50.548736	909.476
+balanced-fast0	15	4	native-2	56.806277	37.281792	532.770
+balanced-fast0	15	5	blood-1	95.229409	35.250176	908.941
+balanced-fast0	15	6	native-4	42.586632	29.650944	532.743
+balanced-fast0	16	1	native-1	91.830908	37.199872	532.595
+balanced-fast0	16	2	native-2	49.125243	29.507584	532.750
+balanced-fast0	16	3	blood-4	57.530578	70.836224	909.754
+balanced-fast0	16	4	native-4	43.894066	29.446144	532.809
+balanced-fast0	16	5	blood-2	71.483062	49.446912	909.454
+balanced-fast0	16	6	blood-1	94.595651	35.409920	908.941
+balanced-fast0	17	1	native-2	52.533896	37.154816	532.847
+balanced-fast0	17	2	native-4	40.321057	29.548544	532.949
+balanced-fast0	17	3	native-1	88.384691	29.380608	532.680
+balanced-fast0	17	4	blood-1	98.621026	35.332096	908.940
+balanced-fast0	17	5	blood-4	51.126210	74.747904	909.747
+balanced-fast0	17	6	blood-2	62.272807	49.672192	909.476
+balanced-fast0	18	1	native-4	41.746766	35.446784	532.942
+balanced-fast0	18	2	blood-1	96.416157	35.459072	908.940
+balanced-fast0	18	3	native-2	53.968571	37.187584	532.883
+balanced-fast0	18	4	blood-2	71.849533	50.491392	909.476
+balanced-fast0	18	5	native-1	96.011590	37.146624	532.674
+balanced-fast0	18	6	blood-4	53.152643	75.431936	909.747
+balanced-fast0	19	1	native-1	97.843066	30.224384	532.612
+balanced-fast0	19	2	native-2	49.885419	37.285888	532.812
+balanced-fast0	19	3	blood-4	57.528857	72.175616	909.742
+balanced-fast0	19	4	native-4	40.624629	29.483008	532.840
+balanced-fast0	19	5	blood-2	68.970310	49.582080	909.473
+balanced-fast0	19	6	blood-1	100.324900	35.356672	908.940
+balanced-fast0	20	1	native-2	51.939583	37.122048	532.790
+balanced-fast0	20	2	native-4	41.827557	29.429760	532.930
+balanced-fast0	20	3	native-1	89.715712	29.429760	532.642
+balanced-fast0	20	4	blood-1	106.167334	35.389440	908.940
+balanced-fast0	20	5	blood-4	53.571247	76.349440	909.718
+balanced-fast0	20	6	blood-2	70.132752	49.389568	909.476
+balanced-fast0	21	1	native-4	42.568413	37.359616	532.859
+balanced-fast0	21	2	blood-1	96.440677	35.299328	908.940
+balanced-fast0	21	3	native-2	50.520028	37.085184	532.840
+balanced-fast0	21	4	blood-2	62.652549	49.778688	909.454
+balanced-fast0	21	5	native-1	91.718016	29.306880	532.658
+balanced-fast0	21	6	blood-4	50.593206	76.476416	909.718
+balanced-fast0	22	1	blood-1	95.830711	35.414016	908.940
+balanced-fast0	22	2	blood-2	69.678789	50.180096	909.473
+balanced-fast0	22	3	native-4	41.260809	33.292288	532.855
+balanced-fast0	22	4	blood-4	57.448581	73.359360	909.748
+balanced-fast0	22	5	native-2	53.139811	29.454336	532.546
+balanced-fast0	22	6	native-1	89.391721	29.413376	532.668
+balanced-fast0	23	1	blood-2	68.666553	49.426432	909.476
+balanced-fast0	23	2	blood-4	53.680088	73.367552	909.747
+balanced-fast0	23	3	blood-1	99.929671	35.217408	908.940
+balanced-fast0	23	4	native-1	83.492993	37.306368	532.681
+balanced-fast0	23	5	native-4	43.151432	29.683712	532.835
+balanced-fast0	23	6	native-2	47.766828	29.351936	532.859
+balanced-fast0	24	1	blood-4	54.761299	75.173888	909.745
+balanced-fast0	24	2	native-1	98.914995	32.620544	532.645
+balanced-fast0	24	3	blood-2	67.183588	49.594368	909.451
+balanced-fast0	24	4	native-2	54.893192	37.351424	532.820
+balanced-fast0	24	5	blood-1	96.222553	35.512320	908.940
+balanced-fast0	24	6	native-4	43.812892	37.560320	532.988
+mixed-fast1	1	1	blood-1	231.533309	48.291840	2102.430
+mixed-fast1	1	2	blood-2	155.766515	58.277888	2104.213
+mixed-fast1	1	3	native-4	108.783203	53.194752	1139.882
+mixed-fast1	1	4	blood-4	175.004604	60.723200	2104.653
+mixed-fast1	1	5	native-2	103.736986	55.853056	1139.835
+mixed-fast1	1	6	native-1	162.238318	55.906304	1139.636
+mixed-fast1	2	1	blood-2	150.082680	59.928576	2104.206
+mixed-fast1	2	2	blood-4	169.931504	59.293696	2104.645
+mixed-fast1	2	3	blood-1	230.819972	48.328704	2102.430
+mixed-fast1	2	4	native-1	161.870726	55.943168	1139.618
+mixed-fast1	2	5	native-4	115.998020	53.383168	1139.788
+mixed-fast1	2	6	native-2	115.064725	56.000512	1139.763
+mixed-fast1	3	1	blood-4	174.545757	59.322368	2104.634
+mixed-fast1	3	2	native-1	168.884522	56.016896	1139.610
+mixed-fast1	3	3	blood-2	145.904545	60.010496	2104.206
+mixed-fast1	3	4	native-2	98.608624	55.828480	1139.670
+mixed-fast1	3	5	blood-1	231.065935	48.357376	2102.430
+mixed-fast1	3	6	native-4	105.578155	53.166080	1139.922
+mixed-fast1	4	1	native-1	178.938148	55.885824	1139.591
+mixed-fast1	4	2	native-2	99.673769	55.775232	1139.688
+mixed-fast1	4	3	blood-4	181.967746	58.093568	2104.625
+mixed-fast1	4	4	native-4	121.746566	53.268480	1139.887
+mixed-fast1	4	5	blood-2	161.517294	55.623680	2104.198
+mixed-fast1	4	6	blood-1	230.607297	48.361472	2102.430
+mixed-fast1	5	1	native-2	102.611974	55.750656	1139.715
+mixed-fast1	5	2	native-4	125.294882	53.428224	1139.737
+mixed-fast1	5	3	native-1	165.280617	55.996416	1139.648
+mixed-fast1	5	4	blood-1	233.275924	48.398336	2102.430
+mixed-fast1	5	5	blood-4	168.133848	59.146240	2104.617
+mixed-fast1	5	6	blood-2	155.583672	59.142144	2104.209
+mixed-fast1	6	1	native-4	108.229884	45.481984	1139.886
+mixed-fast1	6	2	blood-1	234.528030	48.316416	2102.430
+mixed-fast1	6	3	native-2	100.935390	45.580288	1139.667
+mixed-fast1	6	4	blood-2	151.155817	59.138048	2104.210
+mixed-fast1	6	5	native-1	183.992825	55.693312	1139.630
+mixed-fast1	6	6	blood-4	162.380346	60.497920	2104.622
+mixed-fast1	7	1	native-1	165.032162	55.918592	1139.522
+mixed-fast1	7	2	native-2	112.759736	55.779328	1139.671
+mixed-fast1	7	3	blood-4	169.112780	58.896384	2104.618
+mixed-fast1	7	4	native-4	112.886207	55.816192	1139.789
+mixed-fast1	7	5	blood-2	159.939884	58.511360	2104.207
+mixed-fast1	7	6	blood-1	232.101434	48.463872	2102.430
+mixed-fast1	8	1	native-2	120.478419	55.848960	1139.677
+mixed-fast1	8	2	native-4	110.329630	53.465088	1139.949
+mixed-fast1	8	3	native-1	181.469242	55.791616	1139.575
+mixed-fast1	8	4	blood-1	230.697803	48.422912	2102.430
+mixed-fast1	8	5	blood-4	175.805857	60.063744	2104.643
+mixed-fast1	8	6	blood-2	157.007163	58.470400	2104.206
+mixed-fast1	9	1	native-4	113.656407	53.309440	1139.910
+mixed-fast1	9	2	blood-1	232.740761	48.418816	2102.430
+mixed-fast1	9	3	native-2	115.918704	55.877632	1139.678
+mixed-fast1	9	4	blood-2	157.934537	58.441728	2104.208
+mixed-fast1	9	5	native-1	160.726137	55.742464	1139.577
+mixed-fast1	9	6	blood-4	179.066599	57.765888	2104.629
+mixed-fast1	10	1	blood-1	232.520863	48.361472	2102.431
+mixed-fast1	10	2	blood-2	151.608725	58.458112	2104.194
+mixed-fast1	10	3	native-4	105.696764	55.906304	1139.903
+mixed-fast1	10	4	blood-4	164.532432	59.502592	2104.652
+mixed-fast1	10	5	native-2	108.765020	53.358592	1139.687
+mixed-fast1	10	6	native-1	183.676346	55.988224	1139.552
+mixed-fast1	11	1	blood-2	162.411539	57.810944	2104.205
+mixed-fast1	11	2	blood-4	178.429556	56.754176	2104.637
+mixed-fast1	11	3	blood-1	234.530656	48.500736	2102.430
+mixed-fast1	11	4	native-1	169.754223	55.832576	1139.545
+mixed-fast1	11	5	native-4	96.267175	55.934976	1139.939
+mixed-fast1	11	6	native-2	124.017346	55.816192	1139.808
+mixed-fast1	12	1	blood-4	174.098880	59.793408	2104.652
+mixed-fast1	12	2	native-1	165.261254	55.914496	1139.647
+mixed-fast1	12	3	blood-2	157.603058	55.844864	2104.196
+mixed-fast1	12	4	native-2	110.213896	55.717888	1139.702
+mixed-fast1	12	5	blood-1	233.582003	48.500736	2102.430
+mixed-fast1	12	6	native-4	108.981526	55.955456	1139.878
+mixed-fast1	13	1	blood-1	234.406024	48.484352	2102.430
+mixed-fast1	13	2	blood-2	164.730715	58.392576	2104.207
+mixed-fast1	13	3	native-4	116.071887	55.164928	1139.801
+mixed-fast1	13	4	blood-4	171.447664	58.871808	2104.610
+mixed-fast1	13	5	native-2	97.891050	55.980032	1139.808
+mixed-fast1	13	6	native-1	167.605851	55.980032	1139.528
+mixed-fast1	14	1	blood-2	146.280478	58.683392	2104.206
+mixed-fast1	14	2	blood-4	169.946305	59.604992	2104.651
+mixed-fast1	14	3	blood-1	241.887697	48.308224	2102.430
+mixed-fast1	14	4	native-1	184.487571	55.902208	1139.694
+mixed-fast1	14	5	native-4	118.298189	53.178368	1139.789
+mixed-fast1	14	6	native-2	121.372657	55.095296	1139.788
+mixed-fast1	15	1	blood-4	169.063379	59.342848	2104.643
+mixed-fast1	15	2	native-1	177.680126	55.926784	1139.654
+mixed-fast1	15	3	blood-2	154.870258	58.245120	2104.209
+mixed-fast1	15	4	native-2	119.388276	55.296000	1139.712
+mixed-fast1	15	5	blood-1	228.569854	48.422912	2102.430
+mixed-fast1	15	6	native-4	104.449137	53.403648	1139.972
+mixed-fast1	16	1	native-1	181.958765	55.803904	1139.579
+mixed-fast1	16	2	native-2	116.202035	55.672832	1139.770
+mixed-fast1	16	3	blood-4	174.849417	59.449344	2104.649
+mixed-fast1	16	4	native-4	119.686818	55.390208	1139.880
+mixed-fast1	16	5	blood-2	142.809926	60.059648	2104.209
+mixed-fast1	16	6	blood-1	232.368266	48.357376	2102.430
+mixed-fast1	17	1	native-2	113.392726	53.248000	1139.773
+mixed-fast1	17	2	native-4	111.141354	53.579776	1139.857
+mixed-fast1	17	3	native-1	175.086869	55.914496	1139.637
+mixed-fast1	17	4	blood-1	232.767002	48.345088	2102.430
+mixed-fast1	17	5	blood-4	166.212730	58.871808	2104.652
+mixed-fast1	17	6	blood-2	160.058412	58.310656	2104.210
+mixed-fast1	18	1	native-4	113.580781	55.779328	1139.664
+mixed-fast1	18	2	blood-1	233.132693	48.504832	2102.430
+mixed-fast1	18	3	native-2	106.554021	55.828480	1139.799
+mixed-fast1	18	4	blood-2	157.659573	56.320000	2104.201
+mixed-fast1	18	5	native-1	176.831816	55.771136	1139.728
+mixed-fast1	18	6	blood-4	168.661602	58.531840	2104.607
+mixed-fast1	19	1	native-1	185.678272	55.955456	1139.542
+mixed-fast1	19	2	native-2	104.164868	45.490176	1139.694
+mixed-fast1	19	3	blood-4	172.851624	59.478016	2104.602
+mixed-fast1	19	4	native-4	108.544623	55.959552	1139.939
+mixed-fast1	19	5	blood-2	158.886915	56.217600	2104.197
+mixed-fast1	19	6	blood-1	234.364570	48.406528	2102.430
+mixed-fast1	20	1	native-2	123.789508	55.947264	1139.747
+mixed-fast1	20	2	native-4	120.947944	53.485568	1139.809
+mixed-fast1	20	3	native-1	162.343185	55.959552	1139.531
+mixed-fast1	20	4	blood-1	227.678542	48.328704	2102.431
+mixed-fast1	20	5	blood-4	178.166271	57.602048	2104.601
+mixed-fast1	20	6	blood-2	158.619873	58.523648	2104.206
+mixed-fast1	21	1	native-4	110.686664	55.836672	1139.789
+mixed-fast1	21	2	blood-1	231.791388	48.320512	2102.430
+mixed-fast1	21	3	native-2	106.254135	55.873536	1139.642
+mixed-fast1	21	4	blood-2	162.725244	58.474496	2104.209
+mixed-fast1	21	5	native-1	164.918827	55.980032	1139.635
+mixed-fast1	21	6	blood-4	170.302805	59.645952	2104.628
+mixed-fast1	22	1	blood-1	233.836255	48.394240	2102.430
+mixed-fast1	22	2	blood-2	158.601698	58.212352	2104.204
+mixed-fast1	22	3	native-4	107.121480	53.559296	1139.838
+mixed-fast1	22	4	blood-4	172.638401	60.133376	2104.650
+mixed-fast1	22	5	native-2	115.537398	55.996416	1139.783
+mixed-fast1	22	6	native-1	162.346711	55.877632	1139.566
+mixed-fast1	23	1	blood-2	159.220461	57.876480	2104.207
+mixed-fast1	23	2	blood-4	178.781519	56.127488	2104.629
+mixed-fast1	23	3	blood-1	232.060009	48.308224	2102.430
+mixed-fast1	23	4	native-1	173.658346	55.705600	1139.520
+mixed-fast1	23	5	native-4	101.540446	55.394304	1139.808
+mixed-fast1	23	6	native-2	105.789511	55.902208	1139.684
+mixed-fast1	24	1	blood-4	158.784009	61.071360	2104.642
+mixed-fast1	24	2	native-1	167.905679	55.922688	1139.661
+mixed-fast1	24	3	blood-2	163.012281	57.782272	2104.206
+mixed-fast1	24	4	native-2	123.383166	55.721984	1139.818
+mixed-fast1	24	5	blood-1	231.588227	48.304128	2102.430
+mixed-fast1	24	6	native-4	118.113819	55.808000	1139.888
+balanced-fast1	1	1	blood-1	96.519783	31.399936	930.675
+balanced-fast1	1	2	blood-2	69.852071	42.205184	931.211
+balanced-fast1	1	3	native-4	41.044558	32.997376	521.232
+balanced-fast1	1	4	blood-4	54.680686	59.387904	931.405
+balanced-fast1	1	5	native-2	50.631083	32.714752	521.071
+balanced-fast1	1	6	native-1	86.230448	32.837632	520.986
+balanced-fast1	2	1	blood-2	67.960258	41.316352	931.211
+balanced-fast1	2	2	blood-4	53.140238	56.119296	931.453
+balanced-fast1	2	3	blood-1	93.150597	31.252480	930.675
+balanced-fast1	2	4	native-1	83.301822	32.862208	520.998
+balanced-fast1	2	5	native-4	42.374902	25.063424	521.149
+balanced-fast1	2	6	native-2	54.606358	33.009664	521.080
+balanced-fast1	3	1	blood-4	56.317743	55.201792	931.483
+balanced-fast1	3	2	native-1	86.795658	27.164672	520.967
+balanced-fast1	3	3	blood-2	63.308841	41.472000	931.189
+balanced-fast1	3	4	native-2	53.507345	32.468992	520.957
+balanced-fast1	3	5	blood-1	95.903684	31.170560	930.675
+balanced-fast1	3	6	native-4	40.846278	32.702464	521.246
+balanced-fast1	4	1	native-1	94.707009	32.903168	520.977
+balanced-fast1	4	2	native-2	52.755144	27.996160	521.151
+balanced-fast1	4	3	blood-4	51.519422	61.116416	931.490
+balanced-fast1	4	4	native-4	38.523784	24.739840	520.983
+balanced-fast1	4	5	blood-2	61.479635	41.861120	931.211
+balanced-fast1	4	6	blood-1	99.042105	31.244288	930.676
+balanced-fast1	5	1	native-2	54.372317	32.628736	520.964
+balanced-fast1	5	2	native-4	38.139207	25.260032	521.265
+balanced-fast1	5	3	native-1	86.565478	26.255360	520.953
+balanced-fast1	5	4	blood-1	95.325267	31.383552	930.675
+balanced-fast1	5	5	blood-4	57.005951	58.007552	931.481
+balanced-fast1	5	6	blood-2	60.949318	41.840640	931.189
+balanced-fast1	6	1	native-4	38.937601	25.063424	521.168
+balanced-fast1	6	2	blood-1	98.637303	31.481856	930.675
+balanced-fast1	6	3	native-2	48.670184	26.578944	520.934
+balanced-fast1	6	4	blood-2	63.171629	41.578496	931.211
+balanced-fast1	6	5	native-1	89.274638	32.894976	521.005
+balanced-fast1	6	6	blood-4	48.572300	59.965440	931.482
+balanced-fast1	7	1	native-1	87.935613	29.274112	520.984
+balanced-fast1	7	2	native-2	51.149298	32.931840	521.107
+balanced-fast1	7	3	blood-4	53.166612	57.671680	931.482
+balanced-fast1	7	4	native-4	40.716855	25.247744	521.172
+balanced-fast1	7	5	blood-2	71.250096	41.766912	931.211
+balanced-fast1	7	6	blood-1	93.323275	31.268864	930.675
+balanced-fast1	8	1	native-2	52.153266	32.727040	521.086
+balanced-fast1	8	2	native-4	43.565021	33.099776	521.151
+balanced-fast1	8	3	native-1	84.464244	32.817152	520.969
+balanced-fast1	8	4	blood-1	99.540356	31.174656	930.675
+balanced-fast1	8	5	blood-4	58.723627	59.154432	931.484
+balanced-fast1	8	6	blood-2	69.535152	40.792064	931.211
+balanced-fast1	9	1	native-4	44.021930	32.608256	521.267
+balanced-fast1	9	2	blood-1	95.246072	31.232000	930.675
+balanced-fast1	9	3	native-2	52.848969	32.960512	521.147
+balanced-fast1	9	4	blood-2	62.379252	42.151936	931.211
+balanced-fast1	9	5	native-1	98.252795	32.903168	520.938
+balanced-fast1	9	6	blood-4	59.596490	55.767040	931.452
+balanced-fast1	10	1	blood-1	99.367920	31.145984	930.675
+balanced-fast1	10	2	blood-2	69.410264	42.307584	931.208
+balanced-fast1	10	3	native-4	37.175183	32.894976	521.021
+balanced-fast1	10	4	blood-4	54.751730	57.528320	931.453
+balanced-fast1	10	5	native-2	50.775011	25.096192	521.141
+balanced-fast1	10	6	native-1	91.658889	31.154176	520.944
+balanced-fast1	11	1	blood-2	69.007729	41.463808	931.211
+balanced-fast1	11	2	blood-4	53.189517	58.068992	931.482
+balanced-fast1	11	3	blood-1	101.622011	31.416320	930.675
+balanced-fast1	11	4	native-1	91.898880	32.976896	520.965
+balanced-fast1	11	5	native-4	37.042846	25.014272	520.988
+balanced-fast1	11	6	native-2	49.005850	29.528064	521.131
+balanced-fast1	12	1	blood-4	53.682817	55.439360	931.453
+balanced-fast1	12	2	native-1	95.638777	24.985600	520.925
+balanced-fast1	12	3	blood-2	62.625861	41.771008	931.189
+balanced-fast1	12	4	native-2	52.104810	32.882688	521.151
+balanced-fast1	12	5	blood-1	95.810269	31.350784	930.675
+balanced-fast1	12	6	native-4	41.208545	32.772096	521.081
+balanced-fast1	13	1	blood-1	95.249973	31.100928	930.675
+balanced-fast1	13	2	blood-2	71.419820	42.278912	931.189
+balanced-fast1	13	3	native-4	41.260648	33.083392	521.243
+balanced-fast1	13	4	blood-4	56.920283	56.840192	931.452
+balanced-fast1	13	5	native-2	52.243807	25.219072	521.126
+balanced-fast1	13	6	native-1	83.102685	32.989184	520.993
+balanced-fast1	14	1	blood-2	73.153183	42.123264	931.189
+balanced-fast1	14	2	blood-4	55.101598	59.326464	931.481
+balanced-fast1	14	3	blood-1	96.351497	31.334400	930.675
+balanced-fast1	14	4	native-1	86.413632	32.972800	520.970
+balanced-fast1	14	5	native-4	40.352866	25.116672	521.158
+balanced-fast1	14	6	native-2	53.680004	25.108480	521.031
+balanced-fast1	15	1	blood-4	48.554209	62.382080	931.480
+balanced-fast1	15	2	native-1	94.861482	26.144768	520.807
+balanced-fast1	15	3	blood-2	65.563082	41.287680	931.211
+balanced-fast1	15	4	native-2	53.907833	33.021952	521.146
+balanced-fast1	15	5	blood-1	92.916689	31.391744	930.675
+balanced-fast1	15	6	native-4	44.310394	32.911360	521.275
+balanced-fast1	16	1	native-1	78.432599	32.849920	520.999
+balanced-fast1	16	2	native-2	49.411905	25.231360	521.101
+balanced-fast1	16	3	blood-4	58.547664	58.253312	931.500
+balanced-fast1	16	4	native-4	40.458818	25.563136	521.036
+balanced-fast1	16	5	blood-2	63.343704	41.578496	931.189
+balanced-fast1	16	6	blood-1	95.957102	31.277056	930.675
+balanced-fast1	17	1	native-2	50.750756	33.026048	521.100
+balanced-fast1	17	2	native-4	41.822497	24.981504	521.140
+balanced-fast1	17	3	native-1	97.331410	31.039488	520.943
+balanced-fast1	17	4	blood-1	94.926910	31.334400	930.675
+balanced-fast1	17	5	blood-4	54.739209	56.492032	931.482
+balanced-fast1	17	6	blood-2	72.258057	42.225664	931.208
+balanced-fast1	18	1	native-4	41.286103	33.067008	521.184
+balanced-fast1	18	2	blood-1	96.606440	31.404032	930.675
+balanced-fast1	18	3	native-2	51.438235	31.956992	521.135
+balanced-fast1	18	4	blood-2	67.002126	41.857024	931.189
+balanced-fast1	18	5	native-1	86.972645	32.940032	521.020
+balanced-fast1	18	6	blood-4	52.126854	58.912768	931.453
+balanced-fast1	19	1	native-1	89.933303	32.989184	520.985
+balanced-fast1	19	2	native-2	52.044432	24.993792	521.107
+balanced-fast1	19	3	blood-4	56.876766	58.662912	931.481
+balanced-fast1	19	4	native-4	36.066565	28.807168	521.131
+balanced-fast1	19	5	blood-2	64.583516	40.513536	931.211
+balanced-fast1	19	6	blood-1	98.318445	31.178752	930.675
+balanced-fast1	20	1	native-2	56.401505	32.759808	520.927
+balanced-fast1	20	2	native-4	37.508969	25.198592	521.267
+balanced-fast1	20	3	native-1	96.310961	29.118464	521.002
+balanced-fast1	20	4	blood-1	98.110617	31.440896	930.675
+balanced-fast1	20	5	blood-4	54.327740	55.521280	931.454
+balanced-fast1	20	6	blood-2	68.464655	41.283584	931.189
+balanced-fast1	21	1	native-4	44.067458	33.013760	521.162
+balanced-fast1	21	2	blood-1	99.578004	31.363072	930.675
+balanced-fast1	21	3	native-2	51.425520	32.874496	521.106
+balanced-fast1	21	4	blood-2	69.100662	41.496576	931.211
+balanced-fast1	21	5	native-1	95.269872	26.238976	520.946
+balanced-fast1	21	6	blood-4	49.278786	58.376192	931.453
+balanced-fast1	22	1	blood-1	93.138010	31.367168	930.675
+balanced-fast1	22	2	blood-2	68.409121	42.299392	931.211
+balanced-fast1	22	3	native-4	39.856518	32.911360	521.166
+balanced-fast1	22	4	blood-4	51.143598	61.788160	931.453
+balanced-fast1	22	5	native-2	51.779492	32.481280	520.922
+balanced-fast1	22	6	native-1	92.393690	26.357760	520.975
+balanced-fast1	23	1	blood-2	68.438055	41.181184	931.211
+balanced-fast1	23	2	blood-4	54.840364	55.656448	931.454
+balanced-fast1	23	3	blood-1	97.884855	31.260672	930.675
+balanced-fast1	23	4	native-1	86.758311	32.894976	521.005
+balanced-fast1	23	5	native-4	38.163557	25.108480	521.273
+balanced-fast1	23	6	native-2	52.439531	25.088000	521.127
+balanced-fast1	24	1	blood-4	58.574854	57.069568	931.482
+balanced-fast1	24	2	native-1	98.014666	32.882688	520.957
+balanced-fast1	24	3	blood-2	69.953477	41.512960	931.211
+balanced-fast1	24	4	native-2	48.056396	31.113216	521.075
+balanced-fast1	24	5	blood-1	104.734176	31.395840	930.675
+balanced-fast1	24	6	native-4	41.535198	24.936448	521.154

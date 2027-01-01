@@ -1,769 +1,769 @@
 project	round	position	engine	ms	peak_MB	million_instructions
-jsonc	1	1	tsrs	17.221504	19.574784	
-jsonc	1	2	tsrs-fast	20.338160	19.972096	
-jsonc	1	3	node-wasm	347.520504	140.931072	
-jsonc	1	4	node-wasm-fast	342.584344	135.651328	
-jsonc	2	1	tsrs-fast	16.247825	19.898368	
-jsonc	2	2	node-wasm	343.296709	140.644352	
-jsonc	2	3	node-wasm-fast	343.542444	135.102464	
-jsonc	2	4	tsrs	16.324540	19.542016	
-jsonc	3	1	node-wasm	349.842607	138.768384	
-jsonc	3	2	node-wasm-fast	353.151517	137.781248	
-jsonc	3	3	tsrs	17.214480	21.213184	
-jsonc	3	4	tsrs-fast	19.382941	20.135936	
-jsonc	4	1	node-wasm-fast	351.104546	140.587008	
-jsonc	4	2	tsrs	16.004643	20.840448	
-jsonc	4	3	tsrs-fast	19.275777	20.049920	
-jsonc	4	4	node-wasm	344.506926	139.067392	
-jsonc	5	1	tsrs	16.046982	19.509248	
-jsonc	5	2	tsrs-fast	19.660869	20.008960	
-jsonc	5	3	node-wasm-fast	347.343913	138.833920	
-jsonc	5	4	node-wasm	343.959401	138.780672	
-jsonc	6	1	tsrs-fast	19.067186	19.906560	
-jsonc	6	2	node-wasm	343.151681	138.563584	
-jsonc	6	3	tsrs	15.183784	21.438464	
-jsonc	6	4	node-wasm-fast	337.478203	137.469952	
-jsonc	7	1	node-wasm	347.663742	133.025792	
-jsonc	7	2	node-wasm-fast	335.941883	133.767168	
-jsonc	7	3	tsrs-fast	15.902333	20.070400	
-jsonc	7	4	tsrs	17.730680	19.472384	
-jsonc	8	1	node-wasm-fast	346.312774	140.328960	
-jsonc	8	2	tsrs	17.444955	19.537920	
-jsonc	8	3	node-wasm	343.567493	137.515008	
-jsonc	8	4	tsrs-fast	17.251250	21.585920	
-jsonc	9	1	tsrs	20.041415	19.410944	
-jsonc	9	2	node-wasm	350.190518	138.366976	
-jsonc	9	3	tsrs-fast	16.771727	19.423232	
-jsonc	9	4	node-wasm-fast	338.617553	135.856128	
-jsonc	10	1	tsrs-fast	17.107245	19.976192	
-jsonc	10	2	node-wasm-fast	338.339016	138.403840	
-jsonc	10	3	node-wasm	343.804838	137.269248	
-jsonc	10	4	tsrs	15.361057	19.861504	
-jsonc	11	1	node-wasm	354.888038	135.147520	
-jsonc	11	2	tsrs	17.510057	19.574784	
-jsonc	11	3	node-wasm-fast	346.191463	137.560064	
-jsonc	11	4	tsrs-fast	17.159782	20.037632	
-jsonc	12	1	node-wasm-fast	356.046496	140.566528	
-jsonc	12	2	tsrs-fast	16.258124	21.983232	
-jsonc	12	3	tsrs	17.799747	19.574784	
-jsonc	12	4	node-wasm	347.834497	139.071488	
-jsonc	13	1	tsrs	15.215330	19.644416	
-jsonc	13	2	node-wasm	328.349412	140.619776	
-jsonc	13	3	node-wasm-fast	343.385647	140.759040	
-jsonc	13	4	tsrs-fast	19.334492	19.873792	
-jsonc	14	1	tsrs-fast	16.637290	19.914752	
-jsonc	14	2	node-wasm-fast	359.800088	138.452992	
-jsonc	14	3	tsrs	16.823245	19.476480	
-jsonc	14	4	node-wasm	338.591928	138.797056	
-jsonc	15	1	node-wasm	348.275483	140.582912	
-jsonc	15	2	tsrs	15.565950	20.910080	
-jsonc	15	3	tsrs-fast	18.788459	19.836928	
-jsonc	15	4	node-wasm-fast	353.395457	140.713984	
-jsonc	16	1	node-wasm-fast	353.020677	138.756096	
-jsonc	16	2	tsrs-fast	17.413655	19.746816	
-jsonc	16	3	node-wasm	336.405435	140.738560	
-jsonc	16	4	tsrs	15.946346	19.918848	
-jsonc	17	1	tsrs	17.983765	19.677184	
-jsonc	17	2	node-wasm-fast	350.760592	140.500992	
-jsonc	17	3	tsrs-fast	16.476879	19.443712	
-jsonc	17	4	node-wasm	348.754331	133.681152	
-jsonc	18	1	tsrs-fast	15.612487	21.659648	
-jsonc	18	2	tsrs	17.381969	19.390464	
-jsonc	18	3	node-wasm	348.259937	139.452416	
-jsonc	18	4	node-wasm-fast	343.351515	139.587584	
-jsonc	19	1	node-wasm	344.583570	134.668288	
-jsonc	19	2	tsrs-fast	16.810994	20.041728	
-jsonc	19	3	node-wasm-fast	347.476036	138.465280	
-jsonc	19	4	tsrs	16.859192	19.640320	
-jsonc	20	1	node-wasm-fast	342.275853	137.940992	
-jsonc	20	2	node-wasm	349.736322	140.279808	
-jsonc	20	3	tsrs	16.927174	20.938752	
-jsonc	20	4	tsrs-fast	18.381436	20.168704	
-jsonc	21	1	tsrs	15.030214	19.607552	
-jsonc	21	2	node-wasm-fast	346.946535	140.607488	
-jsonc	21	3	node-wasm	345.517486	139.821056	
-jsonc	21	4	tsrs-fast	19.345415	20.070400	
-jsonc	22	1	tsrs-fast	20.060078	19.578880	
-jsonc	22	2	tsrs	15.885040	19.509248	
-jsonc	22	3	node-wasm-fast	340.063569	138.539008	
-jsonc	22	4	node-wasm	356.753698	136.269824	
-jsonc	23	1	node-wasm	350.781443	135.962624	
-jsonc	23	2	tsrs-fast	17.429338	19.841024	
-jsonc	23	3	tsrs	19.398131	21.520384	
-jsonc	23	4	node-wasm-fast	349.601446	137.228288	
-jsonc	24	1	node-wasm-fast	325.900532	134.975488	
-jsonc	24	2	node-wasm	349.718090	133.951488	
-jsonc	24	3	tsrs-fast	16.516061	20.103168	
-jsonc	24	4	tsrs	18.741298	21.655552	
-tsdoc	1	1	tsrs	23.051475	28.139520	
-tsdoc	1	2	tsrs-fast	23.140219	28.602368	
-tsdoc	1	3	node-wasm	475.495872	161.820672	
-tsdoc	1	4	node-wasm-fast	458.279742	167.485440	
-tsdoc	2	1	tsrs-fast	26.093519	32.616448	
-tsdoc	2	2	node-wasm	470.650858	160.759808	
-tsdoc	2	3	node-wasm-fast	471.960800	167.067648	
-tsdoc	2	4	tsrs	27.332380	30.490624	
-tsdoc	3	1	node-wasm	468.428217	166.326272	
-tsdoc	3	2	node-wasm-fast	457.495061	163.926016	
-tsdoc	3	3	tsrs	26.783777	31.936512	
-tsdoc	3	4	tsrs-fast	25.132591	26.152960	
-tsdoc	4	1	node-wasm-fast	475.512553	167.809024	
-tsdoc	4	2	tsrs	23.204164	25.718784	
-tsdoc	4	3	tsrs-fast	24.929558	26.099712	
-tsdoc	4	4	node-wasm	469.664963	166.146048	
-tsdoc	5	1	tsrs	26.126118	32.694272	
-tsdoc	5	2	tsrs-fast	25.154014	28.504064	
-tsdoc	5	3	node-wasm-fast	462.567236	165.601280	
-tsdoc	5	4	node-wasm	488.393620	166.912000	
-tsdoc	6	1	tsrs-fast	26.764683	30.973952	
-tsdoc	6	2	node-wasm	482.472412	168.271872	
-tsdoc	6	3	tsrs	22.906942	28.872704	
-tsdoc	6	4	node-wasm-fast	460.290769	165.154816	
-tsdoc	7	1	node-wasm	458.201785	167.878656	
-tsdoc	7	2	node-wasm-fast	476.862956	166.928384	
-tsdoc	7	3	tsrs-fast	27.208667	32.133120	
-tsdoc	7	4	tsrs	23.797427	24.109056	
-tsdoc	8	1	node-wasm-fast	461.019445	164.892672	
-tsdoc	8	2	tsrs	25.191795	31.875072	
-tsdoc	8	3	node-wasm	458.732100	167.043072	
-tsdoc	8	4	tsrs-fast	26.554792	32.636928	
-tsdoc	9	1	tsrs	22.146957	24.272896	
-tsdoc	9	2	node-wasm	446.813045	166.060032	
-tsdoc	9	3	tsrs-fast	23.866472	33.071104	
-tsdoc	9	4	node-wasm-fast	462.985110	165.752832	
-tsdoc	10	1	tsrs-fast	27.013468	32.935936	
-tsdoc	10	2	node-wasm-fast	461.224709	167.858176	
-tsdoc	10	3	node-wasm	470.644603	164.593664	
-tsdoc	10	4	tsrs	23.589964	25.722880	
-tsdoc	11	1	node-wasm	475.779824	167.251968	
-tsdoc	11	2	tsrs	27.360131	32.477184	
-tsdoc	11	3	node-wasm-fast	451.078435	166.248448	
-tsdoc	11	4	tsrs-fast	26.400737	33.923072	
-tsdoc	12	1	node-wasm-fast	454.147794	166.940672	
-tsdoc	12	2	tsrs-fast	25.108392	28.160000	
-tsdoc	12	3	tsrs	23.084924	25.612288	
-tsdoc	12	4	node-wasm	463.862109	166.162432	
-tsdoc	13	1	tsrs	24.731967	32.124928	
-tsdoc	13	2	node-wasm	446.275845	162.443264	
-tsdoc	13	3	node-wasm-fast	466.931330	168.116224	
-tsdoc	13	4	tsrs-fast	26.497558	32.649216	
-tsdoc	14	1	tsrs-fast	22.907003	28.766208	
-tsdoc	14	2	node-wasm-fast	450.361153	166.113280	
-tsdoc	14	3	tsrs	24.726220	32.010240	
-tsdoc	14	4	node-wasm	461.890426	166.649856	
-tsdoc	15	1	node-wasm	455.075643	166.699008	
-tsdoc	15	2	tsrs	26.128145	30.359552	
-tsdoc	15	3	tsrs-fast	24.576524	24.428544	
-tsdoc	15	4	node-wasm-fast	445.767037	162.439168	
-tsdoc	16	1	node-wasm-fast	449.709745	161.554432	
-tsdoc	16	2	tsrs-fast	25.658987	34.430976	
-tsdoc	16	3	node-wasm	471.443449	164.974592	
-tsdoc	16	4	tsrs	24.709181	30.793728	
-tsdoc	17	1	tsrs	23.355996	26.210304	
-tsdoc	17	2	node-wasm-fast	452.754011	165.384192	
-tsdoc	17	3	tsrs-fast	25.196544	31.309824	
-tsdoc	17	4	node-wasm	464.617161	166.195200	
-tsdoc	18	1	tsrs-fast	26.865198	34.390016	
-tsdoc	18	2	tsrs	25.936500	24.252416	
-tsdoc	18	3	node-wasm	455.323962	164.646912	
-tsdoc	18	4	node-wasm-fast	451.526770	163.491840	
-tsdoc	19	1	node-wasm	454.562435	167.477248	
-tsdoc	19	2	tsrs-fast	23.596783	31.780864	
-tsdoc	19	3	node-wasm-fast	457.853750	164.974592	
-tsdoc	19	4	tsrs	21.999289	28.139520	
-tsdoc	20	1	node-wasm-fast	456.802254	165.568512	
-tsdoc	20	2	node-wasm	460.638374	163.618816	
-tsdoc	20	3	tsrs	27.871570	32.444416	
-tsdoc	20	4	tsrs-fast	26.630293	26.095616	
-tsdoc	21	1	tsrs	26.297946	25.149440	
-tsdoc	21	2	node-wasm-fast	466.164363	167.100416	
-tsdoc	21	3	node-wasm	460.331012	165.597184	
-tsdoc	21	4	tsrs-fast	26.721159	32.849920	
-tsdoc	22	1	tsrs-fast	24.322411	26.140672	
-tsdoc	22	2	tsrs	23.152297	33.439744	
-tsdoc	22	3	node-wasm-fast	444.747095	165.597184	
-tsdoc	22	4	node-wasm	451.280174	166.174720	
-tsdoc	23	1	node-wasm	459.570802	163.975168	
-tsdoc	23	2	tsrs-fast	25.878221	32.555008	
-tsdoc	23	3	tsrs	23.377595	25.309184	
-tsdoc	23	4	node-wasm-fast	458.881079	161.374208	
-tsdoc	24	1	node-wasm-fast	448.532856	164.876288	
-tsdoc	24	2	node-wasm	450.104164	165.900288	
-tsdoc	24	3	tsrs-fast	25.074493	31.141888	
-tsdoc	24	4	tsrs	21.066334	23.154688	
-date-fns	1	1	tsrs	47.321069	50.642944	
-date-fns	1	2	tsrs-fast	49.363775	43.659264	
-date-fns	1	3	node-wasm	602.043032	178.335744	
-date-fns	1	4	node-wasm-fast	598.389177	175.833088	
-date-fns	2	1	tsrs-fast	49.987941	53.555200	
-date-fns	2	2	node-wasm	606.353659	179.269632	
-date-fns	2	3	node-wasm-fast	610.753384	173.461504	
-date-fns	2	4	tsrs	48.908388	51.847168	
-date-fns	3	1	node-wasm	597.470631	178.409472	
-date-fns	3	2	node-wasm-fast	596.235707	173.481984	
-date-fns	3	3	tsrs	52.758280	49.811456	
-date-fns	3	4	tsrs-fast	50.460025	43.970560	
-date-fns	4	1	node-wasm-fast	599.523070	175.861760	
-date-fns	4	2	tsrs	47.508832	53.182464	
-date-fns	4	3	tsrs-fast	53.002051	45.752320	
-date-fns	4	4	node-wasm	600.939231	177.631232	
-date-fns	5	1	tsrs	53.853797	49.455104	
-date-fns	5	2	tsrs-fast	52.516553	48.386048	
-date-fns	5	3	node-wasm-fast	595.874693	174.215168	
-date-fns	5	4	node-wasm	604.251577	177.221632	
-date-fns	6	1	tsrs-fast	49.426324	51.634176	
-date-fns	6	2	node-wasm	591.821391	174.862336	
-date-fns	6	3	tsrs	46.930525	50.622464	
-date-fns	6	4	node-wasm-fast	605.627547	173.785088	
-date-fns	7	1	node-wasm	606.750460	178.282496	
-date-fns	7	2	node-wasm-fast	611.280184	174.010368	
-date-fns	7	3	tsrs-fast	52.173443	54.136832	
-date-fns	7	4	tsrs	45.496953	43.339776	
-date-fns	8	1	node-wasm-fast	591.467749	172.965888	
-date-fns	8	2	tsrs	53.308173	49.856512	
-date-fns	8	3	node-wasm	587.672079	177.225728	
-date-fns	8	4	tsrs-fast	47.830191	51.838976	
-date-fns	9	1	tsrs	49.125501	41.201664	
-date-fns	9	2	node-wasm	631.553215	178.438144	
-date-fns	9	3	tsrs-fast	62.777926	53.542912	
-date-fns	9	4	node-wasm-fast	606.065193	177.635328	
-date-fns	10	1	tsrs-fast	53.654051	51.625984	
-date-fns	10	2	node-wasm-fast	608.070490	176.525312	
-date-fns	10	3	node-wasm	610.691849	180.703232	
-date-fns	10	4	tsrs	46.616819	49.573888	
-date-fns	11	1	node-wasm	587.490734	174.751744	
-date-fns	11	2	tsrs	46.458670	50.225152	
-date-fns	11	3	node-wasm-fast	594.345798	176.033792	
-date-fns	11	4	tsrs-fast	51.802497	51.789824	
-date-fns	12	1	node-wasm-fast	602.835135	175.484928	
-date-fns	12	2	tsrs-fast	52.076551	54.190080	
-date-fns	12	3	tsrs	47.977695	42.106880	
-date-fns	12	4	node-wasm	629.738331	172.068864	
-date-fns	13	1	tsrs	45.574356	50.102272	
-date-fns	13	2	node-wasm	595.374763	181.280768	
-date-fns	13	3	node-wasm-fast	610.902376	169.676800	
-date-fns	13	4	tsrs-fast	52.102585	53.964800	
-date-fns	14	1	tsrs-fast	56.304834	53.870592	
-date-fns	14	2	node-wasm-fast	606.313448	176.291840	
-date-fns	14	3	tsrs	47.092548	50.479104	
-date-fns	14	4	node-wasm	599.061890	180.879360	
-date-fns	15	1	node-wasm	596.142038	179.945472	
-date-fns	15	2	tsrs	51.318949	48.775168	
-date-fns	15	3	tsrs-fast	52.175860	45.617152	
-date-fns	15	4	node-wasm-fast	611.511253	173.678592	
-date-fns	16	1	node-wasm-fast	634.913607	173.260800	
-date-fns	16	2	tsrs-fast	48.783832	53.616640	
-date-fns	16	3	node-wasm	598.889103	179.941376	
-date-fns	16	4	tsrs	46.788396	50.307072	
-date-fns	17	1	tsrs	56.149005	52.142080	
-date-fns	17	2	node-wasm-fast	604.662258	176.889856	
-date-fns	17	3	tsrs-fast	50.872554	53.547008	
-date-fns	17	4	node-wasm	606.049871	181.141504	
-date-fns	18	1	tsrs-fast	49.854907	53.645312	
-date-fns	18	2	tsrs	50.443997	41.869312	
-date-fns	18	3	node-wasm	604.450541	175.276032	
-date-fns	18	4	node-wasm-fast	610.550522	175.124480	
-date-fns	19	1	node-wasm	611.840749	179.748864	
-date-fns	19	2	tsrs-fast	48.483558	53.948416	
-date-fns	19	3	node-wasm-fast	621.635953	174.354432	
-date-fns	19	4	tsrs	48.567506	50.061312	
-date-fns	20	1	node-wasm-fast	608.297791	176.521216	
-date-fns	20	2	node-wasm	612.619641	179.716096	
-date-fns	20	3	tsrs	47.296718	50.794496	
-date-fns	20	4	tsrs-fast	52.075597	46.002176	
-date-fns	21	1	tsrs	48.577509	43.261952	
-date-fns	21	2	node-wasm-fast	594.276114	176.349184	
-date-fns	21	3	node-wasm	606.033742	180.465664	
-date-fns	21	4	tsrs-fast	50.141580	53.637120	
-date-fns	22	1	tsrs-fast	50.898975	45.539328	
-date-fns	22	2	tsrs	46.970949	41.734144	
-date-fns	22	3	node-wasm-fast	601.503043	174.374912	
-date-fns	22	4	node-wasm	611.991424	180.416512	
-date-fns	23	1	node-wasm	598.979207	180.129792	
-date-fns	23	2	tsrs-fast	51.608133	53.899264	
-date-fns	23	3	tsrs	44.669483	42.090496	
-date-fns	23	4	node-wasm-fast	608.779701	173.641728	
-date-fns	24	1	node-wasm-fast	596.308838	176.324608	
-date-fns	24	2	node-wasm	605.263686	181.751808	
-date-fns	24	3	tsrs-fast	50.664934	51.576832	
-date-fns	24	4	tsrs	48.619155	41.742336	
-locales	1	1	tsrs	81.709761	63.524864	
-locales	1	2	tsrs-fast	85.105593	66.568192	
-locales	1	3	node-wasm	878.495215	192.921600	
-locales	1	4	node-wasm-fast	835.539985	188.239872	
-locales	2	1	tsrs-fast	83.151341	67.936256	
-locales	2	2	node-wasm	868.469690	192.495616	
-locales	2	3	node-wasm-fast	875.359829	186.560512	
-locales	2	4	tsrs	89.906226	63.660032	
-locales	3	1	node-wasm	849.953176	191.139840	
-locales	3	2	node-wasm-fast	847.480194	185.831424	
-locales	3	3	tsrs	80.102016	63.287296	
-locales	3	4	tsrs-fast	87.274568	69.808128	
-locales	4	1	node-wasm-fast	839.490630	188.297216	
-locales	4	2	tsrs	78.594276	64.348160	
-locales	4	3	tsrs-fast	84.359607	71.024640	
-locales	4	4	node-wasm	851.628663	192.643072	
-locales	5	1	tsrs	85.707113	63.533056	
-locales	5	2	tsrs-fast	81.705660	66.732032	
-locales	5	3	node-wasm-fast	865.995920	187.011072	
-locales	5	4	node-wasm	869.536044	195.579904	
-locales	6	1	tsrs-fast	81.244775	69.156864	
-locales	6	2	node-wasm	865.859041	191.057920	
-locales	6	3	tsrs	84.535895	65.126400	
-locales	6	4	node-wasm-fast	877.512806	185.094144	
-locales	7	1	node-wasm	875.924938	190.660608	
-locales	7	2	node-wasm-fast	874.308185	188.006400	
-locales	7	3	tsrs-fast	86.886548	70.463488	
-locales	7	4	tsrs	84.442028	64.622592	
-locales	8	1	node-wasm-fast	895.808569	180.101120	
-locales	8	2	tsrs	89.112976	65.093632	
-locales	8	3	node-wasm	858.356962	189.030400	
-locales	8	4	tsrs-fast	83.206050	70.602752	
-locales	9	1	tsrs	79.933393	63.803392	
-locales	9	2	node-wasm	867.279853	195.608576	
-locales	9	3	tsrs-fast	81.389302	68.771840	
-locales	9	4	node-wasm-fast	856.688456	186.925056	
-locales	10	1	tsrs-fast	80.955513	68.575232	
-locales	10	2	node-wasm-fast	862.352501	185.335808	
-locales	10	3	node-wasm	866.478792	195.735552	
-locales	10	4	tsrs	80.226856	65.720320	
-locales	11	1	node-wasm	877.634292	187.981824	
-locales	11	2	tsrs	91.360333	65.204224	
-locales	11	3	node-wasm-fast	851.454417	186.077184	
-locales	11	4	tsrs-fast	78.792456	66.785280	
-locales	12	1	node-wasm-fast	879.309211	185.999360	
-locales	12	2	tsrs-fast	81.608061	68.587520	
-locales	12	3	tsrs	80.957740	56.418304	
-locales	12	4	node-wasm	856.343210	194.629632	
-locales	13	1	tsrs	83.332303	64.909312	
-locales	13	2	node-wasm	869.854974	194.510848	
-locales	13	3	node-wasm-fast	840.505331	185.409536	
-locales	13	4	tsrs-fast	81.868759	68.595712	
-locales	14	1	tsrs-fast	80.545276	66.609152	
-locales	14	2	node-wasm-fast	883.873801	185.491456	
-locales	14	3	tsrs	78.088776	66.043904	
-locales	14	4	node-wasm	874.799686	190.488576	
-locales	15	1	node-wasm	849.627109	189.419520	
-locales	15	2	tsrs	86.976540	65.757184	
-locales	15	3	tsrs-fast	76.886796	66.338816	
-locales	15	4	node-wasm-fast	871.926963	184.934400	
-locales	16	1	node-wasm-fast	868.603712	185.065472	
-locales	16	2	tsrs-fast	85.964414	68.206592	
-locales	16	3	node-wasm	846.840386	191.827968	
-locales	16	4	tsrs	86.745625	64.651264	
-locales	17	1	tsrs	91.253713	64.516096	
-locales	17	2	node-wasm-fast	853.050581	187.875328	
-locales	17	3	tsrs-fast	82.342024	68.321280	
-locales	17	4	node-wasm	866.643917	183.787520	
-locales	18	1	tsrs-fast	84.730254	66.396160	
-locales	18	2	tsrs	82.604711	65.253376	
-locales	18	3	node-wasm	861.122174	194.310144	
-locales	18	4	node-wasm-fast	863.700701	182.157312	
-locales	19	1	node-wasm	876.131792	188.637184	
-locales	19	2	tsrs-fast	84.931837	68.415488	
-locales	19	3	node-wasm-fast	854.746111	184.762368	
-locales	19	4	tsrs	79.775986	65.859584	
-locales	20	1	node-wasm-fast	861.487440	187.146240	
-locales	20	2	node-wasm	888.503287	192.360448	
-locales	20	3	tsrs	83.893276	64.933888	
-locales	20	4	tsrs-fast	82.303141	64.884736	
-locales	21	1	tsrs	81.413402	55.656448	
-locales	21	2	node-wasm-fast	855.305560	187.944960	
-locales	21	3	node-wasm	876.207439	195.784704	
-locales	21	4	tsrs-fast	82.841399	70.504448	
-locales	22	1	tsrs-fast	77.297822	58.466304	
-locales	22	2	tsrs	87.172936	55.316480	
-locales	22	3	node-wasm-fast	854.580921	191.631360	
-locales	22	4	node-wasm	865.454829	195.809280	
-locales	23	1	node-wasm	874.097854	195.756032	
-locales	23	2	tsrs-fast	83.129640	68.476928	
-locales	23	3	tsrs	83.321306	63.524864	
-locales	23	4	node-wasm-fast	889.824375	183.390208	
-locales	24	1	node-wasm-fast	866.838280	186.974208	
-locales	24	2	node-wasm	872.019232	191.614976	
-locales	24	3	tsrs-fast	82.554576	66.334720	
-locales	24	4	tsrs	77.343501	57.614336	
-jsonc	1	1	tsrs-1	12.723323	19.021824	
-jsonc	1	2	tsrs-1-fast	12.460008	17.547264	
-jsonc	1	3	wasm2blood	18.979334	27.787264	
-jsonc	1	4	wasm2blood-fast	17.985117	27.619328	
-jsonc	2	1	tsrs-1-fast	13.777177	17.592320	
-jsonc	2	2	wasm2blood	21.422618	27.803648	
-jsonc	2	3	wasm2blood-fast	18.567079	27.643904	
-jsonc	2	4	tsrs-1	12.585635	17.395712	
-jsonc	3	1	wasm2blood	23.530317	27.590656	
-jsonc	3	2	wasm2blood-fast	25.978826	27.656192	
-jsonc	3	3	tsrs-1	14.248992	17.408000	
-jsonc	3	4	tsrs-1-fast	14.949564	17.580032	
-jsonc	4	1	wasm2blood-fast	17.722337	27.721728	
-jsonc	4	2	tsrs-1	12.892519	17.432576	
-jsonc	4	3	tsrs-1-fast	15.725446	17.584128	
-jsonc	4	4	wasm2blood	24.971838	27.869184	
-jsonc	5	1	tsrs-1	17.991011	17.416192	
-jsonc	5	2	tsrs-1-fast	14.572582	17.555456	
-jsonc	5	3	wasm2blood-fast	17.583181	27.684864	
-jsonc	5	4	wasm2blood	17.462226	27.815936	
-jsonc	6	1	tsrs-1-fast	13.234001	22.114304	
-jsonc	6	2	wasm2blood	19.937929	27.480064	
-jsonc	6	3	tsrs-1	12.655396	17.625088	
-jsonc	6	4	wasm2blood-fast	21.627609	27.344896	
-jsonc	7	1	wasm2blood	18.176888	27.803648	
-jsonc	7	2	wasm2blood-fast	18.704029	27.598848	
-jsonc	7	3	tsrs-1-fast	14.080027	17.551360	
-jsonc	7	4	tsrs-1	15.446689	17.395712	
-jsonc	8	1	wasm2blood-fast	25.274974	27.729920	
-jsonc	8	2	tsrs-1	18.529958	17.436672	
-jsonc	8	3	wasm2blood	20.456985	27.516928	
-jsonc	8	4	tsrs-1-fast	13.930588	17.592320	
-jsonc	9	1	tsrs-1	14.847337	17.408000	
-jsonc	9	2	wasm2blood	23.466520	27.738112	
-jsonc	9	3	tsrs-1-fast	14.132619	17.555456	
-jsonc	9	4	wasm2blood-fast	20.692804	27.680768	
-jsonc	10	1	tsrs-1-fast	13.286161	17.567744	
-jsonc	10	2	wasm2blood-fast	20.279685	27.566080	
-jsonc	10	3	wasm2blood	16.971806	27.754496	
-jsonc	10	4	tsrs-1	12.378250	17.432576	
-jsonc	11	1	wasm2blood	20.070534	27.717632	
-jsonc	11	2	tsrs-1	14.635105	17.399808	
-jsonc	11	3	wasm2blood-fast	21.088243	27.512832	
-jsonc	11	4	tsrs-1-fast	14.826685	17.551360	
-jsonc	12	1	wasm2blood-fast	23.219448	27.713536	
-jsonc	12	2	tsrs-1-fast	14.514791	17.588224	
-jsonc	12	3	tsrs-1	14.718094	17.383424	
-jsonc	12	4	wasm2blood	22.016212	27.443200	
-jsonc	13	1	tsrs-1	18.468635	17.428480	
-jsonc	13	2	wasm2blood	18.422576	27.791360	
-jsonc	13	3	wasm2blood-fast	26.115410	27.672576	
-jsonc	13	4	tsrs-1-fast	18.741812	17.584128	
-jsonc	14	1	tsrs-1-fast	15.549930	17.592320	
-jsonc	14	2	wasm2blood-fast	23.890323	27.803648	
-jsonc	14	3	tsrs-1	16.066635	17.424384	
-jsonc	14	4	wasm2blood	23.038583	27.410432	
-jsonc	15	1	wasm2blood	16.270391	27.811840	
-jsonc	15	2	tsrs-1	13.028215	17.440768	
-jsonc	15	3	tsrs-1-fast	14.445647	17.551360	
-jsonc	15	4	wasm2blood-fast	21.025845	27.373568	
-jsonc	16	1	wasm2blood-fast	17.841208	27.574272	
-jsonc	16	2	tsrs-1-fast	13.758639	17.559552	
-jsonc	16	3	wasm2blood	21.099328	27.336704	
-jsonc	16	4	tsrs-1	12.444545	17.444864	
-jsonc	17	1	tsrs-1	13.761815	17.440768	
-jsonc	17	2	wasm2blood-fast	20.992375	27.652096	
-jsonc	17	3	tsrs-1-fast	14.426748	17.592320	
-jsonc	17	4	wasm2blood	20.699168	27.705344	
-jsonc	18	1	tsrs-1-fast	13.766110	17.555456	
-jsonc	18	2	tsrs-1	14.591542	17.420288	
-jsonc	18	3	wasm2blood	21.858318	27.508736	
-jsonc	18	4	wasm2blood-fast	18.288701	27.643904	
-jsonc	19	1	wasm2blood	17.053267	27.697152	
-jsonc	19	2	tsrs-1-fast	13.274093	17.563648	
-jsonc	19	3	wasm2blood-fast	21.885969	27.512832	
-jsonc	19	4	tsrs-1	12.713808	17.420288	
-jsonc	20	1	wasm2blood-fast	20.892680	27.557888	
-jsonc	20	2	wasm2blood	16.528473	27.738112	
-jsonc	20	3	tsrs-1	12.351088	17.432576	
-jsonc	20	4	tsrs-1-fast	14.851084	18.128896	
-jsonc	21	1	tsrs-1	14.882596	17.408000	
-jsonc	21	2	wasm2blood-fast	20.887799	27.619328	
-jsonc	21	3	wasm2blood	17.461562	27.598848	
-jsonc	21	4	tsrs-1-fast	12.992184	17.588224	
-jsonc	22	1	tsrs-1-fast	14.118059	17.559552	
-jsonc	22	2	tsrs-1	14.323300	17.432576	
-jsonc	22	3	wasm2blood-fast	18.084693	27.582464	
-jsonc	22	4	wasm2blood	21.691637	27.594752	
-jsonc	23	1	wasm2blood	17.046617	27.623424	
-jsonc	23	2	tsrs-1-fast	13.875273	17.555456	
-jsonc	23	3	tsrs-1	14.753053	17.440768	
-jsonc	23	4	wasm2blood-fast	21.115617	27.680768	
-jsonc	24	1	wasm2blood-fast	18.477613	27.738112	
-jsonc	24	2	wasm2blood	17.261349	27.648000	
-jsonc	24	3	tsrs-1-fast	13.919355	17.584128	
-jsonc	24	4	tsrs-1	15.309343	17.440768	
-tsdoc	1	1	tsrs-1	24.155970	28.884992	
-tsdoc	1	2	tsrs-1-fast	24.982456	20.738048	
-tsdoc	1	3	wasm2blood	37.091862	29.884416	
-tsdoc	1	4	wasm2blood-fast	36.228411	30.035968	
-tsdoc	2	1	tsrs-1-fast	24.991199	28.745728	
-tsdoc	2	2	wasm2blood	36.872655	30.212096	
-tsdoc	2	3	wasm2blood-fast	34.105641	30.019584	
-tsdoc	2	4	tsrs-1	23.742514	28.884992	
-tsdoc	3	1	wasm2blood	41.593148	29.712384	
-tsdoc	3	2	wasm2blood-fast	37.521032	30.076928	
-tsdoc	3	3	tsrs-1	29.663846	28.688384	
-tsdoc	3	4	tsrs-1-fast	25.454654	20.877312	
-tsdoc	4	1	wasm2blood-fast	37.148125	29.450240	
-tsdoc	4	2	tsrs-1	23.904189	28.700672	
-tsdoc	4	3	tsrs-1-fast	24.254981	20.893696	
-tsdoc	4	4	wasm2blood	37.197800	29.765632	
-tsdoc	5	1	tsrs-1	23.453256	20.647936	
-tsdoc	5	2	tsrs-1-fast	26.478489	20.889600	
-tsdoc	5	3	wasm2blood-fast	38.726693	29.687808	
-tsdoc	5	4	wasm2blood	34.728154	30.277632	
-tsdoc	6	1	tsrs-1-fast	25.140026	28.778496	
-tsdoc	6	2	wasm2blood	36.941255	30.187520	
-tsdoc	6	3	tsrs-1	24.663383	29.110272	
-tsdoc	6	4	wasm2blood-fast	35.542741	30.162944	
-tsdoc	7	1	wasm2blood	33.549937	30.138368	
-tsdoc	7	2	wasm2blood-fast	34.164746	29.876224	
-tsdoc	7	3	tsrs-1-fast	25.882252	28.774400	
-tsdoc	7	4	tsrs-1	24.578787	20.746240	
-tsdoc	8	1	wasm2blood-fast	38.880139	29.687808	
-tsdoc	8	2	tsrs-1	24.467738	28.811264	
-tsdoc	8	3	wasm2blood	42.840620	29.794304	
-tsdoc	8	4	tsrs-1-fast	24.298764	28.811264	
-tsdoc	9	1	tsrs-1	25.121634	20.832256	
-tsdoc	9	2	wasm2blood	35.512697	30.171136	
-tsdoc	9	3	tsrs-1-fast	24.678118	28.700672	
-tsdoc	9	4	wasm2blood-fast	36.705311	29.605888	
-tsdoc	10	1	tsrs-1-fast	23.933594	28.798976	
-tsdoc	10	2	wasm2blood-fast	41.917021	29.921280	
-tsdoc	10	3	wasm2blood	32.789875	30.146560	
-tsdoc	10	4	tsrs-1	23.569650	28.852224	
-tsdoc	11	1	wasm2blood	35.481149	30.081024	
-tsdoc	11	2	tsrs-1	23.881853	28.778496	
-tsdoc	11	3	wasm2blood-fast	36.359358	29.532160	
-tsdoc	11	4	tsrs-1-fast	24.540639	28.770304	
-tsdoc	12	1	wasm2blood-fast	38.921452	30.015488	
-tsdoc	12	2	tsrs-1-fast	24.590387	28.807168	
-tsdoc	12	3	tsrs-1	24.640417	20.656128	
-tsdoc	12	4	wasm2blood	37.060046	29.851648	
-tsdoc	13	1	tsrs-1	24.510438	28.905472	
-tsdoc	13	2	wasm2blood	36.179738	30.171136	
-tsdoc	13	3	wasm2blood-fast	34.911564	30.097408	
-tsdoc	13	4	tsrs-1-fast	24.456552	28.872704	
-tsdoc	14	1	tsrs-1-fast	25.594260	20.889600	
-tsdoc	14	2	wasm2blood-fast	38.659461	30.076928	
-tsdoc	14	3	tsrs-1	32.396279	28.622848	
-tsdoc	14	4	wasm2blood	34.782892	30.126080	
-tsdoc	15	1	wasm2blood	32.352809	30.220288	
-tsdoc	15	2	tsrs-1	23.171146	28.884992	
-tsdoc	15	3	tsrs-1-fast	24.968000	21.237760	
-tsdoc	15	4	wasm2blood-fast	38.367884	29.638656	
-tsdoc	16	1	wasm2blood-fast	34.817705	29.892608	
-tsdoc	16	2	tsrs-1-fast	24.346083	28.766208	
-tsdoc	16	3	wasm2blood	35.458032	29.777920	
-tsdoc	16	4	tsrs-1	24.623051	28.753920	
-tsdoc	17	1	tsrs-1	27.960130	20.652032	
-tsdoc	17	2	wasm2blood-fast	39.357226	29.687808	
-tsdoc	17	3	tsrs-1-fast	25.492316	28.794880	
-tsdoc	17	4	wasm2blood	36.554012	29.605888	
-tsdoc	18	1	tsrs-1-fast	24.947965	28.803072	
-tsdoc	18	2	tsrs-1	28.157616	20.754432	
-tsdoc	18	3	wasm2blood	42.960069	29.790208	
-tsdoc	18	4	wasm2blood-fast	34.817725	30.015488	
-tsdoc	19	1	wasm2blood	33.385995	30.220288	
-tsdoc	19	2	tsrs-1-fast	25.977224	28.770304	
-tsdoc	19	3	wasm2blood-fast	37.074771	29.966336	
-tsdoc	19	4	tsrs-1	24.323457	28.758016	
-tsdoc	20	1	wasm2blood-fast	35.400355	30.093312	
-tsdoc	20	2	wasm2blood	33.830890	30.081024	
-tsdoc	20	3	tsrs-1	23.594215	28.758016	
-tsdoc	20	4	tsrs-1-fast	24.720886	20.742144	
-tsdoc	21	1	tsrs-1	26.437041	20.840448	
-tsdoc	21	2	wasm2blood-fast	42.060415	29.855744	
-tsdoc	21	3	wasm2blood	33.314981	30.154752	
-tsdoc	21	4	tsrs-1-fast	24.729575	28.913664	
-tsdoc	22	1	tsrs-1-fast	25.783761	20.893696	
-tsdoc	22	2	tsrs-1	24.993960	20.643840	
-tsdoc	22	3	wasm2blood-fast	37.949886	29.573120	
-tsdoc	22	4	wasm2blood	33.362690	30.212096	
-tsdoc	23	1	wasm2blood	32.730413	30.146560	
-tsdoc	23	2	tsrs-1-fast	24.871044	28.770304	
-tsdoc	23	3	tsrs-1	24.032806	20.647936	
-tsdoc	23	4	wasm2blood-fast	39.611950	29.700096	
-tsdoc	24	1	wasm2blood-fast	35.457315	29.896704	
-tsdoc	24	2	wasm2blood	35.502951	29.978624	
-tsdoc	24	3	tsrs-1-fast	35.056056	28.770304	
-tsdoc	24	4	tsrs-1	33.640652	28.786688	
-date-fns	1	1	tsrs-1	57.971591	46.075904	
-date-fns	1	2	tsrs-1-fast	60.203724	41.857024	
-date-fns	1	3	wasm2blood	87.597327	41.107456	
-date-fns	1	4	wasm2blood-fast	85.032331	37.109760	
-date-fns	2	1	tsrs-1-fast	58.430098	41.844736	
-date-fns	2	2	wasm2blood	91.777348	41.058304	
-date-fns	2	3	wasm2blood-fast	93.721382	37.011456	
-date-fns	2	4	tsrs-1	60.515981	46.018560	
-date-fns	3	1	wasm2blood	88.723357	41.185280	
-date-fns	3	2	wasm2blood-fast	87.044225	37.052416	
-date-fns	3	3	tsrs-1	58.399939	46.014464	
-date-fns	3	4	tsrs-1-fast	59.457411	41.717760	
-date-fns	4	1	wasm2blood-fast	87.045583	37.175296	
-date-fns	4	2	tsrs-1	58.518555	46.145536	
-date-fns	4	3	tsrs-1-fast	56.061800	41.795584	
-date-fns	4	4	wasm2blood	85.988219	41.123840	
-date-fns	5	1	tsrs-1	61.491896	46.002176	
-date-fns	5	2	tsrs-1-fast	64.995982	41.852928	
-date-fns	5	3	wasm2blood-fast	86.405066	37.109760	
-date-fns	5	4	wasm2blood	87.200078	41.091072	
-date-fns	6	1	tsrs-1-fast	58.422099	41.697280	
-date-fns	6	2	wasm2blood	92.453589	41.050112	
-date-fns	6	3	tsrs-1	59.381892	46.080000	
-date-fns	6	4	wasm2blood-fast	83.068774	37.109760	
-date-fns	7	1	wasm2blood	85.197583	41.054208	
-date-fns	7	2	wasm2blood-fast	83.258114	37.093376	
-date-fns	7	3	tsrs-1-fast	57.056312	41.668608	
-date-fns	7	4	tsrs-1	58.392898	46.145536	
-date-fns	8	1	wasm2blood-fast	90.232667	37.134336	
-date-fns	8	2	tsrs-1	60.898457	46.084096	
-date-fns	8	3	wasm2blood	101.900088	40.943616	
-date-fns	8	4	tsrs-1-fast	61.872911	41.680896	
-date-fns	9	1	tsrs-1	61.251542	44.195840	
-date-fns	9	2	wasm2blood	87.437079	41.041920	
-date-fns	9	3	tsrs-1-fast	59.735146	41.709568	
-date-fns	9	4	wasm2blood-fast	94.898494	37.138432	
-date-fns	10	1	tsrs-1-fast	58.518348	41.709568	
-date-fns	10	2	wasm2blood-fast	84.998937	37.117952	
-date-fns	10	3	wasm2blood	88.393349	41.054208	
-date-fns	10	4	tsrs-1	60.318663	45.871104	
-date-fns	11	1	wasm2blood	91.449389	41.156608	
-date-fns	11	2	tsrs-1	58.783284	46.166016	
-date-fns	11	3	wasm2blood-fast	83.030635	37.138432	
-date-fns	11	4	tsrs-1-fast	56.805472	41.705472	
-date-fns	12	1	wasm2blood-fast	85.518216	37.109760	
-date-fns	12	2	tsrs-1-fast	57.849884	41.848832	
-date-fns	12	3	tsrs-1	59.254381	46.014464	
-date-fns	12	4	wasm2blood	90.954168	41.058304	
-date-fns	13	1	tsrs-1	61.759811	45.985792	
-date-fns	13	2	wasm2blood	87.346248	41.033728	
-date-fns	13	3	wasm2blood-fast	84.652618	37.003264	
-date-fns	13	4	tsrs-1-fast	56.709166	41.689088	
-date-fns	14	1	tsrs-1-fast	57.266806	41.779200	
-date-fns	14	2	wasm2blood-fast	88.720038	37.109760	
-date-fns	14	3	tsrs-1	57.342011	46.047232	
-date-fns	14	4	wasm2blood	98.476297	41.156608	
-date-fns	15	1	wasm2blood	84.497552	41.041920	
-date-fns	15	2	tsrs-1	56.897950	45.944832	
-date-fns	15	3	tsrs-1-fast	61.399395	41.775104	
-date-fns	15	4	wasm2blood-fast	85.455318	37.122048	
-date-fns	16	1	wasm2blood-fast	83.527805	37.109760	
-date-fns	16	2	tsrs-1-fast	56.309546	41.582592	
-date-fns	16	3	wasm2blood	87.696672	41.140224	
-date-fns	16	4	tsrs-1	59.551152	46.014464	
-date-fns	17	1	tsrs-1	57.274918	46.026752	
-date-fns	17	2	wasm2blood-fast	85.817651	37.109760	
-date-fns	17	3	tsrs-1-fast	58.431995	41.725952	
-date-fns	17	4	wasm2blood	85.320110	41.046016	
-date-fns	18	1	tsrs-1-fast	57.785355	41.799680	
-date-fns	18	2	tsrs-1	68.526744	44.056576	
-date-fns	18	3	wasm2blood	87.295196	41.041920	
-date-fns	18	4	wasm2blood-fast	84.713878	37.007360	
-date-fns	19	1	wasm2blood	86.721384	40.943616	
-date-fns	19	2	tsrs-1-fast	58.782394	41.766912	
-date-fns	19	3	wasm2blood-fast	87.477730	37.171200	
-date-fns	19	4	tsrs-1	85.261324	45.883392	
-date-fns	20	1	wasm2blood-fast	85.760695	37.122048	
-date-fns	20	2	wasm2blood	91.542772	41.107456	
-date-fns	20	3	tsrs-1	57.334404	46.047232	
-date-fns	20	4	tsrs-1-fast	59.371300	41.705472	
-date-fns	21	1	tsrs-1	60.910736	44.122112	
-date-fns	21	2	wasm2blood-fast	87.109767	37.085184	
-date-fns	21	3	wasm2blood	89.411250	41.172992	
-date-fns	21	4	tsrs-1-fast	57.283443	41.840640	
-date-fns	22	1	tsrs-1-fast	58.247692	42.078208	
-date-fns	22	2	tsrs-1	58.098244	46.112768	
-date-fns	22	3	wasm2blood-fast	85.387214	37.236736	
-date-fns	22	4	wasm2blood	85.444700	41.037824	
-date-fns	23	1	wasm2blood	86.921927	41.107456	
-date-fns	23	2	tsrs-1-fast	67.883655	41.570304	
-date-fns	23	3	tsrs-1	68.773587	46.108672	
-date-fns	23	4	wasm2blood-fast	85.229821	37.011456	
-date-fns	24	1	wasm2blood-fast	85.944541	37.044224	
-date-fns	24	2	wasm2blood	85.732349	41.046016	
-date-fns	24	3	tsrs-1-fast	57.237522	41.746432	
-date-fns	24	4	tsrs-1	59.969982	46.014464	
-locales	1	1	tsrs-1	121.915192	58.105856	
-locales	1	2	tsrs-1-fast	115.154046	55.922688	
-locales	1	3	wasm2blood	185.059674	52.674560	
-locales	1	4	wasm2blood-fast	186.901650	48.599040	
-locales	2	1	tsrs-1-fast	122.717892	55.975936	
-locales	2	2	wasm2blood	188.246772	52.641792	
-locales	2	3	wasm2blood-fast	185.076921	48.586752	
-locales	2	4	tsrs-1	117.943702	58.089472	
-locales	3	1	wasm2blood	187.188453	52.596736	
-locales	3	2	wasm2blood-fast	178.384660	48.562176	
-locales	3	3	tsrs-1	116.329083	58.015744	
-locales	3	4	tsrs-1-fast	114.865708	55.984128	
-locales	4	1	wasm2blood-fast	179.000654	48.562176	
-locales	4	2	tsrs-1	118.562621	58.023936	
-locales	4	3	tsrs-1-fast	117.029995	55.988224	
-locales	4	4	wasm2blood	184.966672	52.711424	
-locales	5	1	tsrs-1	122.352313	58.023936	
-locales	5	2	tsrs-1-fast	114.893016	55.984128	
-locales	5	3	wasm2blood-fast	178.946320	48.480256	
-locales	5	4	wasm2blood	183.163264	52.576256	
-locales	6	1	tsrs-1-fast	115.662956	55.803904	
-locales	6	2	wasm2blood	185.361783	52.576256	
-locales	6	3	tsrs-1	117.039537	58.187776	
-locales	6	4	wasm2blood-fast	178.246822	48.447488	
-locales	7	1	wasm2blood	183.728297	52.641792	
-locales	7	2	wasm2blood-fast	177.519247	48.463872	
-locales	7	3	tsrs-1-fast	113.905329	55.922688	
-locales	7	4	tsrs-1	117.794381	58.187776	
-locales	8	1	wasm2blood-fast	181.474473	48.467968	
-locales	8	2	tsrs-1	119.207851	58.019840	
-locales	8	3	wasm2blood	183.540927	52.625408	
-locales	8	4	tsrs-1-fast	114.703915	55.799808	
-locales	9	1	tsrs-1	119.764204	58.015744	
-locales	9	2	wasm2blood	185.729475	52.645888	
-locales	9	3	tsrs-1-fast	123.825353	55.996416	
-locales	9	4	wasm2blood-fast	180.078113	48.414720	
-locales	10	1	tsrs-1-fast	115.614093	55.939072	
-locales	10	2	wasm2blood-fast	181.707876	48.513024	
-locales	10	3	wasm2blood	186.822965	52.576256	
-locales	10	4	tsrs-1	121.627180	58.122240	
-locales	11	1	wasm2blood	197.384101	52.649984	
-locales	11	2	tsrs-1	119.340305	58.195968	
-locales	11	3	wasm2blood-fast	181.531575	48.599040	
-locales	11	4	tsrs-1-fast	119.965641	55.844864	
-locales	12	1	wasm2blood-fast	179.771071	48.513024	
-locales	12	2	tsrs-1-fast	117.673605	55.992320	
-locales	12	3	tsrs-1	123.319489	58.126336	
-locales	12	4	wasm2blood	190.652906	52.592640	
-locales	13	1	tsrs-1	122.437911	58.015744	
-locales	13	2	wasm2blood	189.762988	52.572160	
-locales	13	3	wasm2blood-fast	183.924760	48.586752	
-locales	13	4	tsrs-1-fast	117.195658	55.812096	
-locales	14	1	tsrs-1-fast	120.905433	55.992320	
-locales	14	2	wasm2blood-fast	184.477439	48.500736	
-locales	14	3	tsrs-1	131.474666	58.023936	
-locales	14	4	wasm2blood	189.251756	52.527104	
-locales	15	1	wasm2blood	188.016687	52.592640	
-locales	15	2	tsrs-1	123.783858	58.044416	
-locales	15	3	tsrs-1-fast	116.657181	56.000512	
-locales	15	4	wasm2blood-fast	182.517050	48.578560	
-locales	16	1	wasm2blood-fast	183.552026	48.533504	
-locales	16	2	tsrs-1-fast	127.098831	55.787520	
-locales	16	3	wasm2blood	188.491086	52.719616	
-locales	16	4	tsrs-1	120.889288	58.191872	
-locales	17	1	tsrs-1	134.617368	58.200064	
-locales	17	2	wasm2blood-fast	184.921179	48.431104	
-locales	17	3	tsrs-1-fast	115.975467	55.951360	
-locales	17	4	wasm2blood	187.395812	52.654080	
-locales	18	1	tsrs-1-fast	117.048306	55.816192	
-locales	18	2	tsrs-1	120.648025	58.138624	
-locales	18	3	wasm2blood	187.064423	52.510720	
-locales	18	4	wasm2blood-fast	186.568332	48.488448	
-locales	19	1	wasm2blood	183.812350	52.543488	
-locales	19	2	tsrs-1-fast	115.122439	55.992320	
-locales	19	3	wasm2blood-fast	177.752438	48.586752	
-locales	19	4	tsrs-1	119.015529	58.208256	
-locales	20	1	wasm2blood-fast	177.182085	48.586752	
-locales	20	2	wasm2blood	185.692308	52.604928	
-locales	20	3	tsrs-1	122.276501	58.200064	
-locales	20	4	tsrs-1-fast	125.768996	55.803904	
-locales	21	1	tsrs-1	122.835025	58.195968	
-locales	21	2	wasm2blood-fast	181.239169	48.467968	
-locales	21	3	wasm2blood	186.622714	52.649984	
-locales	21	4	tsrs-1-fast	116.322378	56.004608	
-locales	22	1	tsrs-1-fast	118.547905	55.939072	
-locales	22	2	tsrs-1	121.390445	58.081280	
-locales	22	3	wasm2blood-fast	184.102899	48.435200	
-locales	22	4	wasm2blood	188.810250	52.596736	
-locales	23	1	wasm2blood	188.507129	52.576256	
-locales	23	2	tsrs-1-fast	119.114376	55.840768	
-locales	23	3	tsrs-1	131.847738	58.126336	
-locales	23	4	wasm2blood-fast	182.215374	48.611328	
-locales	24	1	wasm2blood-fast	183.519704	48.599040	
-locales	24	2	wasm2blood	185.353283	52.473856	
-locales	24	3	tsrs-1-fast	118.126170	55.992320	
-locales	24	4	tsrs-1	119.179512	58.060800	
+jsonc	1	1	tsrs	13.733066	21.401600	52.833
+jsonc	1	2	tsrs-fast	14.414150	19.709952	59.180
+jsonc	1	3	node-wasm	265.221783	140.759040	2677.566
+jsonc	1	4	node-wasm-fast	256.909954	138.301440	2605.631
+jsonc	2	1	tsrs-fast	14.205963	19.873792	59.010
+jsonc	2	2	node-wasm	269.475823	138.596352	2740.937
+jsonc	2	3	node-wasm-fast	259.000087	134.545408	2684.519
+jsonc	2	4	tsrs	13.886478	21.209088	52.757
+jsonc	3	1	node-wasm	258.864332	134.852608	2668.077
+jsonc	3	2	node-wasm-fast	265.076524	140.455936	2651.377
+jsonc	3	3	tsrs	13.137307	20.942848	52.816
+jsonc	3	4	tsrs-fast	13.450816	21.704704	59.357
+jsonc	4	1	node-wasm-fast	263.721890	140.693504	2570.856
+jsonc	4	2	tsrs	14.155265	19.574784	52.624
+jsonc	4	3	tsrs-fast	14.730837	19.841024	59.965
+jsonc	4	4	node-wasm	264.886506	135.151616	2703.269
+jsonc	5	1	tsrs	14.675015	20.078592	52.890
+jsonc	5	2	tsrs-fast	14.510431	19.316736	58.675
+jsonc	5	3	node-wasm-fast	261.762032	138.526720	2574.675
+jsonc	5	4	node-wasm	260.366643	133.025792	2700.579
+jsonc	6	1	tsrs-fast	15.210018	19.808256	58.921
+jsonc	6	2	node-wasm	258.420746	137.490432	2706.371
+jsonc	6	3	tsrs	14.091702	19.509248	52.772
+jsonc	6	4	node-wasm-fast	257.808924	134.905856	2612.312
+jsonc	7	1	node-wasm	258.768007	140.435456	2704.127
+jsonc	7	2	node-wasm-fast	262.743711	138.448896	2660.831
+jsonc	7	3	tsrs-fast	13.913123	19.775488	59.674
+jsonc	7	4	tsrs	16.402539	19.673088	52.652
+jsonc	8	1	node-wasm-fast	268.669860	140.492800	2644.375
+jsonc	8	2	tsrs	13.645290	19.546112	52.734
+jsonc	8	3	node-wasm	257.589756	134.123520	2665.914
+jsonc	8	4	tsrs-fast	14.396273	19.709952	59.622
+jsonc	9	1	tsrs	18.904068	21.475328	52.738
+jsonc	9	2	node-wasm	264.386177	138.772480	2704.231
+jsonc	9	3	tsrs-fast	15.880200	19.578880	59.186
+jsonc	9	4	node-wasm-fast	257.370563	140.447744	2576.102
+jsonc	10	1	tsrs-fast	14.155221	19.513344	59.066
+jsonc	10	2	node-wasm-fast	260.848226	138.264576	2608.001
+jsonc	10	3	node-wasm	255.681757	140.103680	2670.097
+jsonc	10	4	tsrs	15.264831	19.378176	52.636
+jsonc	11	1	node-wasm	260.786347	138.579968	2734.276
+jsonc	11	2	tsrs	13.962327	19.509248	52.597
+jsonc	11	3	node-wasm-fast	257.610815	133.656576	2604.457
+jsonc	11	4	tsrs-fast	13.793522	21.712896	59.104
+jsonc	12	1	node-wasm-fast	264.675652	137.801728	2645.567
+jsonc	12	2	tsrs-fast	14.485181	20.004864	59.852
+jsonc	12	3	tsrs	15.234945	19.345408	52.590
+jsonc	12	4	node-wasm	268.160128	140.537856	2702.478
+jsonc	13	1	tsrs	13.544848	19.705856	52.758
+jsonc	13	2	node-wasm	264.545398	138.838016	2628.809
+jsonc	13	3	node-wasm-fast	256.740649	137.412608	2573.776
+jsonc	13	4	tsrs-fast	15.020970	19.546112	58.837
+jsonc	14	1	tsrs-fast	14.918425	19.447808	58.743
+jsonc	14	2	node-wasm-fast	278.494261	137.297920	2680.610
+jsonc	14	3	tsrs	14.010209	19.607552	52.647
+jsonc	14	4	node-wasm	259.026944	137.601024	2667.065
+jsonc	15	1	node-wasm	260.283113	134.840320	2703.707
+jsonc	15	2	tsrs	14.426560	19.247104	52.508
+jsonc	15	3	tsrs-fast	14.901345	19.873792	59.481
+jsonc	15	4	node-wasm-fast	269.358269	137.392128	2643.789
+jsonc	16	1	node-wasm-fast	259.451662	138.629120	2676.335
+jsonc	16	2	tsrs-fast	14.530009	22.798336	59.103
+jsonc	16	3	node-wasm	266.060075	141.090816	2741.366
+jsonc	16	4	tsrs	13.396774	21.422080	52.837
+jsonc	17	1	tsrs	12.942100	19.640320	52.860
+jsonc	17	2	node-wasm-fast	250.705340	138.760192	2610.606
+jsonc	17	3	tsrs-fast	13.653072	19.972096	59.966
+jsonc	17	4	node-wasm	253.867199	132.632576	2668.985
+jsonc	18	1	tsrs-fast	14.813792	20.082688	59.529
+jsonc	18	2	tsrs	12.585552	19.431424	52.546
+jsonc	18	3	node-wasm	258.842180	137.621504	2631.389
+jsonc	18	4	node-wasm-fast	272.061321	135.376896	2719.919
+jsonc	19	1	node-wasm	262.660792	133.271552	2740.497
+jsonc	19	2	tsrs-fast	14.674302	24.006656	59.254
+jsonc	19	3	node-wasm-fast	267.632393	140.537856	2707.164
+jsonc	19	4	tsrs	15.565872	21.516288	52.827
+jsonc	20	1	node-wasm-fast	260.215009	138.465280	2614.735
+jsonc	20	2	node-wasm	256.692989	134.569984	2679.107
+jsonc	20	3	tsrs	13.961015	21.639168	52.724
+jsonc	20	4	tsrs-fast	16.055869	21.516288	58.991
+jsonc	21	1	tsrs	12.124104	19.529728	52.544
+jsonc	21	2	node-wasm-fast	257.278339	140.492800	2676.991
+jsonc	21	3	node-wasm	262.942775	137.428992	2671.265
+jsonc	21	4	tsrs-fast	16.845401	20.398080	60.038
+jsonc	22	1	tsrs-fast	15.346735	19.906560	59.493
+jsonc	22	2	tsrs	13.187644	19.607552	52.649
+jsonc	22	3	node-wasm-fast	261.704237	138.526720	2641.938
+jsonc	22	4	node-wasm	258.190222	137.355264	2702.936
+jsonc	23	1	node-wasm	269.757200	134.754304	2707.690
+jsonc	23	2	tsrs-fast	15.500119	20.000768	59.861
+jsonc	23	3	tsrs	14.453868	19.247104	52.519
+jsonc	23	4	node-wasm-fast	260.188482	134.168576	2682.339
+jsonc	24	1	node-wasm-fast	257.469842	137.584640	2644.071
+jsonc	24	2	node-wasm	272.930042	140.771328	2703.644
+jsonc	24	3	tsrs-fast	14.384313	21.512192	59.318
+jsonc	24	4	tsrs	15.782041	20.582400	52.608
+tsdoc	1	1	tsrs	20.867897	32.067584	122.570
+tsdoc	1	2	tsrs-fast	18.672942	26.185728	129.116
+tsdoc	1	3	node-wasm	350.341752	164.093952	4166.624
+tsdoc	1	4	node-wasm-fast	352.124940	166.871040	4133.896
+tsdoc	2	1	tsrs-fast	21.331511	33.976320	128.582
+tsdoc	2	2	node-wasm	353.725267	165.830656	4132.232
+tsdoc	2	3	node-wasm-fast	347.618733	166.293504	4106.310
+tsdoc	2	4	tsrs	20.122927	32.722944	122.497
+tsdoc	3	1	node-wasm	354.632995	160.538624	4161.101
+tsdoc	3	2	node-wasm-fast	356.383649	165.937152	4207.234
+tsdoc	3	3	tsrs	22.405284	30.892032	122.328
+tsdoc	3	4	tsrs-fast	22.501206	26.173440	128.642
+tsdoc	4	1	node-wasm-fast	355.559638	166.154240	4138.643
+tsdoc	4	2	tsrs	20.951924	33.419264	122.572
+tsdoc	4	3	tsrs-fast	18.848197	24.760320	128.991
+tsdoc	4	4	node-wasm	352.336391	161.382400	4195.885
+tsdoc	5	1	tsrs	22.614758	34.340864	122.683
+tsdoc	5	2	tsrs-fast	21.355518	26.324992	128.992
+tsdoc	5	3	node-wasm-fast	362.996017	163.667968	4176.334
+tsdoc	5	4	node-wasm	355.264720	167.469056	4197.839
+tsdoc	6	1	tsrs-fast	21.370227	34.938880	128.457
+tsdoc	6	2	node-wasm	369.871572	165.601280	4206.427
+tsdoc	6	3	tsrs	21.850253	30.879744	122.526
+tsdoc	6	4	node-wasm-fast	348.660770	163.397632	4137.376
+tsdoc	7	1	node-wasm	357.657099	166.330368	4165.869
+tsdoc	7	2	node-wasm-fast	339.453295	166.035456	4071.956
+tsdoc	7	3	tsrs-fast	19.781134	29.257728	129.007
+tsdoc	7	4	tsrs	18.649663	23.273472	122.582
+tsdoc	8	1	node-wasm-fast	349.123014	164.990976	4105.627
+tsdoc	8	2	tsrs	22.475676	32.260096	122.535
+tsdoc	8	3	node-wasm	367.438029	164.069376	4272.796
+tsdoc	8	4	tsrs-fast	23.123496	31.633408	129.271
+tsdoc	9	1	tsrs	23.574124	24.625152	122.757
+tsdoc	9	2	node-wasm	351.551393	167.555072	4132.248
+tsdoc	9	3	tsrs-fast	21.910272	33.038336	128.440
+tsdoc	9	4	node-wasm-fast	358.553452	167.096320	4111.091
+tsdoc	10	1	tsrs-fast	20.094158	30.707712	128.389
+tsdoc	10	2	node-wasm-fast	354.059271	167.321600	4066.764
+tsdoc	10	3	node-wasm	360.605336	165.797888	4170.682
+tsdoc	10	4	tsrs	19.956982	31.911936	122.602
+tsdoc	11	1	node-wasm	372.166838	164.810752	4234.226
+tsdoc	11	2	tsrs	21.056391	34.000896	122.455
+tsdoc	11	3	node-wasm-fast	354.226781	163.745792	4144.291
+tsdoc	11	4	tsrs-fast	21.079253	33.886208	128.251
+tsdoc	12	1	node-wasm-fast	348.597892	160.882688	4105.733
+tsdoc	12	2	tsrs-fast	20.834181	34.357248	128.867
+tsdoc	12	3	tsrs	19.404800	23.506944	122.615
+tsdoc	12	4	node-wasm	367.413822	167.309312	4268.014
+tsdoc	13	1	tsrs	21.932180	32.444416	122.569
+tsdoc	13	2	node-wasm	357.585380	165.425152	4229.855
+tsdoc	13	3	node-wasm-fast	349.872984	163.233792	4102.708
+tsdoc	13	4	tsrs-fast	24.260282	31.006720	129.003
+tsdoc	14	1	tsrs-fast	22.636061	25.919488	127.307
+tsdoc	14	2	node-wasm-fast	354.676300	167.440384	4146.069
+tsdoc	14	3	tsrs	22.475526	30.580736	122.680
+tsdoc	14	4	node-wasm	356.305285	165.228544	4200.328
+tsdoc	15	1	node-wasm	353.433539	163.323904	4195.139
+tsdoc	15	2	tsrs	18.152175	24.883200	122.509
+tsdoc	15	3	tsrs-fast	21.968727	24.047616	129.083
+tsdoc	15	4	node-wasm-fast	358.556055	166.404096	4037.211
+tsdoc	16	1	node-wasm-fast	346.359767	162.611200	4031.734
+tsdoc	16	2	tsrs-fast	20.553070	30.572544	128.307
+tsdoc	16	3	node-wasm	366.352900	166.735872	4198.119
+tsdoc	16	4	tsrs	21.354571	34.373632	122.582
+tsdoc	17	1	tsrs	20.612447	25.706496	122.681
+tsdoc	17	2	node-wasm-fast	360.250771	166.944768	4116.271
+tsdoc	17	3	tsrs-fast	22.330769	32.088064	128.525
+tsdoc	17	4	node-wasm	359.397741	165.961728	4168.889
+tsdoc	18	1	tsrs-fast	22.183364	31.719424	128.063
+tsdoc	18	2	tsrs	22.005910	25.911296	122.598
+tsdoc	18	3	node-wasm	362.108840	161.087488	4233.087
+tsdoc	18	4	node-wasm-fast	351.863983	165.736448	4067.433
+tsdoc	19	1	node-wasm	352.834097	163.889152	4168.689
+tsdoc	19	2	tsrs-fast	20.699077	26.198016	128.316
+tsdoc	19	3	node-wasm-fast	352.318527	165.543936	4072.005
+tsdoc	19	4	tsrs	21.414848	32.182272	122.463
+tsdoc	20	1	node-wasm-fast	363.578263	166.617088	4099.282
+tsdoc	20	2	node-wasm	367.786908	165.969920	4275.164
+tsdoc	20	3	tsrs	24.148606	33.968128	122.430
+tsdoc	20	4	tsrs-fast	23.551112	26.021888	129.149
+tsdoc	21	1	tsrs	23.614955	24.399872	122.667
+tsdoc	21	2	node-wasm-fast	347.757757	167.145472	4106.294
+tsdoc	21	3	node-wasm	353.057890	167.321600	4198.929
+tsdoc	21	4	tsrs-fast	22.123157	31.903744	128.402
+tsdoc	22	1	tsrs-fast	17.789776	23.777280	128.521
+tsdoc	22	2	tsrs	19.081891	33.419264	122.506
+tsdoc	22	3	node-wasm-fast	351.326812	164.872192	4102.668
+tsdoc	22	4	node-wasm	348.651161	166.559744	4229.942
+tsdoc	23	1	node-wasm	350.802366	163.958784	4200.617
+tsdoc	23	2	tsrs-fast	20.820422	34.242560	129.004
+tsdoc	23	3	tsrs	19.636524	24.297472	122.581
+tsdoc	23	4	node-wasm-fast	339.590327	166.174720	4001.396
+tsdoc	24	1	node-wasm-fast	336.583021	167.092224	3966.921
+tsdoc	24	2	node-wasm	356.338383	165.728256	4233.819
+tsdoc	24	3	tsrs-fast	21.099764	32.477184	128.649
+tsdoc	24	4	tsrs	21.116031	25.337856	122.390
+date-fns	1	1	tsrs	41.818155	52.264960	321.383
+date-fns	1	2	tsrs-fast	44.401686	53.788672	378.482
+date-fns	1	3	node-wasm	459.242379	178.360320	5916.999
+date-fns	1	4	node-wasm-fast	456.006281	174.874624	5889.731
+date-fns	2	1	tsrs-fast	37.466736	53.567488	378.668
+date-fns	2	2	node-wasm	465.271000	179.949568	6027.312
+date-fns	2	3	node-wasm-fast	465.703651	174.567424	5969.254
+date-fns	2	4	tsrs	37.698106	51.044352	321.365
+date-fns	3	1	node-wasm	465.612286	178.425856	5986.731
+date-fns	3	2	node-wasm-fast	454.623516	174.653440	5748.068
+date-fns	3	3	tsrs	40.222502	50.446336	321.556
+date-fns	3	4	tsrs-fast	41.161342	47.923200	378.471
+date-fns	4	1	node-wasm-fast	469.794951	174.514176	5886.494
+date-fns	4	2	tsrs	37.879321	48.328704	321.452
+date-fns	4	3	tsrs-fast	38.823503	50.569216	378.502
+date-fns	4	4	node-wasm	474.443636	177.864704	5975.162
+date-fns	5	1	tsrs	38.432136	49.479680	321.086
+date-fns	5	2	tsrs-fast	41.017321	43.540480	378.944
+date-fns	5	3	node-wasm-fast	462.994591	175.382528	5999.013
+date-fns	5	4	node-wasm	477.155493	178.151424	6056.829
+date-fns	6	1	tsrs-fast	37.896977	51.601408	378.837
+date-fns	6	2	node-wasm	456.217135	173.359104	5973.020
+date-fns	6	3	tsrs	39.232106	49.434624	320.973
+date-fns	6	4	node-wasm-fast	462.429300	173.674496	6039.305
+date-fns	7	1	node-wasm	461.005744	178.900992	5981.633
+date-fns	7	2	node-wasm-fast	448.040116	173.752320	5786.140
+date-fns	7	3	tsrs-fast	39.578411	51.281920	378.870
+date-fns	7	4	tsrs	40.411019	43.859968	321.119
+date-fns	8	1	node-wasm-fast	461.345268	175.423488	5897.882
+date-fns	8	2	tsrs	36.775977	51.613696	321.062
+date-fns	8	3	node-wasm	452.897744	177.598464	5986.243
+date-fns	8	4	tsrs-fast	43.926141	53.796864	379.235
+date-fns	9	1	tsrs	37.255617	50.139136	321.127
+date-fns	9	2	node-wasm	461.162408	179.310592	5981.624
+date-fns	9	3	tsrs-fast	41.366115	53.522432	379.084
+date-fns	9	4	node-wasm-fast	462.523330	173.027328	5847.457
+date-fns	10	1	tsrs-fast	45.275106	53.530624	380.192
+date-fns	10	2	node-wasm-fast	449.053134	168.292352	5860.279
+date-fns	10	3	node-wasm	465.230285	178.540544	5971.107
+date-fns	10	4	tsrs	41.962349	50.302976	321.345
+date-fns	11	1	node-wasm	450.920830	179.576832	5913.625
+date-fns	11	2	tsrs	36.926461	50.012160	321.446
+date-fns	11	3	node-wasm-fast	465.942081	174.321664	5961.731
+date-fns	11	4	tsrs-fast	38.120596	51.511296	378.672
+date-fns	12	1	node-wasm-fast	459.855821	173.838336	5844.303
+date-fns	12	2	tsrs-fast	42.473053	53.895168	379.458
+date-fns	12	3	tsrs	38.317311	46.518272	321.152
+date-fns	12	4	node-wasm	467.322578	179.077120	5942.946
+date-fns	13	1	tsrs	36.544156	50.049024	321.068
+date-fns	13	2	node-wasm	460.199780	178.343936	6009.167
+date-fns	13	3	node-wasm-fast	458.582855	173.780992	5963.851
+date-fns	13	4	tsrs-fast	41.593848	53.800960	378.461
+date-fns	14	1	tsrs-fast	39.475711	53.518336	378.438
+date-fns	14	2	node-wasm-fast	480.163879	171.769856	5958.165
+date-fns	14	3	tsrs	43.164977	49.623040	321.292
+date-fns	14	4	node-wasm	472.693146	179.277824	5942.655
+date-fns	15	1	node-wasm	466.036463	178.835456	5992.272
+date-fns	15	2	tsrs	40.800668	50.606080	321.507
+date-fns	15	3	tsrs-fast	37.949638	45.748224	379.067
+date-fns	15	4	node-wasm-fast	469.932497	174.960640	6026.167
+date-fns	16	1	node-wasm-fast	459.666471	174.673920	5860.305
+date-fns	16	2	tsrs-fast	42.387008	51.552256	378.883
+date-fns	16	3	node-wasm	465.539215	177.713152	6034.595
+date-fns	16	4	tsrs	41.579797	49.569792	321.210
+date-fns	17	1	tsrs	34.826840	42.246144	321.242
+date-fns	17	2	node-wasm-fast	454.695367	169.521152	5952.728
+date-fns	17	3	tsrs-fast	41.765587	54.026240	379.027
+date-fns	17	4	node-wasm	463.126331	178.413568	6006.151
+date-fns	18	1	tsrs-fast	40.580547	51.240960	378.592
+date-fns	18	2	tsrs	39.231567	43.933696	321.165
+date-fns	18	3	node-wasm	477.609029	177.430528	5992.924
+date-fns	18	4	node-wasm-fast	444.257607	172.158976	5820.859
+date-fns	19	1	node-wasm	454.991636	178.548736	5994.979
+date-fns	19	2	tsrs-fast	38.308991	51.777536	378.708
+date-fns	19	3	node-wasm-fast	460.664177	174.653440	5900.787
+date-fns	19	4	tsrs	42.469569	49.860608	321.606
+date-fns	20	1	node-wasm-fast	449.904314	173.633536	5847.773
+date-fns	20	2	node-wasm	464.479835	179.748864	5937.845
+date-fns	20	3	tsrs	41.624242	51.003392	321.375
+date-fns	20	4	tsrs-fast	41.234564	53.850112	378.463
+date-fns	21	1	tsrs	46.836550	42.545152	321.023
+date-fns	21	2	node-wasm-fast	466.230925	174.669824	5972.640
+date-fns	21	3	node-wasm	461.667001	178.610176	5974.089
+date-fns	21	4	tsrs-fast	42.665838	53.669888	378.485
+date-fns	22	1	tsrs-fast	38.650559	45.830144	378.600
+date-fns	22	2	tsrs	40.838622	43.229184	320.951
+date-fns	22	3	node-wasm-fast	461.112795	173.834240	5943.863
+date-fns	22	4	node-wasm	465.801612	178.397184	5994.715
+date-fns	23	1	node-wasm	456.056110	178.307072	5927.973
+date-fns	23	2	tsrs-fast	47.305921	51.908608	377.265
+date-fns	23	3	tsrs	43.541113	43.761664	321.156
+date-fns	23	4	node-wasm-fast	454.790831	174.837760	5923.425
+date-fns	24	1	node-wasm-fast	469.782145	172.408832	5987.603
+date-fns	24	2	node-wasm	487.000820	178.216960	5974.075
+date-fns	24	3	tsrs-fast	44.199602	53.891072	377.860
+date-fns	24	4	tsrs	40.250899	42.000384	320.961
+locales	1	1	tsrs	65.256832	65.642496	734.319
+locales	1	2	tsrs-fast	60.381675	64.299008	782.390
+locales	1	3	node-wasm	672.028120	190.980096	8700.797
+locales	1	4	node-wasm-fast	659.816175	184.942592	8631.903
+locales	2	1	tsrs-fast	62.337838	66.322432	782.716
+locales	2	2	node-wasm	678.662451	190.525440	8707.944
+locales	2	3	node-wasm-fast	645.875105	190.734336	8561.734
+locales	2	4	tsrs	64.509127	65.261568	734.404
+locales	3	1	node-wasm	654.357133	195.792896	8620.837
+locales	3	2	node-wasm-fast	651.318429	188.596224	8592.328
+locales	3	3	tsrs	70.993748	64.602112	734.378
+locales	3	4	tsrs-fast	75.105453	70.750208	783.257
+locales	4	1	node-wasm-fast	644.862306	190.869504	8513.395
+locales	4	2	tsrs	56.448855	61.841408	734.334
+locales	4	3	tsrs-fast	62.037736	58.867712	782.383
+locales	4	4	node-wasm	675.806597	189.042688	8763.865
+locales	5	1	tsrs	67.389916	65.945600	734.665
+locales	5	2	tsrs-fast	61.948750	68.710400	782.917
+locales	5	3	node-wasm-fast	664.578072	187.772928	8495.562
+locales	5	4	node-wasm	676.284595	191.074304	8680.262
+locales	6	1	tsrs-fast	62.067965	70.746112	782.321
+locales	6	2	node-wasm	650.546381	189.132800	8623.247
+locales	6	3	tsrs	63.337710	64.462848	734.341
+locales	6	4	node-wasm-fast	651.094102	190.824448	8469.895
+locales	7	1	node-wasm	655.074792	192.475136	8639.126
+locales	7	2	node-wasm-fast	646.193208	185.065472	8638.394
+locales	7	3	tsrs-fast	59.359751	66.736128	782.375
+locales	7	4	tsrs	65.589625	55.300096	734.372
+locales	8	1	node-wasm-fast	649.530493	187.396096	8575.032
+locales	8	2	tsrs	62.431818	63.803392	734.545
+locales	8	3	node-wasm	650.027797	195.899392	8670.683
+locales	8	4	tsrs-fast	62.198546	68.681728	782.004
+locales	9	1	tsrs	62.322381	56.676352	734.161
+locales	9	2	node-wasm	644.879169	191.508480	8612.089
+locales	9	3	tsrs-fast	62.520753	68.792320	782.326
+locales	9	4	node-wasm-fast	645.637698	186.798080	8505.175
+locales	10	1	tsrs-fast	63.792921	66.641920	782.876
+locales	10	2	node-wasm-fast	656.094109	189.313024	8573.309
+locales	10	3	node-wasm	657.742501	195.887104	8629.266
+locales	10	4	tsrs	70.450825	64.065536	734.454
+locales	11	1	node-wasm	646.343726	190.734336	8657.629
+locales	11	2	tsrs	64.089103	65.085440	734.324
+locales	11	3	node-wasm-fast	663.302638	190.033920	8649.564
+locales	11	4	tsrs-fast	63.230616	68.698112	782.773
+locales	12	1	node-wasm-fast	652.489254	188.157952	8570.065
+locales	12	2	tsrs-fast	68.890552	70.914048	783.374
+locales	12	3	tsrs	60.558362	65.527808	734.224
+locales	12	4	node-wasm	663.404974	192.057344	8667.625
+locales	13	1	tsrs	73.255483	64.987136	734.188
+locales	13	2	node-wasm	665.921854	194.564096	8734.784
+locales	13	3	node-wasm-fast	649.316873	187.269120	8561.308
+locales	13	4	tsrs-fast	65.219225	66.551808	782.453
+locales	14	1	tsrs-fast	64.727980	70.868992	782.820
+locales	14	2	node-wasm-fast	652.191155	189.542400	8566.378
+locales	14	3	tsrs	64.491358	65.044480	734.565
+locales	14	4	node-wasm	666.450136	189.734912	8627.537
+locales	15	1	node-wasm	647.150699	191.614976	8615.903
+locales	15	2	tsrs	64.031670	65.003520	734.267
+locales	15	3	tsrs-fast	58.284444	66.269184	783.639
+locales	15	4	node-wasm-fast	670.479208	191.631360	8552.143
+locales	16	1	node-wasm-fast	658.232554	187.637760	8565.164
+locales	16	2	tsrs-fast	60.915949	66.703360	782.279
+locales	16	3	node-wasm	655.622583	191.143936	8606.471
+locales	16	4	tsrs	64.051208	66.248704	734.371
+locales	17	1	tsrs	69.444966	55.410688	734.145
+locales	17	2	node-wasm-fast	667.520627	185.655296	8535.131
+locales	17	3	tsrs-fast	62.101481	64.827392	782.123
+locales	17	4	node-wasm	648.933273	191.033344	8664.931
+locales	18	1	tsrs-fast	61.914262	68.673536	782.632
+locales	18	2	tsrs	65.272689	54.624256	734.238
+locales	18	3	node-wasm	665.889777	191.119360	8652.382
+locales	18	4	node-wasm-fast	662.284803	186.470400	8503.975
+locales	19	1	node-wasm	669.014624	189.861888	8676.245
+locales	19	2	tsrs-fast	67.703065	70.729728	783.232
+locales	19	3	node-wasm-fast	671.070599	185.241600	8620.478
+locales	19	4	tsrs	59.697196	64.909312	734.452
+locales	20	1	node-wasm-fast	661.774386	188.030976	8588.312
+locales	20	2	node-wasm	655.057477	190.623744	8691.011
+locales	20	3	tsrs	62.013751	64.339968	734.330
+locales	20	4	tsrs-fast	63.913349	68.771840	781.903
+locales	21	1	tsrs	65.040710	55.279616	734.096
+locales	21	2	node-wasm-fast	672.860421	185.737216	8632.281
+locales	21	3	node-wasm	655.161157	191.348736	8619.762
+locales	21	4	tsrs-fast	64.828998	68.308992	782.827
+locales	22	1	tsrs-fast	66.449801	68.575232	783.034
+locales	22	2	tsrs	65.855554	55.443456	734.332
+locales	22	3	node-wasm-fast	670.134357	187.670528	8545.722
+locales	22	4	node-wasm	668.394322	194.633728	8813.475
+locales	23	1	node-wasm	657.304358	189.571072	8656.711
+locales	23	2	tsrs-fast	62.155249	66.768896	782.006
+locales	23	3	tsrs	65.247300	64.053248	734.180
+locales	23	4	node-wasm-fast	670.138398	185.950208	8662.106
+locales	24	1	node-wasm-fast	649.783613	188.403712	8553.117
+locales	24	2	node-wasm	667.853514	194.543616	8710.951
+locales	24	3	tsrs-fast	65.104722	66.658304	782.317
+locales	24	4	tsrs	71.705848	64.700416	734.336
+jsonc	1	1	tsrs-1	12.075965	17.436672	47.780
+jsonc	1	2	tsrs-1-fast	11.609657	17.539072	52.066
+jsonc	1	3	wasm2blood	14.950486	27.815936	86.201
+jsonc	1	4	wasm2blood-fast	13.975970	27.631616	94.845
+jsonc	2	1	tsrs-1-fast	10.449429	17.592320	52.067
+jsonc	2	2	wasm2blood	14.625285	27.717632	86.201
+jsonc	2	3	wasm2blood-fast	13.604805	27.611136	94.845
+jsonc	2	4	tsrs-1	10.222098	17.403904	47.778
+jsonc	3	1	wasm2blood	14.622915	27.660288	86.201
+jsonc	3	2	wasm2blood-fast	13.902246	27.766784	94.845
+jsonc	3	3	tsrs-1	10.310881	17.444864	47.789
+jsonc	3	4	tsrs-1-fast	10.888964	17.555456	52.067
+jsonc	4	1	wasm2blood-fast	14.380764	27.553792	94.845
+jsonc	4	2	tsrs-1	9.917644	17.444864	47.777
+jsonc	4	3	tsrs-1-fast	11.107054	17.547264	52.067
+jsonc	4	4	wasm2blood	13.439711	27.738112	86.201
+jsonc	5	1	tsrs-1	9.355239	17.436672	47.790
+jsonc	5	2	tsrs-1-fast	11.861534	17.956864	52.128
+jsonc	5	3	wasm2blood-fast	17.673508	27.389952	94.845
+jsonc	5	4	wasm2blood	13.162671	27.746304	86.201
+jsonc	6	1	tsrs-1-fast	11.110805	17.555456	52.066
+jsonc	6	2	wasm2blood	16.328565	27.619328	86.201
+jsonc	6	3	tsrs-1	12.108810	17.436672	47.781
+jsonc	6	4	wasm2blood-fast	16.779993	27.586560	94.845
+jsonc	7	1	wasm2blood	13.421514	27.639808	86.201
+jsonc	7	2	wasm2blood-fast	13.555444	27.512832	94.845
+jsonc	7	3	tsrs-1-fast	10.402489	17.551360	52.065
+jsonc	7	4	tsrs-1	10.791475	17.440768	47.779
+jsonc	8	1	wasm2blood-fast	16.082927	27.504640	94.845
+jsonc	8	2	tsrs-1	9.797712	17.440768	47.777
+jsonc	8	3	wasm2blood	14.918701	27.643904	86.201
+jsonc	8	4	tsrs-1-fast	9.664113	17.596416	52.067
+jsonc	9	1	tsrs-1	10.051567	17.432576	47.780
+jsonc	9	2	wasm2blood	18.469583	27.619328	86.201
+jsonc	9	3	tsrs-1-fast	13.404556	18.014208	52.067
+jsonc	9	4	wasm2blood-fast	19.776966	27.332608	94.845
+jsonc	10	1	tsrs-1-fast	10.810768	17.592320	52.066
+jsonc	10	2	wasm2blood-fast	15.367611	27.660288	94.845
+jsonc	10	3	wasm2blood	12.776357	27.750400	86.201
+jsonc	10	4	tsrs-1	12.555767	20.500480	47.781
+jsonc	11	1	wasm2blood	16.069318	27.557888	86.201
+jsonc	11	2	tsrs-1	12.763238	17.399808	47.777
+jsonc	11	3	wasm2blood-fast	16.215318	27.553792	94.845
+jsonc	11	4	tsrs-1-fast	12.306439	17.551360	52.066
+jsonc	12	1	wasm2blood-fast	17.026594	27.377664	94.845
+jsonc	12	2	tsrs-1-fast	10.609175	17.592320	52.066
+jsonc	12	3	tsrs-1	9.804966	17.403904	47.778
+jsonc	12	4	wasm2blood	12.920844	27.635712	86.201
+jsonc	13	1	tsrs-1	9.460659	17.440768	47.778
+jsonc	13	2	wasm2blood	14.846815	27.619328	86.201
+jsonc	13	3	wasm2blood-fast	13.748953	27.758592	94.845
+jsonc	13	4	tsrs-1-fast	10.092648	17.559552	52.068
+jsonc	14	1	tsrs-1-fast	12.775084	17.559552	52.066
+jsonc	14	2	wasm2blood-fast	15.154947	27.693056	94.845
+jsonc	14	3	tsrs-1	9.591069	17.440768	47.779
+jsonc	14	4	wasm2blood	14.419726	27.885568	86.201
+jsonc	15	1	wasm2blood	12.640634	27.754496	86.201
+jsonc	15	2	tsrs-1	10.313444	17.420288	47.781
+jsonc	15	3	tsrs-1-fast	13.026744	17.555456	52.067
+jsonc	15	4	wasm2blood-fast	14.342661	27.475968	94.845
+jsonc	16	1	wasm2blood-fast	13.589743	27.611136	94.845
+jsonc	16	2	tsrs-1-fast	10.306545	17.960960	52.128
+jsonc	16	3	wasm2blood	16.800425	27.762688	86.201
+jsonc	16	4	tsrs-1	13.183279	17.440768	47.783
+jsonc	17	1	tsrs-1	11.733678	17.399808	47.779
+jsonc	17	2	wasm2blood-fast	16.175652	27.504640	94.845
+jsonc	17	3	tsrs-1-fast	9.828649	17.584128	52.067
+jsonc	17	4	wasm2blood	14.185264	27.566080	86.201
+jsonc	18	1	tsrs-1-fast	9.756719	19.304448	52.066
+jsonc	18	2	tsrs-1	9.127587	17.436672	47.781
+jsonc	18	3	wasm2blood	14.745811	27.619328	86.201
+jsonc	18	4	wasm2blood-fast	13.633607	27.668480	94.845
+jsonc	19	1	wasm2blood	12.393693	27.807744	86.201
+jsonc	19	2	tsrs-1-fast	9.870901	21.299200	52.066
+jsonc	19	3	wasm2blood-fast	14.787141	27.435008	94.845
+jsonc	19	4	tsrs-1	9.780565	17.436672	47.778
+jsonc	20	1	wasm2blood-fast	17.493946	27.602944	94.845
+jsonc	20	2	wasm2blood	16.176575	27.668480	86.201
+jsonc	20	3	tsrs-1	13.021957	17.399808	47.779
+jsonc	20	4	tsrs-1-fast	11.692989	17.584128	52.068
+jsonc	21	1	tsrs-1	9.659633	17.444864	47.777
+jsonc	21	2	wasm2blood-fast	13.420201	27.701248	94.845
+jsonc	21	3	wasm2blood	12.357193	27.639808	86.201
+jsonc	21	4	tsrs-1-fast	9.259011	17.571840	52.067
+jsonc	22	1	tsrs-1-fast	10.365968	18.083840	52.129
+jsonc	22	2	tsrs-1	9.264080	17.809408	47.837
+jsonc	22	3	wasm2blood-fast	14.326701	27.717632	94.845
+jsonc	22	4	wasm2blood	12.214824	27.815936	86.201
+jsonc	23	1	wasm2blood	15.562229	27.672576	86.201
+jsonc	23	2	tsrs-1-fast	9.718501	17.592320	52.067
+jsonc	23	3	tsrs-1	9.927388	17.399808	47.778
+jsonc	23	4	wasm2blood-fast	14.426329	27.504640	94.845
+jsonc	24	1	wasm2blood-fast	12.860316	27.701248	94.845
+jsonc	24	2	wasm2blood	12.114557	27.803648	86.201
+jsonc	24	3	tsrs-1-fast	9.650332	17.555456	52.066
+jsonc	24	4	tsrs-1	10.039655	17.977344	47.849
+tsdoc	1	1	tsrs-1	18.000493	28.856320	108.371
+tsdoc	1	2	tsrs-1-fast	21.637331	20.750336	112.222
+tsdoc	1	3	wasm2blood	26.487126	29.777920	197.715
+tsdoc	1	4	wasm2blood-fast	24.699974	30.191616	205.414
+tsdoc	2	1	tsrs-1-fast	17.032217	28.696576	112.223
+tsdoc	2	2	wasm2blood	25.160796	29.663232	197.715
+tsdoc	2	3	wasm2blood-fast	25.106567	29.929472	205.414
+tsdoc	2	4	tsrs-1	17.181308	28.880896	108.371
+tsdoc	3	1	wasm2blood	25.236289	29.626368	197.715
+tsdoc	3	2	wasm2blood-fast	25.106881	30.035968	205.414
+tsdoc	3	3	tsrs-1	17.704218	28.790784	108.376
+tsdoc	3	4	tsrs-1-fast	17.514616	20.832256	112.223
+tsdoc	4	1	wasm2blood-fast	29.950349	29.626368	205.414
+tsdoc	4	2	tsrs-1	19.646993	28.786688	108.372
+tsdoc	4	3	tsrs-1-fast	22.758262	20.836352	112.226
+tsdoc	4	4	wasm2blood	28.351735	29.822976	197.715
+tsdoc	5	1	tsrs-1	23.610167	28.852224	108.371
+tsdoc	5	2	tsrs-1-fast	21.190244	20.840448	112.224
+tsdoc	5	3	wasm2blood-fast	27.651826	29.995008	205.414
+tsdoc	5	4	wasm2blood	25.399100	30.199808	197.715
+tsdoc	6	1	tsrs-1-fast	18.311080	28.774400	112.225
+tsdoc	6	2	wasm2blood	26.260461	29.782016	197.715
+tsdoc	6	3	tsrs-1	17.831317	28.778496	108.372
+tsdoc	6	4	wasm2blood-fast	27.199923	29.589504	205.414
+tsdoc	7	1	wasm2blood	24.917033	30.044160	197.715
+tsdoc	7	2	wasm2blood-fast	25.132048	30.044160	205.414
+tsdoc	7	3	tsrs-1-fast	18.231274	28.872704	112.223
+tsdoc	7	4	tsrs-1	16.962548	20.815872	108.371
+tsdoc	8	1	wasm2blood-fast	26.896563	29.995008	205.414
+tsdoc	8	2	tsrs-1	17.446919	28.762112	108.370
+tsdoc	8	3	wasm2blood	32.738179	29.782016	197.715
+tsdoc	8	4	tsrs-1-fast	24.305842	28.868608	112.222
+tsdoc	9	1	tsrs-1	19.437894	20.750336	108.371
+tsdoc	9	2	wasm2blood	27.628083	29.765632	197.715
+tsdoc	9	3	tsrs-1-fast	17.753633	28.860416	112.223
+tsdoc	9	4	wasm2blood-fast	27.235543	29.528064	205.414
+tsdoc	10	1	tsrs-1-fast	18.326002	28.770304	112.231
+tsdoc	10	2	wasm2blood-fast	27.981453	29.708288	205.414
+tsdoc	10	3	wasm2blood	34.065467	30.240768	197.715
+tsdoc	10	4	tsrs-1	18.067245	28.753920	108.371
+tsdoc	11	1	wasm2blood	35.497666	30.158848	197.715
+tsdoc	11	2	tsrs-1	24.507793	28.745728	108.372
+tsdoc	11	3	wasm2blood-fast	28.455471	29.569024	205.414
+tsdoc	11	4	tsrs-1-fast	24.073884	28.704768	112.223
+tsdoc	12	1	wasm2blood-fast	33.338541	29.523968	205.414
+tsdoc	12	2	tsrs-1-fast	24.923207	28.774400	112.222
+tsdoc	12	3	tsrs-1	21.251243	20.754432	108.371
+tsdoc	12	4	wasm2blood	33.343874	29.732864	197.715
+tsdoc	13	1	tsrs-1	17.749139	28.745728	108.371
+tsdoc	13	2	wasm2blood	26.585299	29.765632	197.715
+tsdoc	13	3	wasm2blood-fast	25.512041	30.060544	205.414
+tsdoc	13	4	tsrs-1-fast	18.132443	28.909568	112.222
+tsdoc	14	1	tsrs-1-fast	21.381947	20.738048	112.224
+tsdoc	14	2	wasm2blood-fast	29.392315	29.507584	205.414
+tsdoc	14	3	tsrs-1	17.686009	20.647936	108.371
+tsdoc	14	4	wasm2blood	26.667721	30.085120	197.715
+tsdoc	15	1	wasm2blood	25.322548	30.265344	197.715
+tsdoc	15	2	tsrs-1	17.363827	28.676096	108.374
+tsdoc	15	3	tsrs-1-fast	17.784825	20.750336	112.222
+tsdoc	15	4	wasm2blood-fast	28.180517	29.507584	205.414
+tsdoc	16	1	wasm2blood-fast	25.051959	29.634560	205.414
+tsdoc	16	2	tsrs-1-fast	18.205372	28.811264	112.223
+tsdoc	16	3	wasm2blood	29.594615	29.696000	197.715
+tsdoc	16	4	tsrs-1	16.363465	28.000256	108.371
+tsdoc	17	1	tsrs-1	17.899536	20.746240	108.370
+tsdoc	17	2	wasm2blood-fast	35.798583	29.741056	205.414
+tsdoc	17	3	tsrs-1-fast	22.296192	28.848128	112.228
+tsdoc	17	4	wasm2blood	32.965067	29.884416	197.715
+tsdoc	18	1	tsrs-1-fast	17.816600	28.880896	112.229
+tsdoc	18	2	tsrs-1	17.556233	20.656128	108.370
+tsdoc	18	3	wasm2blood	27.105180	29.810688	197.715
+tsdoc	18	4	wasm2blood-fast	24.594521	29.917184	205.414
+tsdoc	19	1	wasm2blood	23.555236	30.154752	197.715
+tsdoc	19	2	tsrs-1-fast	17.448978	28.876800	112.222
+tsdoc	19	3	wasm2blood-fast	25.529137	29.691904	205.414
+tsdoc	19	4	tsrs-1	16.485452	28.848128	108.369
+tsdoc	20	1	wasm2blood-fast	26.168500	29.749248	205.414
+tsdoc	20	2	wasm2blood	24.440458	30.052352	197.715
+tsdoc	20	3	tsrs-1	16.740944	28.884992	108.371
+tsdoc	20	4	tsrs-1-fast	18.583902	20.733952	112.224
+tsdoc	21	1	tsrs-1	16.746261	20.754432	108.371
+tsdoc	21	2	wasm2blood-fast	28.755965	29.601792	205.414
+tsdoc	21	3	wasm2blood	25.401670	30.285824	197.715
+tsdoc	21	4	tsrs-1-fast	18.443386	28.803072	112.225
+tsdoc	22	1	tsrs-1-fast	22.458967	20.697088	112.224
+tsdoc	22	2	tsrs-1	17.385335	20.652032	108.376
+tsdoc	22	3	wasm2blood-fast	28.049789	29.650944	205.414
+tsdoc	22	4	wasm2blood	24.733247	30.048256	197.715
+tsdoc	23	1	wasm2blood	24.577669	30.273536	197.715
+tsdoc	23	2	tsrs-1-fast	18.147140	28.934144	112.222
+tsdoc	23	3	tsrs-1	17.842518	20.762624	108.371
+tsdoc	23	4	wasm2blood-fast	28.035830	29.564928	205.414
+tsdoc	24	1	wasm2blood-fast	25.849533	30.011392	205.414
+tsdoc	24	2	wasm2blood	24.403844	30.175232	197.715
+tsdoc	24	3	tsrs-1-fast	18.291005	28.700672	112.224
+tsdoc	24	4	tsrs-1	18.190692	20.656128	108.371
+date-fns	1	1	tsrs-1	49.025091	46.145536	298.577
+date-fns	1	2	tsrs-1-fast	43.678541	41.713664	294.318
+date-fns	1	3	wasm2blood	68.622534	41.119744	552.510
+date-fns	1	4	wasm2blood-fast	65.943364	37.113856	555.704
+date-fns	2	1	tsrs-1-fast	44.540068	41.713664	294.334
+date-fns	2	2	wasm2blood	67.670158	41.037824	552.510
+date-fns	2	3	wasm2blood-fast	64.411569	37.122048	555.704
+date-fns	2	4	tsrs-1	45.141320	46.010368	298.572
+date-fns	3	1	wasm2blood	66.479187	41.054208	552.510
+date-fns	3	2	wasm2blood-fast	64.202764	37.220352	555.704
+date-fns	3	3	tsrs-1	45.189575	46.014464	298.584
+date-fns	3	4	tsrs-1-fast	42.947210	41.709568	294.314
+date-fns	4	1	wasm2blood-fast	66.206111	37.117952	555.706
+date-fns	4	2	tsrs-1	45.967196	46.170112	298.588
+date-fns	4	3	tsrs-1-fast	44.641032	41.738240	294.322
+date-fns	4	4	wasm2blood	66.702413	41.058304	552.510
+date-fns	5	1	tsrs-1	44.465788	46.018560	298.575
+date-fns	5	2	tsrs-1-fast	41.845445	41.848832	294.332
+date-fns	5	3	wasm2blood-fast	73.578195	37.072896	555.704
+date-fns	5	4	wasm2blood	73.950699	41.041920	552.510
+date-fns	6	1	tsrs-1-fast	50.841867	41.852928	294.334
+date-fns	6	2	wasm2blood	65.364311	41.218048	552.510
+date-fns	6	3	tsrs-1	44.280819	46.153728	298.588
+date-fns	6	4	wasm2blood-fast	66.216116	37.101568	555.704
+date-fns	7	1	wasm2blood	68.054809	41.037824	552.510
+date-fns	7	2	wasm2blood-fast	65.645396	37.183488	555.704
+date-fns	7	3	tsrs-1-fast	48.528764	41.697280	294.319
+date-fns	7	4	tsrs-1	62.290918	46.067712	298.582
+date-fns	8	1	wasm2blood-fast	66.624815	37.138432	555.704
+date-fns	8	2	tsrs-1	45.941224	46.022656	298.583
+date-fns	8	3	wasm2blood	71.712164	41.005056	552.510
+date-fns	8	4	tsrs-1-fast	48.768895	41.566208	294.333
+date-fns	9	1	tsrs-1	45.658427	46.145536	298.585
+date-fns	9	2	wasm2blood	68.683327	40.923136	552.510
+date-fns	9	3	tsrs-1-fast	44.660077	41.713664	294.335
+date-fns	9	4	wasm2blood-fast	66.255754	37.101568	555.704
+date-fns	10	1	tsrs-1-fast	44.337871	41.803776	294.331
+date-fns	10	2	wasm2blood-fast	66.909532	37.109760	555.704
+date-fns	10	3	wasm2blood	67.041651	40.939520	552.510
+date-fns	10	4	tsrs-1	61.155446	45.875200	298.575
+date-fns	11	1	wasm2blood	69.433945	41.177088	552.510
+date-fns	11	2	tsrs-1	44.973206	46.006272	298.575
+date-fns	11	3	wasm2blood-fast	72.269364	37.105664	555.704
+date-fns	11	4	tsrs-1-fast	42.401461	41.701376	294.335
+date-fns	12	1	wasm2blood-fast	64.432388	37.208064	555.704
+date-fns	12	2	tsrs-1-fast	41.972445	41.709568	294.332
+date-fns	12	3	tsrs-1	42.195502	44.027904	298.576
+date-fns	12	4	wasm2blood	66.092820	41.000960	552.510
+date-fns	13	1	tsrs-1	45.588237	46.006272	298.583
+date-fns	13	2	wasm2blood	68.338632	41.058304	552.510
+date-fns	13	3	wasm2blood-fast	71.169096	37.253120	555.704
+date-fns	13	4	tsrs-1-fast	46.105966	41.709568	294.311
+date-fns	14	1	tsrs-1-fast	54.795204	41.705472	294.316
+date-fns	14	2	wasm2blood-fast	67.332757	37.109760	555.704
+date-fns	14	3	tsrs-1	46.946513	46.018560	298.582
+date-fns	14	4	wasm2blood	71.960818	41.021440	552.510
+date-fns	15	1	wasm2blood	68.030342	41.119744	552.510
+date-fns	15	2	tsrs-1	47.896760	46.006272	298.583
+date-fns	15	3	tsrs-1-fast	44.276587	41.705472	294.314
+date-fns	15	4	wasm2blood-fast	66.636113	37.060608	555.704
+date-fns	16	1	wasm2blood-fast	74.608252	37.122048	555.704
+date-fns	16	2	tsrs-1-fast	53.880405	41.754624	294.318
+date-fns	16	3	wasm2blood	69.181994	40.996864	552.510
+date-fns	16	4	tsrs-1	47.443599	46.018560	298.588
+date-fns	17	1	tsrs-1	46.083191	46.018560	298.588
+date-fns	17	2	wasm2blood-fast	66.084304	37.171200	555.704
+date-fns	17	3	tsrs-1-fast	43.861578	41.848832	294.330
+date-fns	17	4	wasm2blood	66.420824	41.013248	552.510
+date-fns	18	1	tsrs-1-fast	42.930469	41.852928	294.315
+date-fns	18	2	tsrs-1	52.750089	45.985792	298.590
+date-fns	18	3	wasm2blood	66.486862	41.041920	552.510
+date-fns	18	4	wasm2blood-fast	64.944604	37.109760	555.704
+date-fns	19	1	wasm2blood	64.752777	41.177088	552.510
+date-fns	19	2	tsrs-1-fast	43.698298	41.816064	294.311
+date-fns	19	3	wasm2blood-fast	65.264684	37.294080	555.704
+date-fns	19	4	tsrs-1	44.104631	46.145536	298.572
+date-fns	20	1	wasm2blood-fast	72.985791	37.199872	555.704
+date-fns	20	2	wasm2blood	69.465962	40.939520	552.510
+date-fns	20	3	tsrs-1	43.554198	46.104576	298.586
+date-fns	20	4	tsrs-1-fast	48.887898	41.795584	294.332
+date-fns	21	1	tsrs-1	42.906549	44.036096	298.583
+date-fns	21	2	wasm2blood-fast	65.284299	37.101568	555.704
+date-fns	21	3	wasm2blood	66.026303	41.037824	552.510
+date-fns	21	4	tsrs-1-fast	43.700167	41.848832	294.329
+date-fns	22	1	tsrs-1-fast	51.974787	41.701376	294.322
+date-fns	22	2	tsrs-1	45.139566	46.108672	298.586
+date-fns	22	3	wasm2blood-fast	66.391037	37.212160	555.704
+date-fns	22	4	wasm2blood	65.870256	41.058304	552.510
+date-fns	23	1	wasm2blood	66.454347	41.046016	552.510
+date-fns	23	2	tsrs-1-fast	43.603225	41.705472	294.319
+date-fns	23	3	tsrs-1	43.288781	46.006272	298.582
+date-fns	23	4	wasm2blood-fast	64.839212	37.105664	555.704
+date-fns	24	1	wasm2blood-fast	63.779242	37.122048	555.704
+date-fns	24	2	wasm2blood	65.237320	41.177088	552.510
+date-fns	24	3	tsrs-1-fast	43.450577	41.795584	294.336
+date-fns	24	4	tsrs-1	43.751789	46.104576	298.577
+locales	1	1	tsrs-1	95.438651	58.011648	705.591
+locales	1	2	tsrs-1-fast	88.449367	56.004608	679.364
+locales	1	3	wasm2blood	143.509035	52.674560	1280.639
+locales	1	4	wasm2blood-fast	137.419120	48.508928	1245.123
+locales	2	1	tsrs-1-fast	88.693857	56.000512	679.341
+locales	2	2	wasm2blood	142.455943	52.473856	1280.639
+locales	2	3	wasm2blood-fast	146.304886	48.525312	1245.119
+locales	2	4	tsrs-1	90.358771	58.089472	705.598
+locales	3	1	wasm2blood	141.350191	52.580352	1280.639
+locales	3	2	wasm2blood-fast	135.665431	48.623616	1245.119
+locales	3	3	tsrs-1	89.774957	58.019840	705.584
+locales	3	4	tsrs-1-fast	87.902980	55.820288	679.350
+locales	4	1	wasm2blood-fast	138.823058	48.525312	1245.119
+locales	4	2	tsrs-1	98.007455	58.101760	705.595
+locales	4	3	tsrs-1-fast	88.416449	55.885824	679.331
+locales	4	4	wasm2blood	142.659791	52.523008	1280.639
+locales	5	1	tsrs-1	92.195853	58.204160	705.609
+locales	5	2	tsrs-1-fast	88.232148	55.894016	679.345
+locales	5	3	wasm2blood-fast	138.590576	48.517120	1245.119
+locales	5	4	wasm2blood	142.208530	52.572160	1280.639
+locales	6	1	tsrs-1-fast	95.304988	55.988224	679.334
+locales	6	2	wasm2blood	147.404606	52.736000	1280.639
+locales	6	3	tsrs-1	99.285576	58.109952	705.603
+locales	6	4	wasm2blood-fast	139.651347	48.504832	1245.119
+locales	7	1	wasm2blood	143.116613	52.760576	1280.639
+locales	7	2	wasm2blood-fast	138.350462	48.611328	1245.119
+locales	7	3	tsrs-1-fast	88.972024	55.808000	679.329
+locales	7	4	tsrs-1	91.514477	58.138624	705.595
+locales	8	1	wasm2blood-fast	143.510626	48.410624	1245.119
+locales	8	2	tsrs-1	92.834220	58.097664	705.595
+locales	8	3	wasm2blood	144.903736	52.670464	1280.639
+locales	8	4	tsrs-1-fast	88.697976	56.008704	679.325
+locales	9	1	tsrs-1	87.836918	58.060800	705.588
+locales	9	2	wasm2blood	141.867794	52.506624	1280.639
+locales	9	3	tsrs-1-fast	86.532057	55.881728	679.322
+locales	9	4	wasm2blood-fast	139.403609	48.443392	1245.119
+locales	10	1	tsrs-1-fast	89.622755	55.988224	679.343
+locales	10	2	wasm2blood-fast	139.565237	48.640000	1245.119
+locales	10	3	wasm2blood	143.569900	52.674560	1280.639
+locales	10	4	tsrs-1	92.005122	58.044416	705.596
+locales	11	1	wasm2blood	143.375138	52.473856	1280.639
+locales	11	2	tsrs-1	95.542729	58.032128	705.583
+locales	11	3	wasm2blood-fast	139.212133	48.517120	1245.119
+locales	11	4	tsrs-1-fast	88.509824	55.828480	679.360
+locales	12	1	wasm2blood-fast	138.069086	48.500736	1245.119
+locales	12	2	tsrs-1-fast	88.411825	55.992320	679.349
+locales	12	3	tsrs-1	91.095073	58.163200	705.591
+locales	12	4	wasm2blood	143.377865	52.613120	1280.639
+locales	13	1	tsrs-1	91.625758	58.187776	705.599
+locales	13	2	wasm2blood	143.365251	52.686848	1280.639
+locales	13	3	wasm2blood-fast	139.818098	48.558080	1245.119
+locales	13	4	tsrs-1-fast	101.439071	55.824384	679.327
+locales	14	1	tsrs-1-fast	89.019718	56.012800	679.320
+locales	14	2	wasm2blood-fast	139.476460	48.492544	1245.119
+locales	14	3	tsrs-1	112.117468	58.011648	705.590
+locales	14	4	wasm2blood	148.516786	52.518912	1280.639
+locales	15	1	wasm2blood	145.868043	52.514816	1280.639
+locales	15	2	tsrs-1	106.709700	58.183680	705.584
+locales	15	3	tsrs-1-fast	86.687685	55.808000	679.334
+locales	15	4	wasm2blood-fast	136.764271	48.472064	1245.119
+locales	16	1	wasm2blood-fast	136.804664	48.611328	1245.119
+locales	16	2	tsrs-1-fast	88.213075	55.820288	679.340
+locales	16	3	wasm2blood	142.595283	52.592640	1280.639
+locales	16	4	tsrs-1	91.080686	58.068992	705.598
+locales	17	1	tsrs-1	89.044211	58.204160	705.602
+locales	17	2	wasm2blood-fast	136.356951	48.611328	1245.119
+locales	17	3	tsrs-1-fast	85.783355	55.828480	679.323
+locales	17	4	wasm2blood	141.161464	52.662272	1280.639
+locales	18	1	tsrs-1-fast	86.745079	55.992320	679.345
+locales	18	2	tsrs-1	87.157904	58.126336	705.585
+locales	18	3	wasm2blood	141.628297	52.568064	1280.639
+locales	18	4	wasm2blood-fast	138.709904	48.476160	1245.119
+locales	19	1	wasm2blood	141.483404	52.686848	1280.639
+locales	19	2	tsrs-1-fast	88.102989	55.861248	679.348
+locales	19	3	wasm2blood-fast	137.951224	48.504832	1245.119
+locales	19	4	tsrs-1	90.034996	58.089472	705.588
+locales	20	1	wasm2blood-fast	136.738669	48.427008	1245.119
+locales	20	2	wasm2blood	140.002170	52.523008	1280.639
+locales	20	3	tsrs-1	90.066959	58.044416	705.585
+locales	20	4	tsrs-1-fast	86.328426	55.898112	679.327
+locales	21	1	tsrs-1	89.141009	58.200064	705.589
+locales	21	2	wasm2blood-fast	136.637996	48.611328	1245.119
+locales	21	3	wasm2blood	142.095168	52.572160	1280.639
+locales	21	4	tsrs-1-fast	106.345723	55.988224	679.355
+locales	22	1	tsrs-1-fast	84.104253	55.803904	679.352
+locales	22	2	tsrs-1	87.377343	58.183680	705.584
+locales	22	3	wasm2blood-fast	138.005150	48.623616	1245.119
+locales	22	4	wasm2blood	142.721995	52.506624	1280.639
+locales	23	1	wasm2blood	145.730329	52.699136	1280.639
+locales	23	2	tsrs-1-fast	90.568910	55.918592	679.331
+locales	23	3	tsrs-1	94.304175	58.089472	705.590
+locales	23	4	wasm2blood-fast	141.809537	48.558080	1245.119
+locales	24	1	wasm2blood-fast	141.191679	48.480256	1245.119
+locales	24	2	wasm2blood	144.748003	52.523008	1280.639
+locales	24	3	tsrs-1-fast	90.029297	55.820288	679.355
+locales	24	4	tsrs-1	92.355001	58.093568	705.590
