@@ -46,6 +46,23 @@ priv fn watch_access(text: str, mut cover: Coverage) -> str fails { Failure } {
             else if !replace && !name.starts_with("ci") && !name.starts_with("cr") && !(name.starts_with("f") && name.len() > 1 && name.byte(1) >= '0' && name.byte(1) <= '9') {
                 fail Failure { message: "untracked memory use $name" }
             }
+            if text[i..text.len()].starts_with("(mut m, mut g, ") {
+                let end = i + 1 + call_end(text[i+1..text.len()])?
+                let body = text[i+1..end]
+                if body.contains("(m, ") {
+                    // Read the operands before lending the entire instance to the callee.
+                    let args = review_args(text[i+1..end+1])?
+                    result.push(text[start..begin])
+                    result.push("{ ")
+                    for j in 2..args.len() { result.push("let observed$j = ${watch_access(args[j], mut cover)?}; ") }
+                    result.push("$name(mut m, mut g")
+                    for j in 2..args.len() { result.push(", observed$j") }
+                    result.push(") }")
+                    i = end + 1
+                    start = i
+                    continue
+                }
+            }
             if replace {
                 let end = i + 1 + call_end(text[i+1..text.len()])?
                 result.push(text[start..begin])
@@ -67,6 +84,9 @@ test "shadow a destination after reading its nested source" {
     let edit = watch_access("st32(mut m, a, 0, ld32(m, ld32(m, b, 0), 4))", mut seen)?
     assert edit == "watch_st32(mut m, a, 0, watch_ld32(m, watch_ld32(m, b, 0, mut g.host), 4, mut g.host), mut g.host)"
     assert seen.stores == 1 && seen.loads == 2
+    let call = watch_access("s0 = f5(mut m, mut g, ld32(m, v0, 0), 1i64)", mut seen)?
+    assert call == "s0 = { let observed2 = watch_ld32(m, v0, 0, mut g.host); let observed3 = 1i64; f5(mut m, mut g, observed2, observed3) }"
+    assert seen.loads == 3
     assert (try watch_access("unknown(mut m, x, y)", mut seen)) is .Err(_)
 }
 
