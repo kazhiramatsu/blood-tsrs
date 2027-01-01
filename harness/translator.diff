@@ -1,9 +1,9 @@
 diff --git a/converter/accumulator.blood b/converter/accumulator.blood
 new file mode 100644
-index 0000000..2746fe5
+index 0000000..b22ce21
 --- /dev/null
 +++ b/converter/accumulator.blood
-@@ -0,0 +1,254 @@
+@@ -0,0 +1,255 @@
 +namespace wasm2blood
 +
 +// A projection of the expressions onto an accumulator and virtual registers.
@@ -37,6 +37,7 @@ index 0000000..2746fe5
 +}
 +
 +pub struct Accumulator {
++    writers: Reached = Reached { funcs: [], ways: [] }
 +    priv code: Vec<AccOp> = []
 +    priv starts: Vec<u32> = []
 +    priv entries: Vec<RegisterFile> = []
@@ -90,7 +91,7 @@ index 0000000..2746fe5
 +            for j in 0..ir.count(list) { a.value(ir, ir.item(list, j), false) }
 +        }
 +    }
-+    if n.kind is CALL | CALL_INDIRECT | ATOMIC | MEM_GROW {
++    if n.kind is ATOMIC | MEM_GROW || n.kind == CALL && a.writers.func(n.a) || n.kind == CALL_INDIRECT && a.writers.way(n.a) {
 +        a.code.push(.Barrier)
 +    } else if keep { a.code.push(.Unknown) }
 +}
@@ -258,6 +259,43 @@ index 0000000..2746fe5
 +    }
 +    w.structure = move s
 +}
+diff --git a/converter/calls.blood b/converter/calls.blood
+index a9d40ea..50f927a 100644
+--- a/converter/calls.blood
++++ b/converter/calls.blood
+@@ -13,6 +13,8 @@ pub struct Calls {
+     comparing: Vec<u32>
+     /// How many calls of each function there are.
+     sites: Vec<u32>
++    /// Functions with a possible write to memory, excluding their calls.
++    writing: Vec<u32> = []
+     /// Whether any function has instructions for vectors.
+     vectors: bool = false
+     atomics: bool = false
+@@ -85,6 +87,7 @@ fn Calls.merge(mut c: Calls, more: Calls) {
+     c.words.reserve(more.words.len())
+     for i in 1..more.words.len() { c.words.push(more.words[i]) }
+     c.busy.append_copy(more.busy)
++    c.writing.append_copy(more.writing)
+     c.comparing.append_copy(more.comparing)
+     if more.vectors { c.vectors = true }
+     if more.atomics { c.atomics = true }
+@@ -245,6 +248,15 @@ priv fn is_shielded(shields: Vec<Shield>, first: u64, call: Shield) -> bool {
+ /// Functions, and kinds of indirect calls. Both lists are empty if there are none.
+ pub struct Reached { funcs: Vec<bool>, ways: Vec<bool> }
+
++/// The host and any replacement allocator must be treated as writers
++/// regardless of the original Wasm function body.
++fn memory_writers(g: Calls, m: Module, live: Vec<bool>, cut: Vec<u32>) -> Reached {
++    let targets = g.writing.clone()
++    targets.append_copy(cut)
++    for i in 0..m.imported() { targets.push(i) }
++    leading_to(g, m, live, cut, [], move targets)
++}
++
+ @derive(Copy)
+ pub struct Caller { to: u32, from: u32 }
+
 diff --git a/converter/lower.blood b/converter/lower.blood
 index d3dd01c..717a06e 100644
 --- a/converter/lower.blood
@@ -299,6 +337,18 @@ index 5e713b9..904f287 100644
      match r.allocator {
          .Auto => text.push("malloc: replaced with the reclaiming arena\n")
          .Fast => text.push("malloc: replaced with the plain bump arena; free does nothing until you call arena_reset\n")
+diff --git a/converter/output.blood b/converter/output.blood
+index 0b4bfb9..67109b6 100644
+--- a/converter/output.blood
++++ b/converter/output.blood
+@@ -42,6 +42,7 @@ pub struct Plan {
+     comparing: Vec<bool>
+     /// The services that functions need.
+     asks: Asks
++    writers: Reached
+     strict: bool
+     shared: bool = false
+     shared_indices: Vec<u32> = []
 diff --git a/converter/roots.blood b/converter/roots.blood
 index b20c67e..2035d35 100644
 --- a/converter/roots.blood
@@ -313,7 +363,7 @@ index b20c67e..2035d35 100644
      if n.kind >= 0x28 && n.kind <= 0x3e { return if n.kind >= 0x36 { 6 } else { 2 } }
      if n.kind >= VECTOR { return shape_at(n.kind).operands() }
 diff --git a/converter/translate.blood b/converter/translate.blood
-index 7fc0560..f957da1 100644
+index 7fc0560..3e920bb 100644
 --- a/converter/translate.blood
 +++ b/converter/translate.blood
 @@ -32,6 +32,7 @@ pub struct Options {
@@ -324,7 +374,29 @@ index 7fc0560..f957da1 100644
      functions: u64
      dead: u64
      imports: u64
-@@ -268,7 +269,7 @@ priv fn all_jobs(p: Plan, wasm: [u8]) -> Jobs {
+@@ -111,6 +112,7 @@ priv fn read(m: Module, wasm: [u8], run: Span) -> Part {
+         v.callees.sort_unstable()
+         part.calls.record(v.callees, v.indirect)
+         if v.calls > MAX_DIRECT { part.calls.busy.push(m.imported() + i) }
++        if v.writes_memory { part.calls.writing.push(m.imported() + i) }
+         if v.compares { part.calls.comparing.push(m.imported() + i) }
+         if v.throws { part.calls.throwing.push(m.imported() + i) }
+         if v.allocates { part.calls.allocating.push(m.imported() + i) }
+@@ -207,7 +209,13 @@ priv fn make_plan(move m: Module, wasm: [u8], g: Calls, options: Options, move c
+     let data: Vec<Piece> = []
+     let data_files = split_data(m, wasm, options.shared, mut data)
+     let imports = import_names(m, wasm)
++    let writers = if options.shared || m.wide || m.heap || g.exceptions || m.has_exceptions() {
++        Reached { funcs: [], ways: [] }
++    } else {
++        memory_writers(g, m, live.funcs, choice.family.funcs())
++    }
+     Plan {
++        writers,
+         module: m, name: options.name.clone(), allocator: choice.allocator, family: choice.family, live, outlined, outlined_tables, inlined, through_f, comparing, asks, strict: options.strict, shared: options.shared, x64: options.x64
+         shared_with: options.shared_with.clone(), shared_indices, host_state: options.host_state.clone()
+         vectors: g.vectors || has_vector(m), atomics: g.atomics, doubles: g.doubles, insists: g.insists, inits: g.inits, exceptions: g.exceptions || m.has_exceptions(), shuffles, tests
+@@ -268,14 +276,17 @@ priv fn all_jobs(p: Plan, wasm: [u8]) -> Jobs {
  pub struct Skipped { func: u32, why: Reason }
 
  /// What one thread did.
@@ -333,7 +405,18 @@ index 7fc0560..f957da1 100644
 
  /// Carries out jobs until there are none left.
  priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> Outcome needs { std.sys.Fs } {
-@@ -305,6 +306,7 @@ priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> O
+     let before = std.perf.heap_allocs()
+     let done = Outcome { bytes: 0, skipped: [], error: .None, allocations: 0 }
+     let shift = if p.module.heap { 1u32 } else { 0 }
+-    let lower = Lower { strict: p.strict, shared: p.shared, x64: p.x64, throws: p.asks.throws.clone(), collects: p.asks.collects.clone(), shift }
++    let lower = Lower {
++        strict: p.strict, shared: p.shared, x64: p.x64, throws: p.asks.throws.clone(), collects: p.asks.collects.clone(), shift
++        accumulator: Accumulator { writers: p.writers.clone() }
++    }
+     let emit = Emit {
+         out: std.bytes.Bytes.new(), strict: p.strict, shared: p.shared, shared_indices: p.shared_indices.clone(), x64: p.x64, state_machines: p.state_machines
+         comparing: p.comparing.clone(), throws: p.asks.throws.clone()
+@@ -305,6 +316,7 @@ priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> O
          if done.error is .Some(_) { break }
      }
      done.allocations = std.perf.heap_allocs() - before
@@ -341,7 +424,7 @@ index 7fc0560..f957da1 100644
      done
  }
 
-@@ -367,6 +369,9 @@ priv fn write_code(mut lower: Lower, mut emit: Emit, p: Plan, wasm: [u8], funcs:
+@@ -367,6 +379,9 @@ priv fn write_code(mut lower: Lower, mut emit: Emit, p: Plan, wasm: [u8], funcs:
 
  /// Writes what `lower` has made, in a form that is not too deep for Blood.
  priv fn write_body(mut lower: Lower, mut emit: Emit, p: Plan, func: u32, body: ListId) {
@@ -351,7 +434,7 @@ index 7fc0560..f957da1 100644
      emit.reads_zeros = lower.reads_zeros
      let as_is = !p.state_machines && !p.restructure
      if as_is && emit.function(lower.ir, p.module, func, lower.locals, body, false) { return }
-@@ -432,6 +437,7 @@ priv fn report(p: Plan, wasm: [u8], options: Options, outcomes: Vec<Outcome>, mo
+@@ -432,6 +447,7 @@ priv fn report(p: Plan, wasm: [u8], options: Options, outcomes: Vec<Outcome>, mo
      for o in outcomes {
          if o.error is .Some(message) { fail Error { message: message.clone() } }
          r.bytes += o.bytes
@@ -359,3 +442,73 @@ index 7fc0560..f957da1 100644
          for s in o.skipped { skipped.push(s) }
      }
      skipped.sort_by { a, b => a.func.cmp(b.func) }
+diff --git a/converter/validate.blood b/converter/validate.blood
+index 2c7a8a1..52bc473 100644
+--- a/converter/validate.blood
++++ b/converter/validate.blood
+@@ -118,6 +118,8 @@ pub struct Validator {
+     indirect: Vec<u32> = []
+     /// How many direct calls the last body has.
+     calls: u32 = 0
++    /// This body can change linear memory directly. Calls are considered later.
++    writes_memory: bool = false
+     /// Whether it compares floating-point numbers.
+     compares: bool = false
+     /// How many calls of each function there are in all bodies so far.
+@@ -184,6 +186,7 @@ fn Validator.function(mut v: Validator, m: Module, wasm: [u8], func: u32) fails
+     v.callees.clear()
+     v.indirect.clear()
+     v.calls = 0
++    v.writes_memory = false
+     v.compares = false
+     v.scanning = true
+     v.catches.clear()
+@@ -491,6 +494,7 @@ fn Validator.access(mut v: Validator, m: Module, mut r: Reader, op: u8) fails {
+         v.pop(address)?
+         v.stack.push(access.ty)
+     } else {
++        v.writes_memory = true
+         v.pop(access.ty)?
+         v.pop(address)?
+     }
+@@ -646,6 +650,7 @@ fn Validator.instruction(mut v: Validator, m: Module, mut r: Reader, op: u8, fun
+         }
+         0x3f => v.stack.push(memory_index(m, mut r)?)
+         0x40 => {
++            v.writes_memory = true
+             let ty = memory_index(m, mut r)?
+             v.pop(ty)?
+             v.stack.push(ty)
+@@ -685,7 +690,7 @@ fn Validator.instruction(mut v: Validator, m: Module, mut r: Reader, op: u8, fun
+         }
+         0xfc => return v.prefixed(m, mut r)?
+         0xfd => v.vector(m, mut r)?
+-        0xfe => v.atomic(m, mut r)?
++        0xfe => { v.writes_memory = true; v.atomic(m, mut r)? }
+         0x06 | 0x07 | 0x08 | 0x09 | 0x0a | 0x18 | 0x19 | 0x1f => v.exception(m, mut r, op, func)?
+         0xfb => v.object(m, mut r)?
+         _ => fail Fault.Opcode
+@@ -749,6 +754,7 @@ fn Validator.prefixed(mut v: Validator, m: Module, mut r: Reader) -> bool fails
+         return true
+     }
+     if op == 10 || op == 11 {
++        v.writes_memory = true
+         let to = memory_index(m, mut r)?
+         let from: Ty = if op == 10 { memory_index(m, mut r)? } else { .I32 }
+         v.pop(if op == 10 { shorter(to, from) } else { to })?
+@@ -762,6 +768,7 @@ fn Validator.prefixed(mut v: Validator, m: Module, mut r: Reader) -> bool fails
+             let count = m.data_count ?? 0
+             if m.data_count is .None || segment >= count { fail Fault.Index }
+             if op == 8 {
++                v.writes_memory = true
+                 v.inits = true
+                 let to = memory_index(m, mut r)?
+                 v.pop(.I32)?
+@@ -826,6 +833,7 @@ fn Validator.vector(mut v: Validator, m: Module, mut r: Reader) fails { Fault }
+     let .Some(op) = vector_number(r.u32()?, false) else { fail Fault.Opcode }
+     let s = SHAPES[op]
+     v.vectors = true
++    if s.form is .Store | .StoreLane { v.writes_memory = true }
+     let first = if s.form is .Load | .Store | .LoadLane | .StoreLane { v.memory_argument(m, mut r, s.align)? } else { s.a }
+     if s.form is .Lane | .LoadLane | .StoreLane && r.byte()? >= s.lanes { fail Fault.Lane }
+     if s.form == .Const { let _ = r.bits()? }
