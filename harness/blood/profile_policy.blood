@@ -16,16 +16,13 @@ priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Mac
     }
     let workspace = "$path/checker"
     t.tsrs_prepare_with(workspace, t.tsrs_module(.Published)?, variant)?
-    // This diagnostic patch only counts IR nodes. The control must enter the
-    // two independent training runs with identical generated source.
-    let original = t.programs("npm")
-    run(program("diff", ["-qr", "$original/tsrs", "$workspace/tsrs"]))?
-    say("Control verified every file in both generated packages byte for byte.")?
     t.tsrs_compile_trained(workspace)?
     let identity = ""
     for (name, folder) in [("baseline", t.programs("npm")), ("candidate", workspace.clone())] {
         let annotations = output(program("grep", ["-rhoF", "@inline(always) @overflow(wrap)", "$folder/tsrs"]))?
-        identity.push("$name inline annotations on Wasm bodies ${annotations.lines().len()}\n")
+        let dense_u8 = finish(program("grep", ["-cF", "let tag: u8 = ", "$folder/tsrs/lib.blood"]))?
+        let dense_u16 = finish(program("grep", ["-cF", "let tag: u16 = ", "$folder/tsrs/lib.blood"]))?
+        identity.push("$name inline annotations on Wasm bodies ${annotations.lines().len()}, dense u8 maps ${dense_u8.out.trim()}, dense u16 maps ${dense_u16.out.trim()}\n")
         identity.push(output(program("llvm-size", ["$folder/app/pgo-thin"]))?)
         identity.push(output(program("sha256sum", ["$folder/app/pgo-thin", "$folder/train/typescript/lib/typescript.d.ts"]))?)
     }
@@ -57,10 +54,15 @@ fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
     tsrs_smoke(root, version, native, engines)?
     tsrs_check_front_end(root, engines)?
     let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
-    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nControl with byte-identical generated sources from $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. TSRS_FAST=0. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
+    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nPaired comparison of dense indirect-call dispatch against pinned $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
     let cases: Vec<ProfileCase> = []
-    for disabled in [false, true] {
-        let mode = if disabled { "frontend" } else { "full" }
+    let modes: Vec<(str, bool, bool)> = [("full", false, false), ("frontend", true, false), ("fast", false, true)]
+    for (mode, disabled, fast) in modes {
+        let run_engines: Vec<Engine> = []
+        for e in engines {
+            let p = if fast { e.program.clone().set("TSRS_FAST", "1") } else { e.program.clone() }
+            run_engines.push(Engine { name: e.name.clone(), program: p })
+        }
         report.push("## $mode\n\n| Project | Engine | Median ms | Min ms | Max ms | Peak MB | M instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
         let ratios = "\nCandidate / baseline, ratios of medians. Geometric mean over four inputs.\n\n| Project | Time | Instructions | Peak RSS | Faster rounds | Baseline M instructions | Candidate M instructions |\n|---|---:|---:|---:|---:|---:|---:|\n"
         let sums = [0.0f64, 0.0, 0.0]
@@ -69,17 +71,17 @@ fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
             if entry.is_empty() { continue }
             let label = "$name-$mode"
             let flags = tsrs_task_flags(name, entry, disabled)
-            tsrs_verify(dir, name, entry, minimum, flags, engines)?
-            let samples = t.tsrs_times(label, engines, flags, SINGLE_ROUNDS, "", mut log)?
+            tsrs_verify(dir, name, entry, minimum, flags, run_engines)?
+            let samples = t.tsrs_times(label, run_engines, flags, SINGLE_ROUNDS, "", mut log)?
             let ms: Vec<f64> = []
-            for j in 0..engines.len() {
-                let (line, value) = tsrs_row(label, engines[j].name, samples[j])
+            for j in 0..run_engines.len() {
+                let (line, value) = tsrs_row(label, run_engines[j].name, samples[j])
                 report.push(line)
                 ms.push(value)
             }
             write_text("$dir/times.tsv", log)?
-            let before = tsrs_instructions(dir, label, engines[1], flags, "", samples[1], x64)?
-            let after = tsrs_instructions(dir, label, engines[2], flags, "", samples[2], x64)?
+            let before = tsrs_instructions(dir, label, run_engines[1], flags, "", samples[1], x64)?
+            let after = tsrs_instructions(dir, label, run_engines[2], flags, "", samples[2], x64)?
             let wins = 0u64
             for i in 0..SINGLE_ROUNDS { if samples[2][i].ms < samples[1][i].ms { wins += 1 } }
             ratios.push("| $label |")
@@ -90,7 +92,7 @@ fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
             }
             ratios.push(" $wins/$SINGLE_ROUNDS | ${fixed(before, 3)} | ${fixed(after, 3)} |\n")
             projects += 1
-            if name == "date-fns" || name == "locales" {
+            if !fast && (name == "date-fns" || name == "locales") {
                 cases.push(ProfileCase { name: label, args: flags })
             }
         }

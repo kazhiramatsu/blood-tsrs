@@ -1,7 +1,7 @@
 namespace harness
 
 // Pin the converter independently of the host. It includes the Blood runtime.
-const WASM2BLOOD_REVISION: str = "2bf17747cafc5c410e19ae7d83f6374ae87701b7"
+const WASM2BLOOD_REVISION: str = "38b3da052a503106e84677cc7bce220d21710f44"
 
 pub struct Tools { root: str }
 
