@@ -1,0 +1,39 @@
+name: Compare converter output
+
+on:
+  push:
+    branches: [try/tsrs-lowering-710]
+    paths: ["harness/compare.diff", ".github/workflows/compare.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: kazhiramatsu/wasm2blood
+          ref: eaf281e7790af6b1be99094c800cd1ccd896fc49
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: kazhiramatsu/wasm2blood
+          ref: f36c7c400d76f2b1e27260501b5fa550ab64bfbb
+          path: previous
+          sparse-checkout: converter
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - run: git apply --whitespace=error diagnostics/harness/compare.diff
+      - uses: ./.github/actions/tools
+      - run: sudo sysctl -w kernel.perf_event_paranoid=2
+      - run: ./harness.sh compare-outputs

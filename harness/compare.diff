@@ -1,0 +1,112 @@
+diff --git a/harness/blood/converter.blood b/harness/blood/converter.blood
+index dfdc841..8a09169 100644
+--- a/harness/blood/converter.blood
++++ b/harness/blood/converter.blood
+@@ -147,7 +147,7 @@ priv fn is_limit(message: str) -> bool {
+
+ /// Translates every module there is, or the given files, in many ways. Only valid modules may pass, nothing may crash, and how
+ /// many threads did it must not show. Returns the mistakes.
+-fn Tools.try_modules(t: Tools, only: Vec<str>) -> Vec<str> needs { Machine } fails { Failure } {
++fn Tools.try_modules(t: Tools, only: Vec<str>, previous: str) -> Vec<str> needs { Machine } fails { Failure } {
+     let work = t.programs("modules")
+     let modules = only.clone()
+     if only.is_empty() {
+@@ -179,7 +179,8 @@ fn Tools.try_modules(t: Tools, only: Vec<str>) -> Vec<str> needs { Machine } fai
+                 for (dir, threads) in [("a", "1"), ("b", if w == 0 { "3" } else { "2" })] {
+                     let out = "$work/$dir-${n - from}"
+                     remove(out)?
+-                    runs.push(program(t.converter(), [modules[n].clone(), "-o", out, "--name", "m", "-j", threads.clone()]).with(list[w]))
++                    let tool = if dir == "a" { previous.clone() } else { t.converter() }
++                    runs.push(program(tool, [modules[n].clone(), "-o", out, "--name", "m", "-j", threads.clone()]).with(list[w]))
+                 }
+             }
+             let done = t.batch(runs, 0)?
+@@ -191,7 +192,7 @@ fn Tools.try_modules(t: Tools, only: Vec<str>) -> Vec<str> needs { Machine } fai
+                 if one.code != .Some(0) && one.code != .Some(1) {
+                     mistakes.push("$name crashes: ${one.err}")
+                 } else if one.code != more.code || one.err != more.err || !same_files("$work/a-$k", "$work/b-$k")? {
+-                    mistakes.push("$name depends on the number of threads: ${one.code}, ${more.code}\n    ${one.err}\n    ${more.err}")
++                    mistakes.push("$name differs between converters or threads: ${one.code}, ${more.code}\n    ${one.err}\n    ${more.err}")
+                 } else if one.ok && !valid[k].ok {
+                     if !t.is_behind_foreign_code(modules[n], valid[k])? { mistakes.push("$name is accepted, but invalid: ${valid[k].err.trim()}") }
+                 } else if !one.ok && valid[k].ok && !is_limit(one.err) {
+@@ -206,6 +207,60 @@ fn Tools.try_modules(t: Tools, only: Vec<str>) -> Vec<str> needs { Machine } fai
+     mistakes
+ }
+
++priv fn typical(mut x: Vec<f64>) -> f64 {
++    x.sort_by({ (a: f64, b: f64) -> Ordering => if a < b { .Less } else if a > b { .Greater } else { .Equal } })
++    let n = x.len()
++    (x[(n - 1) / 2] + x[n / 2]) / 2.0
++}
++
++// Check both revisions on the same runner, then time with one worker each.
++fn Tools.compare_outputs(t: Tools) -> Vec<str> needs { Machine } fails { Failure } {
++    let previous = t.at("target/converter/previous")
++    run(t.blood(["build", "--release", "-o", previous.clone()]).in_dir(t.at("previous/converter")))?
++    t.make_random(710, 240)?
++    let failed = t.try_modules([], previous)?
++    if !failed.is_empty() { return failed }
++    if std.os.host_cpu() is .X86_64 { return failed }
++    t.build_usage()?
++    let pid = std.sys.Process.pid()
++    let mask = "Cpus_allowed_list:"
++    let cpu = ""
++    for line in read_text("/proc/$pid/status")?.lines() {
++        if !line.starts_with(mask) { continue }
++        let parts = line[mask.len()..line.len()].trim().replace("-", ",").split(",")
++        cpu = parts[parts.len() - 1].clone()
++    }
++    run(program("taskset", ["--all-tasks", "--pid", "--cpu-list", cpu.clone(), "$pid"]))?
++    say("Single-threaded conversion on CPU $cpu, 36 alternating rounds. Time (ms), million instructions, peak MB.")
++    let dirs = [t.programs("before"), t.programs("after")]
++    let tools = [previous.clone(), t.converter()]
++    for name in TIMED {
++        let times: [Vec<f64>; 2] = [[], []]
++        let counts: [Vec<f64>; 2] = [[], []]
++        let peaks: [Vec<f64>; 2] = [[], []]
++        let wins = 0u64
++        for i in 0u64..38 {
++            for j in 0u64..2 {
++                let who = (i + j) % 2
++                let u = t.measure(program(tools[who].clone(), [t.module(name), "-o", dirs[who].clone(), "--name", name.clone(), "--allow-unsupported", "-j", "1"]))?
++                if i < 2 { continue }
++                let .Some(n) = u.minstr else { fail Failure { message: "no ARM instruction counter" } }
++                times[who].push(u.ms)
++                counts[who].push(n)
++                peaks[who].push(u.peak_mb)
++            }
++            if i >= 2 && times[1][i - 2] < times[0][i - 2] { wins += 1 }
++        }
++        if !same_files(dirs[0], dirs[1])? { fail Failure { message: "different packages for $name" } }
++        let ms = [typical(mut times[0]), typical(mut times[1])]
++        let ins = [typical(mut counts[0]), typical(mut counts[1])]
++        let mem = [typical(mut peaks[0]), typical(mut peaks[1])]
++        for i in 0..2 { say("$name ${tools[i]} ${fixed(ms[i],4)} ${fixed(ins[i],4)} ${fixed(mem[i],4)}") }
++        say("$name ratios ${fixed(ms[1]/ms[0],5)} ${fixed(ins[1]/ins[0],5)} ${fixed(mem[1]/mem[0],5)}, faster $wins/36")
++    }
++    failed
++}
++
+ // ---- its speed ----
+
+ /// Times the converter with different numbers of threads.
+diff --git a/harness/blood/main.blood b/harness/blood/main.blood
+index 961fce2..eadf83f 100644
+--- a/harness/blood/main.blood
++++ b/harness/blood/main.blood
+@@ -126,7 +126,13 @@ priv fn dispatch(words: Vec<str>) -> u8 needs { Machine, std.os.Libc } fails { F
+         "modules" => {
+             t.require()?
+             t.build_converter()?
+-            return verdict(t.try_modules(rest)?)
++            return verdict(t.try_modules(rest, t.converter())?)
++        }
++        "compare-outputs" => {
++            if std.sys.Env.var("GITHUB_ACTIONS") != .Some("true") { return 2 }
++            t.require()?
++            t.build_converter()?
++            return verdict(t.compare_outputs()?)
+         }
+         "measure" => {
+             t.require()?
