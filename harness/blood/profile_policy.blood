@@ -20,9 +20,8 @@ priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Mac
     let identity = ""
     for (name, folder) in [("baseline", t.programs("npm")), ("candidate", workspace.clone())] {
         let annotations = output(program("grep", ["-rhoF", "@inline(always) @overflow(wrap)", "$folder/tsrs"]))?
-        let dense_u8 = finish(program("grep", ["-cF", "let tag: u8 = ", "$folder/tsrs/lib.blood"]))?
-        let dense_u16 = finish(program("grep", ["-cF", "let tag: u16 = ", "$folder/tsrs/lib.blood"]))?
-        identity.push("$name inline annotations on Wasm bodies ${annotations.lines().len()}, dense u8 maps ${dense_u8.out.trim()}, dense u16 maps ${dense_u16.out.trim()}\n")
+        let nevers = finish(program("grep", ["-rhoF", "@inline(never) @overflow(wrap)", "$folder/tsrs"]))?
+        identity.push("$name inline(always) ${annotations.lines().len()}, inline(never) ${nevers.out.lines().len()}\n")
         identity.push(output(program("llvm-size", ["$folder/app/pgo-thin"]))?)
         identity.push(output(program("sha256sum", ["$folder/app/pgo-thin", "$folder/train/typescript/lib/typescript.d.ts"]))?)
     }
@@ -54,7 +53,7 @@ fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
     tsrs_smoke(root, version, native, engines)?
     tsrs_check_front_end(root, engines)?
     let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
-    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nPaired comparison of dense indirect-call dispatch against pinned $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
+    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nPaired comparison of selective heavy/calling table-arm outlining against pinned $WASM2BLOOD_REVISION. $SINGLE_ROUNDS rounds, all six orders. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
     let cases: Vec<ProfileCase> = []
     let modes: Vec<(str, bool, bool)> = [("full", false, false), ("frontend", true, false), ("fast", false, true)]
     for (mode, disabled, fast) in modes {
