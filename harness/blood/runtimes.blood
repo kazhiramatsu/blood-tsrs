@@ -1,0 +1,75 @@
+namespace harness
+
+// Pin the same C libraries and compilers as wasm2blood. Build AOT images
+// from the verified npm module on this runner only. Never download images.
+priv struct Runtime { name: str, version: str, sha: str, url: str }
+
+priv fn Tools.runtime(t: Tools, name: str) -> Runtime needs { std.sys.Fs } fails { Failure } {
+    for line in read_text(t.at("harness/runtimes.txt"))?.lines() {
+        let fields = line.split(" ")
+        if fields.len() == 5 && fields[0] == name && fields[2] == platform() {
+            return Runtime { name: name.clone(), version: fields[1].clone(), sha: fields[3].clone(), url: fields[4].clone() }
+        }
+    }
+    fail Failure { message: "missing $name archive for ${platform()}" }
+}
+
+priv fn Tools.runtime_runner(t: Tools, runtime: Runtime, wasm: str, root: str) -> Program needs { Machine } fails { Failure } {
+    let name = runtime.name
+    let dir = t.at(".tools/$name-${runtime.version}")
+    let exe = t.programs("runtimes/$name")
+    let archive = t.download(runtime.url, runtime.sha)?
+    remove(dir)?
+    make_dir(dir)?
+    let tar = program("tar", ["xf", archive.clone(), "-C", dir.clone(), "--exclude=*.a"])
+    // Wasmtime ships a top-level directory. Wasmer puts bin, include and lib at the root.
+    run(if name == "wasmtime" { tar.with(["--strip-components=1"]) } else { tar })?
+    remove(archive)?
+    let build = program("clang++", [
+        "-std=c++17", "-O2", "-I", "$dir/include", t.at("harness/programs/$name.cpp"),
+        "-L", "$dir/lib", "-l$name", "-Wl,-rpath,$dir/lib", "-o", exe.clone()
+    ])
+    run(build)?
+    remove("$exe.bin")?
+    let compile = if name == "wasmer" {
+        program("$dir/bin/wasmer", ["compile", "--llvm", wasm.clone(), "-o", "$exe.bin"]).set("WASMER_DIR", t.at(".tools/wasmer-home"))
+    } else {
+        program(exe, ["--compile", wasm.clone()])
+    }
+    say("$name ${runtime.version}: ${compile.shown()}")?
+    if !watch(compile)? { fail Failure { message: "$name AOT compilation failed" } }
+    tsrs_request(exe, root, [])
+}
+
+fn Tools.compile_runtimes(t: Tools, root: str) -> Vec<Engine> needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("runtimes")
+    make_dir(dir)?
+    let wasm = t.tsrs_module(.Published)?
+    let engines: Vec<Engine> = []
+    let details = output(program("sha256sum", [wasm.clone()]))?
+    for name in ["wasmer", "wasmtime"] {
+        let runtime = t.runtime(name)?
+        let runner = t.runtime_runner(runtime, wasm, root)?
+        details.push("$name ${runtime.version} ${runtime.sha} ${runtime.url}\n")
+        details.push(output(program("sha256sum", [runner.path.clone(), "${runner.path}.bin"]))?)
+        engines.push(Engine { name: name.clone(), program: runner })
+    }
+    say(details)?
+    write_text("$dir/build.txt", details)?
+    engines
+}
+
+// A manual CI check can exercise the runtime adapters before the full KPI run.
+fn Tools.check_runtimes(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("runtimes")
+    let root = "$dir/inputs"
+    make_dir(root)?
+    let engines = t.compile_runtimes(root)?
+    native_package(dir, if std.os.host_cpu() == .X86_64 { "x64" } else { "arm64" })?
+    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1")
+    let version = output(native.clone().with(["--version"]))?
+    tsrs_smoke(root, version, native, engines)?
+    tsrs_check_front_end(root, engines)?
+}

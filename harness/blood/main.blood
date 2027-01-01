@@ -11,6 +11,7 @@ const USAGE: str = "Usage
 Development
   blood-tsrs setup
   blood-tsrs check
+  blood-tsrs runtimes
   blood-tsrs measure
   blood-tsrs report DIRECTORY
   blood-tsrs lint
@@ -18,7 +19,7 @@ Development
 convert writes the Blood workspace under target/harness/<input>/.
 build also compiles and verifies target/tsrs.
 Use --noEmit in the project directory or give run an absolute project path.
-check, measure and report run on Linux in GitHub Actions."
+check, runtimes, measure and report run on Linux in GitHub Actions."
 
 pub fn main() -> u8 {
     provide { Machine } {
@@ -43,6 +44,7 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
         "run" => return t.tsrs_run(rest)?
         "lint" => t.lint()?
         "setup" => t.build_converter()?
+        "runtimes" => t.check_runtimes()?
         "measure" => t.measure_tsrs()?
         "report" => report_kpis(rest)?
         "check" => {
