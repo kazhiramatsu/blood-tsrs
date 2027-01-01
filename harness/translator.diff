@@ -1,54 +1,377 @@
-diff --git a/converter/emit.blood b/converter/emit.blood
-index 7c6763f..bfe9e9c 100644
---- a/converter/emit.blood
-+++ b/converter/emit.blood
-@@ -1756,12 +1756,14 @@ priv fn Emit.stmt(mut e: Emit, ir: Arena, id: NodeId) {
-         }
-         EVAL => e.value(ir, node_id(n.a))
-         MEM_COPY => {
--            // Compilers emit 16-byte copies in inner loops, so they get a loop-free version.
-+            // Keep small, constant byte counts visible to the native compiler. A
-+            // memory64 module has already widened every count in Lower.prefixed.
-             let length = ir.get(node_id(n.c))
-             let (to, from) = (ir.memory_of(node_id(n.a)), ir.memory_of(node_id(n.b)))
-             let short = is_integer(length, 16) && !e.strict && to == from
-             if to == from {
--                e.put(if short { "copy16" } else { "copy" })
-+                let fixed = !e.strict && length.kind == I32 && length.a > 16 && length.a <= 64
-+                e.put(if short { "copy16" } else if fixed { "copy_fixed" } else { "copy" })
-                 e.start_store(to)
-             } else if e.shares(to) { e.put(if e.shares(from) { "copy_shared(" } else { "copy_to_shared(" }) }
-             else if e.shares(from) { e.put(if to == 0 { "copy_to_slice(mut " } else { "copy_from_shared(mut " }) }
-diff --git a/converter/runtime.blood b/converter/runtime.blood
-index 93ad5ee..6b0506f 100644
---- a/converter/runtime.blood
-+++ b/converter/runtime.blood
-@@ -242,6 +242,28 @@ priv fn far(address: i32, offset: u64) -> i32 {
- @inline(always) priv fn copy(mut m: [u8], d: i32, s: i32, n: i32) { copy_all(move m, d, s, n) }
- @inline(always) priv fn fill(mut m: [u8], d: i32, v: i32, n: i32) { fill_all(move m, d, v, n) }
-
-+// 17 to 64 bytes, known at the call site. Read every source vector before
-+// writing. Overlapping vectors write the same bytes in the overlap.
-+@inline(always) @overflow(wrap)
-+priv fn copy_fixed(mut m: [u8], d: i32, s: i32, n: i32) {
-+  let size = n.to_u32().to_u64()
-+  let (to, from) = (d.to_u32().to_u64(), s.to_u32().to_u64())
-+  let last = 4294967296u64 - size
-+  assert to <= last && from <= last
-+  let head = std.simd.u8x16.load(m[from..LEN], 0u64)
-+  let tail = std.simd.u8x16.load(m[from..LEN], size - 16)
-+  if size > 32 {
-+    let second = std.simd.u8x16.load(m[from..LEN], 16u64)
-+    if size > 48 {
-+      let third = std.simd.u8x16.load(m[from..LEN], 32u64)
-+      std.simd.u8x16.store(third, mut m[to..LEN], 32u64)
-+    }
-+    std.simd.u8x16.store(second, mut m[to..LEN], 16u64)
-+  }
-+  std.simd.u8x16.store(head, mut m[to..LEN], 0u64)
-+  std.simd.u8x16.store(tail, mut m[to..LEN], size - 16)
+diff --git a/converter/accumulator.blood b/converter/accumulator.blood
+new file mode 100644
+index 0000000..3b0f65e
+--- /dev/null
++++ b/converter/accumulator.blood
+@@ -0,0 +1,267 @@
++namespace wasm2blood
++
++// Register transfers in the lowered stack program. The accumulator in this
++// stream is implicit. No extra variable or dispatch loop goes into the output.
++// Slots of the same height but different types are distinct Blood variables.
++@derive(Copy)
++priv enum AccOp {
++    Ldar(NodeId)
++    Compute
++    Star { slot: u32, stmt: NodeId }
++    WriteLocal(u32)
 +}
 +
- // Up to 16 bytes, and the odd end of more, are read before anything is written, so it does not matter how they overlap.
- // No access needs a check of its own once the first line has made sure that no address wraps around.
- @inline(never) @overflow(wrap)
++priv const UNSEEN: u32 = 0xffff_fffe
++
++// Track the first 16 integer stack positions. Other values still execute
++// normally. An untracked read is never available for copy propagation.
++priv fn position(n: Node) -> u32 {
++    if n.a < 16 && n.b < 2 { n.a * 2 + n.b } else { NONE }
++}
++
++@derive(Copy)
++priv struct Aliases { local: [u32; 32] = [NONE; 32] }
++
++@derive(Copy)
++priv struct EntryState {
++    aliases: Aliases = Aliases {}
++    reached: bool = false
++    queued: bool = false
++    pred: u32 = NONE
++    uses: u32 = 0
++    defs: u32 = 0
++    live: u32 = 0
++}
++
++@derive(Copy)
++priv struct Predecessor { block: u32, next: u32 }
++
++pub struct Accumulator {
++    priv code: Vec<AccOp> = []
++    priv starts: Vec<u32> = []
++    priv state: Vec<EntryState> = []
++    priv edges: Vec<Predecessor> = []
++    priv work: Vec<u32> = []
++    priv replace: Vec<u32> = []
++    forwarded: u64 = 0
++    removed: u64 = 0
++}
++
++priv fn Accumulator.value(mut a: Accumulator, ir: Arena, id: NodeId, keep: bool) {
++    let n = ir.get(id)
++    if n.kind == LOCAL || n.kind == SLOT && position(n) != NONE {
++        if keep || n.kind == SLOT { a.code.push(.Ldar(id)) }
++        return
++    }
++    let parts = parts_of(n)
++    for i in 0u32..3 {
++        let raw = if i == 0 { n.a } else if i == 1 { n.b } else { n.c }
++        if parts >> i & 1 != 0 { a.value(ir, node_id(raw), false) }
++        if parts >> (i + 3) & 1 != 0 {
++            let list = list_id(raw)
++            for j in 0..ir.count(list) { a.value(ir, ir.item(list, j), false) }
++        }
++    }
++    if keep { a.code.push(.Compute) }
++}
++
++priv fn Accumulator.statement(mut a: Accumulator, ir: Arena, id: NodeId) {
++    let n = ir.get(id)
++    if n.kind == SET_SLOT && position(n) != NONE {
++        a.value(ir, node_id(n.c), true)
++        a.code.push(.Star { slot: position(n), stmt: id })
++        return
++    }
++    a.value(ir, id, false)
++    if n.kind == SET_LOCAL { a.code.push(.WriteLocal(n.a)) }
++    if n.kind == SET_SLOTS {
++        a.code.push(.Compute)
++        for j in 0..ir.count(list_id(n.a)) {
++            let slot = position(ir.get(ir.item(list_id(n.a), j)))
++            if slot != NONE { a.code.push(.Star { slot, stmt: id }) }
++        }
++    }
++}
++
++priv fn Accumulator.lower(mut a: Accumulator, ir: Arena, s: Structure) {
++    a.code.clear()
++    a.starts.clear()
++    a.state.clear()
++    a.edges.clear()
++    a.work.clear()
++    a.replace.clear()
++    for _ in 0..ir.nodes.len() { a.replace.push(UNSEEN) }
++    for b in s.blocks {
++        a.starts.push(a.code.len().to_u32())
++        a.state.push(EntryState {})
++        for i in b.first..b.last { a.statement(ir, s.flow[i]) }
++        match b.end {
++            .Branch { cond, .. } => a.value(ir, cond, false)
++            .Table { index, .. } => a.value(ir, index, false)
++            _ => ()
++        }
++    }
++    a.starts.push(a.code.len().to_u32())
++}
++
++// Follow the accumulator only for a direct transfer. A computed result may
++// trap or have side effects, and is never a candidate for removal.
++priv fn Accumulator.run(mut a: Accumulator, ir: Arena, block: u32, record: bool) -> Aliases {
++    let f = a.state[block].aliases
++    let acc = NONE
++    for i in a.starts[block]..a.starts[block + 1] {
++        match a.code[i] {
++            .Ldar(id) => {
++                let n = ir.get(id)
++                if n.kind == LOCAL { acc = n.a; continue }
++                acc = f.local[position(n)]
++                if record {
++                    let old = a.replace[id.raw]
++                    a.replace[id.raw] = if old == UNSEEN || old == acc { acc } else { NONE }
++                }
++            }
++            .Star { slot, .. } => f.local[slot] = acc
++            .WriteLocal(local) => {
++                for j in 0..f.local.len() { if f.local[j] == local { f.local[j] = NONE } }
++            }
++            .Compute => acc = NONE
++        }
++    }
++    f
++}
++
++priv fn Aliases.meet(mut f: Aliases, incoming: Aliases) -> bool {
++    let changed = false
++    for i in 0..f.local.len() {
++        if f.local[i] != NONE && f.local[i] != incoming.local[i] {
++            f.local[i] = NONE
++            changed = true
++        }
++    }
++    changed
++}
++
++priv fn Accumulator.queue(mut a: Accumulator, block: u32) {
++    if a.state[block].queued { return }
++    a.state[block].queued = true
++    a.work.push(block)
++}
++
++// A slot is a copy of a local only where every predecessor agrees. Visit
++// back edges before deciding which stack operands can read the local.
++priv fn Accumulator.forward(mut a: Accumulator, ir: Arena, mut s: Structure) {
++    a.state[0].reached = true
++    a.queue(0)
++    while !a.work.is_empty() {
++        let block = take_last(mut a.work)
++        a.state[block].queued = false
++        let f = a.run(ir, block, false)
++        s.successors(ir, block)
++        for edge in s.ways {
++            let to = edge.to
++            if !a.state[to].reached {
++                a.state[to].reached = true
++                a.state[to].aliases = f
++            } else if !a.state[to].aliases.meet(f) { continue }
++            a.queue(to)
++        }
++    }
++    for block in 0..s.blocks.len().to_u32() {
++        if !a.state[block].reached { continue }
++        let _ = a.run(ir, block, true)
++        s.successors(ir, block)
++        for edge in s.ways {
++            a.edges.push(Predecessor { block, next: a.state[edge.to].pred })
++            a.state[edge.to].pred = a.edges.len().to_u32() - 1
++        }
++    }
++}
++
++// A transfer that feeds another path may still be needed. Compute liveness
++// backwards after substituting the proven register reads.
++priv fn Accumulator.liveness(mut a: Accumulator, ir: Arena) {
++    for block in 0..a.state.len().to_u32() {
++        if !a.state[block].reached { continue }
++        let defs = 0u32
++        let uses = 0u32
++        for i in a.starts[block]..a.starts[block + 1] {
++            match a.code[i] {
++                .Ldar(id) => {
++                    let n = ir.get(id)
++                    if n.kind == SLOT { uses |= (1u32 << position(n)) & ~defs }
++                }
++                .Star { slot, .. } => defs |= 1u32 << slot
++                _ => ()
++            }
++        }
++        a.state[block].defs = defs
++        a.state[block].uses = uses
++        if uses != 0 { a.queue(block) }
++    }
++    while !a.work.is_empty() {
++        let block = take_last(mut a.work)
++        a.state[block].queued = false
++        let b = a.state[block]
++        let before = b.uses | (b.live & ~b.defs)
++        let i = b.pred
++        while i != NONE {
++            let pred = a.edges[i].block
++            if before & ~a.state[pred].live != 0 {
++                a.state[pred].live |= before
++                a.queue(pred)
++            }
++            i = a.edges[i].next
++        }
++    }
++}
++
++priv fn Accumulator.rewrite(mut a: Accumulator, mut ir: Arena) {
++    for op in a.code {
++        if op is .Ldar(id) && a.replace[id.raw] < UNSEEN {
++            ir.set(id, Node { kind: LOCAL, a: a.replace[id.raw] })
++            a.replace[id.raw] = NONE
++            a.forwarded += 1
++        }
++    }
++    a.liveness(ir)
++    let empty = ir.list(0)
++    for block in 0..a.state.len().to_u32() {
++        if !a.state[block].reached { continue }
++        let live = a.state[block].live
++        let i = a.starts[block + 1]
++        while i > a.starts[block] {
++            i -= 1
++            match a.code[i] {
++                .Ldar(id) => {
++                    let n = ir.get(id)
++                    if n.kind == SLOT { live |= 1u32 << position(n) }
++                }
++                .Star { slot, stmt } => {
++                    let mask = 1u32 << slot
++                    let n = ir.get(stmt)
++                    if live & mask == 0 && n.kind == SET_SLOT && ir.get(node_id(n.c)).kind is LOCAL | SLOT {
++                        ir.set(stmt, Node { kind: SEQ, a: empty.raw })
++                        a.removed += 1
++                    }
++                    live &= ~mask
++                }
++                _ => ()
++            }
++        }
++    }
++}
++
++fn Lower.coalesce(mut w: Lower, body: ListId) {
++    if w.ir.nodes.len() > 65536 { return }
++    let s = std.mem.replace(mut w.structure, Structure {})
++    s.read(w.ir, body)
++    s.finish(.Stop)
++    if s.blocks.len() <= 4096 {
++        let a = std.mem.replace(mut w.accumulator, Accumulator {})
++        a.lower(w.ir, s)
++        a.forward(w.ir, mut s)
++        a.rewrite(mut w.ir)
++        w.accumulator = move a
++    }
++    w.structure = move s
++}
+diff --git a/converter/lower.blood b/converter/lower.blood
+index d3dd01c..a6de86b 100644
+--- a/converter/lower.blood
++++ b/converter/lower.blood
+@@ -111,6 +111,8 @@ pub struct Lower {
+     priv arms: Vec<NodeId> = []
+     priv labels: u32 = 0
+     structure: Structure = Structure {}
++    accumulator: Accumulator = Accumulator {}
++    moves: bool = false
+     /// What may collect objects.
+     collects: Reached
+     roots: Roots = Roots {}
+@@ -121,6 +123,7 @@ pub struct Lower {
+ /// Forgets the last function.
+ fn Lower.reset(mut w: Lower) {
+     w.ir.reset()
++    w.moves = false
+     w.locals.clear()
+     w.labels = 0
+     w.reads_zeros = false
+@@ -275,6 +278,7 @@ fn Lower.free_slot(mut w: Lower, slot: u32) {
+ /// Emits `slot = value`.
+ fn Lower.set_slot(mut w: Lower, slot: u32, ty: Ty, value: NodeId) {
+     w.free_slot(slot)
++    if w.ir.get(value).kind is LOCAL | SLOT { w.moves = true }
+     w.stmt(Node { kind: SET_SLOT, a: slot, b: ty.place().to_u32(), c: value.raw }, 0)
+ }
+
+diff --git a/converter/main.blood b/converter/main.blood
+index 5e713b9..f032c2f 100644
+--- a/converter/main.blood
++++ b/converter/main.blood
+@@ -158,6 +158,7 @@ priv fn is_generated(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoE
+ priv fn show(r: Report, out: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+     let tenths = (r.bytes + 50_000) / 100_000
+     let text = "$out: ${r.functions} functions, ${tenths / 10}.${tenths % 10} MB of Blood, ${r.dead} unused functions dropped\n"
++    text.push("slot reads forwarded by the accumulator: ${r.forwarded}, moves removed: ${r.removed}, source bytes: ${r.bytes}\n")
+     match r.allocator {
+         .Auto => text.push("malloc: replaced with the reclaiming arena\n")
+         .Fast => text.push("malloc: replaced with the plain bump arena; free does nothing until you call arena_reset\n")
+diff --git a/converter/roots.blood b/converter/roots.blood
+index b20c67e..2035d35 100644
+--- a/converter/roots.blood
++++ b/converter/roots.blood
+@@ -185,7 +185,7 @@ priv fn Roots.read(mut r: Roots, ir: Arena, id: NodeId) {
+ }
+
+ /// Which of `a`, `b` and `c` are values, bits 0 to 2, and which are lists of values, bits 3 to 5.
+-priv fn parts_of(n: Node) -> u32 {
++fn parts_of(n: Node) -> u32 {
+     if n.kind >= 0x45 && n.kind <= 0xc4 { return if SIGNATURES[n.kind].count == 2 { 3 } else { 1 } }
+     if n.kind >= 0x28 && n.kind <= 0x3e { return if n.kind >= 0x36 { 6 } else { 2 } }
+     if n.kind >= VECTOR { return shape_at(n.kind).operands() }
+diff --git a/converter/translate.blood b/converter/translate.blood
+index 7fc0560..e416478 100644
+--- a/converter/translate.blood
++++ b/converter/translate.blood
+@@ -32,6 +32,8 @@ pub struct Options {
+ }
+
+ pub struct Report {
++    forwarded: u64 = 0
++    removed: u64 = 0
+     functions: u64
+     dead: u64
+     imports: u64
+@@ -268,7 +270,7 @@ priv fn all_jobs(p: Plan, wasm: [u8]) -> Jobs {
+ pub struct Skipped { func: u32, why: Reason }
+
+ /// What one thread did.
+-priv struct Outcome { bytes: u64, skipped: Vec<Skipped>, error: Option<str>, allocations: u64 }
++priv struct Outcome { bytes: u64, skipped: Vec<Skipped>, error: Option<str>, allocations: u64, forwarded: u64 = 0, removed: u64 = 0 }
+
+ /// Carries out jobs until there are none left.
+ priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> Outcome needs { std.sys.Fs } {
+@@ -305,6 +307,8 @@ priv fn write_files(p: Plan, wasm: [u8], dir: str, all: Jobs, queue: Queue) -> O
+         if done.error is .Some(_) { break }
+     }
+     done.allocations = std.perf.heap_allocs() - before
++    done.forwarded = lower.accumulator.forwarded
++    done.removed = lower.accumulator.removed
+     done
+ }
+
+@@ -367,6 +371,9 @@ priv fn write_code(mut lower: Lower, mut emit: Emit, p: Plan, wasm: [u8], funcs:
+
+ /// Writes what `lower` has made, in a form that is not too deep for Blood.
+ priv fn write_body(mut lower: Lower, mut emit: Emit, p: Plan, func: u32, body: ListId) {
++    if lower.moves && !p.shared && !p.module.heap && !p.exceptions {
++        lower.coalesce(body)
++    }
+     emit.reads_zeros = lower.reads_zeros
+     let as_is = !p.state_machines && !p.restructure
+     if as_is && emit.function(lower.ir, p.module, func, lower.locals, body, false) { return }
+@@ -432,6 +439,8 @@ priv fn report(p: Plan, wasm: [u8], options: Options, outcomes: Vec<Outcome>, mo
+     for o in outcomes {
+         if o.error is .Some(message) { fail Error { message: message.clone() } }
+         r.bytes += o.bytes
++        r.forwarded += o.forwarded
++        r.removed += o.removed
+         for s in o.skipped { skipped.push(s) }
+     }
+     skipped.sort_by { a, b => a.func.cmp(b.func) }
