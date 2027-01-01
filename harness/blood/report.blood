@@ -81,12 +81,15 @@ fn report_kpis(args: Vec<str>) needs { Machine } fails { Failure } {
     let table = comparison_table(arm, x64, KPI_COUNT)?
     let report = "# blood-tsrs KPIs\n\n[${commit[0..7]}]($url/commit/$commit) · [Actions run $id]($url/actions/runs/$id) · [History](history.tsv) · [Method]($url/blob/$commit/BENCHMARKS.md)\n\n"
     report.push("Each single-check ratio is the geometric mean of four ratios of medians, excluding startup. The baseline is the published tsrs CLI unless specified. A time ratio of 1.5 means the numerator took 50% longer. For 1 worker time / 4 workers, a larger ratio means more speedup. The batch rows use TSRS_FAST=1.\n\n")
+    report.push("The Wasmer and Wasmtime rows divide blood-tsrs by the named runtime for the same published Wasm. All three compile before timing. Lower time and peak RSS ratios favor blood-tsrs.\n\n")
     report.push(table)
     report.push("\n## Measurements\n\n| Suite | ARM64 | x64 |\n|---|---|---|\n")
     for (name, path) in [
         ("Full check", "single"), ("--noCheck", "frontend")
         ("Cargo release", "cargo-single"), ("Cargo release with --noCheck", "cargo-frontend")
         ("Fast preset", "fast"), ("Independent requests", "parallel")
+        ("Wasmer and Wasmtime", "runtimes"), ("Wasmer and Wasmtime with TSRS_FAST=1", "runtimes-fast")
+        ("Wasmer and Wasmtime with --noCheck", "runtimes-frontend")
     ] {
         for cpu in ["ARM64", "X64"] {
             for file in ["summary.md", "times.tsv"] {

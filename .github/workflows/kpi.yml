@@ -2,6 +2,11 @@ name: KPI
 
 on:
   workflow_dispatch:
+    inputs:
+      runtimes_only:
+        description: "Only compare native tsrs, blood-tsrs, Wasmer and Wasmtime (no publication)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -46,12 +51,19 @@ jobs:
       - name: Build from the published Wasm
         run: ./blood-tsrs build
       - name: Rebuild the SIMD Wasm and compile the second checker
+        if: inputs.runtimes_only != true
         run: ./blood-tsrs build --simd128
       - name: Record the exact inputs and executables used on this CPU
         working-directory: target/harness
-        run: sha256sum tsrs-input-{npm,simd128}/tsrs.wasm {npm,simd128}/app/pgo-thin >> kpi/runner.txt
-      - name: Verify both builds and measure single checks, fast mode and parallel batches
-        run: ./blood-tsrs measure
+        run: |
+          sha256sum tsrs-input-npm/tsrs.wasm npm/app/pgo-thin >> kpi/runner.txt
+          if test -f simd128/app/pgo-thin; then
+            sha256sum tsrs-input-simd128/tsrs.wasm simd128/app/pgo-thin >> kpi/runner.txt
+          fi
+      - name: Verify and measure the selected suites
+        run: ./blood-tsrs measure ${{ inputs.runtimes_only && '--runtimes-only' || '' }}
+      - name: Record runtime libraries, adapters and locally compiled modules
+        run: cat target/harness/runtimes/build.txt >> target/harness/kpi/runner.txt
       - name: Show the measurements
         if: always()
         run: |
@@ -81,7 +93,7 @@ jobs:
 
   publish:
     needs: measure
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.runtimes_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

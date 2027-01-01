@@ -5,7 +5,7 @@ namespace harness
 const SINGLE_ROUNDS: u64 = 36
 const PRESET_ROUNDS: u64 = 24
 const BATCH_ROUNDS: u64 = 24
-const KPI_COUNT: u64 = 16
+const KPI_COUNT: u64 = 16 + RUNTIME_METRICS
 
 fn geomean(log_sum: f64, count: u64) -> f64 {
     assert count > 0
@@ -44,7 +44,7 @@ priv fn Tools.checked_build(t: Tools, input: TsrsInput, commit: str, root: str) 
     tsrs_request("$path/app/pgo-thin", root, []).set("BLOOD_THREADS", "1")
 }
 
-fn Tools.measure_tsrs(t: Tools) needs { Machine } fails { Failure } {
+fn Tools.measure_tsrs(t: Tools, runtimes_only: bool) needs { Machine } fails { Failure } {
     tsrs_ci()?
     let arch = if std.os.host_cpu() is .X86_64 { "x64" } else { "arm64" }
     let dir = t.programs("bench")
@@ -54,25 +54,40 @@ fn Tools.measure_tsrs(t: Tools) needs { Machine } fails { Failure } {
     make_dir(out)?
     let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
     let npm = t.checked_build(.Published, commit, root)?
-    let simd = t.checked_build(.Simd, commit, root)?
     native_package(dir, arch)?
-    npm_package("$dir/wasm", TsrsPackage { name: "@tsrs/wasm", version: TSRS_VERSION, integrity: TSRS_WASM_INTEGRITY })?
-    check_module("$dir/wasm/tsrs.wasm", .Published)?
     let native = program("$dir/native/tsrs", []).in_dir(root)
-    let node = program("node", ["$dir/wasm/bin/tsrs-wasm.js"]).in_dir(root)
     let version = output(native.clone().with(["--version"]))?
     if !version.contains("tsrs $TSRS_VERSION") { fail Failure { message: "unexpected native version $version" } }
     tsrs_inputs(root)?
     t.build_usage()?
-    let cargo = tsrs_plain_native(dir)?
     let cli = native.clone().with(["--singleThreaded"]).set("RAYON_NUM_THREADS", "1")
     let official = Engine { name: "native", program: cli }
+    let engines: Vec<Engine> = [official.clone(), Engine { name: "blood-tsrs", program: npm.clone() }]
+    // Compile on this machine before pinning the measurement process.
+    for e in move t.compile_runtimes(root)? { engines.push(move e) }
+    let metrics = ""
+    if !runtimes_only {
+        let simd = t.checked_build(.Simd, commit, root)?
+        t.original_suites(dir, out, arch, native, npm, simd, official, version, mut metrics)?
+    }
+    t.runtime_bench(dir, out, arch, engines, version, mut metrics)?
+    let expected = if runtimes_only { RUNTIME_METRICS } else { KPI_COUNT }
+    assert metrics.trim().lines().len() == expected
+    write_text("$out/metrics.tsv", "metric\tratio\n$metrics")?
+    write_text("$out/commit.txt", "$commit\n")?
+    say(metrics)?
+}
+
+priv fn Tools.original_suites(t: Tools, dir: str, out: str, arch: str, native: Program, npm: Program, move simd: Program, move official: Engine, version: str, mut metrics: str) needs { Machine } fails { Failure } {
+    npm_package("$dir/wasm", TsrsPackage { name: "@tsrs/wasm", version: TSRS_VERSION, integrity: TSRS_WASM_INTEGRITY })?
+    check_module("$dir/wasm/tsrs.wasm", .Published)?
+    let node = program("node", ["$dir/wasm/bin/tsrs-wasm.js"]).in_dir("$dir/inputs")
+    let cargo = tsrs_plain_native(dir)?
     let translated = Engine { name: "npm", program: npm.clone() }
     let variants: Vec<Engine> = [official.clone(), translated.clone(), Engine { name: "simd128", program: simd }]
     let releases: Vec<Engine> = [official, Engine { name: "cargo", program: cargo }, translated]
     let batch = ""
     let fast = ""
-    let metrics = ""
     // Run every unpinned job before tsrs_presets switches to one logical CPU.
     t.tsrs_parallel(dir, "$out/parallel", arch, native, npm, version, mut batch)?
     t.tsrs_presets(dir, "$out/fast", arch, native, node, npm, version, mut fast)?
@@ -83,8 +98,4 @@ fn Tools.measure_tsrs(t: Tools) needs { Machine } fails { Failure } {
     }
     metrics.push(fast)
     metrics.push(batch)
-    assert metrics.trim().lines().len() == KPI_COUNT
-    write_text("$out/metrics.tsv", "metric\tratio\n$metrics")?
-    write_text("$out/commit.txt", "$commit\n")?
-    say(metrics)?
 }

@@ -12,7 +12,7 @@ Development
   blood-tsrs setup
   blood-tsrs check
   blood-tsrs runtimes
-  blood-tsrs measure
+  blood-tsrs measure [--runtimes-only]
   blood-tsrs report DIRECTORY
   blood-tsrs lint
 
@@ -45,7 +45,10 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
         "lint" => t.lint()?
         "setup" => t.build_converter()?
         "runtimes" => t.check_runtimes()?
-        "measure" => t.measure_tsrs()?
+        "measure" => {
+            if !rest.is_empty() && rest != ["--runtimes-only"] { fail Failure { message: "expected measure [--runtimes-only]" } }
+            t.measure_tsrs(!rest.is_empty())?
+        }
         "report" => report_kpis(rest)?
         "check" => {
             tsrs_ci()?

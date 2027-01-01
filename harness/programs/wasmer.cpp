@@ -17,14 +17,14 @@ static uint8_t* bytes(uint32_t off, size_t count)
     return reinterpret_cast<uint8_t*>(wasm_memory_data(memory)) + off;
 }
 
-static wasm_trap_t* fs(void*, const wasm_val_vec_t* args, wasm_val_vec_t* out)
+static wasm_trap_t* fs(const wasm_val_vec_t* args, wasm_val_vec_t* out)
 {
     out->data[0].kind = WASM_I32;
     out->data[0].of.i32 = request(args->data[0].of.i32, args->data[1].of.i32, args->data[2].of.i32);
     return nullptr;
 }
 
-static wasm_trap_t* take(void*, const wasm_val_vec_t* args, wasm_val_vec_t*)
+static wasm_trap_t* take(const wasm_val_vec_t* args, wasm_val_vec_t*)
 {
     take_reply(args->data[0].of.i32);
     return nullptr;
@@ -102,7 +102,7 @@ int main(int argc, char** argv)
             auto* type = wasm_externtype_as_functype_const(wasm_importtype_type(item));
             require(type && wasm_functype_params(type)->size == (field == "fs" ? 3u : 1u) &&
                     wasm_functype_results(type)->size == (field == "fs" ? 1u : 0u), "tsrs host ABI");
-            callbacks.push_back(wasm_func_new_with_env(store, type, field == "fs" ? fs : take, nullptr, nullptr));
+            callbacks.push_back(wasm_func_new(store, type, field == "fs" ? fs : take));
             require(callbacks.back(), field.c_str());
             items.push_back(wasm_func_as_extern(callbacks.back()));
         }

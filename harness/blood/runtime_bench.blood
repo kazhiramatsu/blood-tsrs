@@ -1,0 +1,125 @@
+namespace harness
+
+// Four engines in every possible order on one pinned logical CPU.
+const RUNTIME_ROUNDS: u64 = 24
+const RUNTIME_METRICS: u64 = 12
+
+@derive(Copy, Eq)
+enum RuntimeMode { Full, Fast, Frontend }
+
+fn RuntimeMode.label(mode: RuntimeMode) -> str {
+    match mode { .Full => "Full check", .Fast => "TSRS_FAST=1", .Frontend => "--noCheck" }
+}
+
+fn RuntimeMode.folder(mode: RuntimeMode) -> str {
+    match mode { .Full => "runtimes", .Fast => "runtimes-fast", .Frontend => "runtimes-frontend" }
+}
+
+priv fn RuntimeMode.engines(mode: RuntimeMode, base: Vec<Engine>) -> Vec<Engine> {
+    let engines: Vec<Engine> = []
+    for e in base {
+        let program = e.program.clone().set("TSRS_FAST", if mode == .Fast { "1" } else { "0" })
+        engines.push(Engine { name: e.name.clone(), program })
+    }
+    engines
+}
+
+test "runtime comparisons use the identical executables with the requested tsrs preset" {
+    let base: Vec<Engine> = []
+    for name in ["native", "blood-tsrs", "wasmer", "wasmtime"] {
+        base.push(Engine { name: name.clone(), program: program(name, ["base"]) })
+    }
+    for mode in [RuntimeMode.Full, .Fast, .Frontend] {
+        let engines = mode.engines(base)
+        assert engines.len() == 4 && RUNTIME_ROUNDS == 24
+        for e in engines {
+            assert e.name == e.program.path && e.program.arguments == ["base"]
+            assert e.program.environment == [if mode == .Fast { "TSRS_FAST=1" } else { "TSRS_FAST=0" }]
+        }
+    }
+}
+
+// Case ratios have equal weight. Keep startup visible but out of the mean.
+priv struct RuntimeRatios { logs: Vec<f64> = [0.0, 0.0, 0.0, 0.0], count: u64 = 0 }
+
+priv fn RuntimeRatios.add(mut r: RuntimeRatios, name: str, ms: Vec<f64>, rss: Vec<f64>) -> str {
+    let text = "| $name |"
+    let ratios = [ms[1] / ms[2], ms[1] / ms[3], rss[1] / rss[2], rss[1] / rss[3]]
+    for i in 0..ratios.len() {
+        if name != "startup" { r.logs[i] += std.f64.ln(ratios[i]) }
+        text.push(" ${fixed(ratios[i], 3)}× |")
+    }
+    if name != "startup" { r.count += 1 }
+    "$text\n"
+}
+
+priv fn RuntimeRatios.finish(r: RuntimeRatios, mode: RuntimeMode, mut metrics: str) -> str {
+    let text = "| Geometric mean |"
+    let labels = ["time / Wasmer", "time / Wasmtime", "peak RSS / Wasmer", "peak RSS / Wasmtime"]
+    for i in 0..labels.len() {
+        let value = geomean(r.logs[i], r.count)
+        metric(mut metrics, "${mode.label()} ${labels[i]}", value)
+        text.push(" ${fixed(value, 3)}× |")
+    }
+    "$text\n"
+}
+
+test "runtime ratios compare Blood against each runtime and exclude startup" {
+    let r = RuntimeRatios {}
+    let _ = r.add("startup", [10.0, 20.0, 1.0, 2.0], [10.0, 20.0, 1.0, 2.0])
+    let _ = r.add("first", [1.0, 2.0, 4.0, 8.0], [4.0, 8.0, 4.0, 2.0])
+    let _ = r.add("second", [1.0, 4.0, 2.0, 4.0], [4.0, 4.0, 2.0, 4.0])
+    let metrics = ""
+    assert r.finish(.Full, mut metrics) == "| Geometric mean | 1.000× | 0.500× | 2.000× | 2.000× |\n"
+    assert metrics.contains("Full check time / Wasmtime\t0.500000\n")
+    assert metrics.trim().lines().len() * 3 == RUNTIME_METRICS
+}
+
+fn Tools.runtime_bench(t: Tools, dir: str, out: str, arch: str, base: Vec<Engine>, version: str, mut metrics: str) needs { Machine } fails { Failure } {
+    let cpu = tsrs_pin()?
+    let root = "$dir/inputs"
+    assert base.len() == 4 && base[0].name == "native" && base[1].name == "blood-tsrs" && base[2].name == "wasmer" && base[3].name == "wasmtime"
+    let pairs: Vec<Engine> = []
+    for e in base { preset_pair(mut pairs, e.name, e.program) }
+    let probes = "project\tengine\tenv\tflags\tfiles\tlines\tidentifiers\tsymbols\ttypes\tinstantiations\n"
+    for mode in [RuntimeMode.Full, .Fast, .Frontend] {
+        let dest = "$out/${mode.folder()}"
+        make_dir(dest)?
+        let engines = mode.engines(base)
+        tsrs_smoke(root, version, engines[0].program, engines)?
+        if mode == .Frontend { tsrs_check_front_end(root, engines)? }
+        let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+        let report = "## ${mode.label()} on $arch, tsrs $TSRS_VERSION\n\n"
+        report.push("Native runs with --singleThreaded and RAYON_NUM_THREADS=1. Blood runs with BLOOD_THREADS=1. Blood, Wasmer LLVM and Wasmtime use the same published npm Wasm and compile before timing. All commands run on logical CPU $cpu.\n\n")
+        report.push("Each sample includes process startup, loading, initialization, file access and exit. The $RUNTIME_ROUNDS rounds cover every order once. Startup runs --version and is excluded from the geometric mean. RSS is the process peak in decimal MB. Instruction counts come from the runner when available.\n\n")
+        report.push("| Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
+        let table = "\nRatios of medians. Values below 1 favor blood-tsrs.\n\n| Project | Time / Wasmer | Time / Wasmtime | Peak RSS / Wasmer | Peak RSS / Wasmtime |\n|---|---:|---:|---:|---:|\n"
+        let ratios = RuntimeRatios {}
+        for (name, entry, minimum) in tsrs_projects() {
+            let flags = tsrs_task_flags(name, entry, mode == .Frontend)
+            if !entry.is_empty() {
+                tsrs_verify(dir, name, entry, minimum, flags, engines)?
+                if mode == .Fast {
+                    preset_probe(name, pairs, flags, mut probes)?
+                    write_text("$dest/presets.tsv", probes)?
+                }
+            }
+            let times = t.tsrs_times(name, engines, flags, RUNTIME_ROUNDS, if entry.is_empty() { version } else { "" }, mut log)?
+            let ms: Vec<f64> = []
+            let rss: Vec<f64> = []
+            for j in 0..engines.len() {
+                let (line, median) = tsrs_row(name, engines[j].name, times[j])
+                report.push(line)
+                ms.push(median)
+                rss.push(peak(times[j]))
+            }
+            table.push(ratios.add(name, ms, rss))
+            write_text("$dest/times.tsv", log)?
+        }
+        report.push(table)
+        report.push(ratios.finish(mode, mut metrics))
+        report.push(tsrs_phase_table(dest, engines, RUNTIME_ROUNDS, mode == .Frontend)?)
+        write_text("$dest/summary.md", report)?
+        say(report)?
+    }
+}
