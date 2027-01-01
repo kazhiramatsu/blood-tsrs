@@ -24,6 +24,10 @@ priv fn npm_package(dir: str, package: TsrsPackage) needs { Machine } fails { Fa
 }
 
 fn Tools.tsrs_prepare(t: Tools, dir: str, wasm: str) needs { Machine } fails { Failure } {
+    t.tsrs_prepare_with(dir, wasm, t.converter())?
+}
+
+fn Tools.tsrs_prepare_with(t: Tools, dir: str, wasm: str, converter: str) needs { Machine } fails { Failure } {
     make_dir(dir)?
     let package = "$dir/tsrs"
     remove(package)?
@@ -32,7 +36,7 @@ fn Tools.tsrs_prepare(t: Tools, dir: str, wasm: str) needs { Machine } fails { F
     write_text("$package/imports.blood", read_text(t.at("host/imports.blood"))?)?
     // tsrs already allocates nodes and symbols in an arena. Retain its WASI
     // allocator for the backing chunks and transient vectors and tables.
-    let convert = program(t.converter(), [wasm.clone(), "-o", package.clone(), "--keep-malloc", "--fs-import", "tsrs_host:fs", "--host-state", "HostState"])
+    let convert = program(converter, [wasm.clone(), "-o", package.clone(), "--keep-malloc", "--fs-import", "tsrs_host:fs", "--host-state", "HostState"])
     if !watch(convert)? { fail Failure { message: "tsrs.wasm translation failed" } }
     make_dir("$dir/app")?
     for name in ["workspace.blood", "app/package.blood", "app/main.blood"] {

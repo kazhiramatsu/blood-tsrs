@@ -5,6 +5,11 @@ on:
     branches-ignore: [kpi]
   pull_request:
   workflow_dispatch:
+    inputs:
+      call_policy:
+        description: "Compare a fourfold budget for inlining at multiple sites"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -55,7 +60,7 @@ jobs:
           mkdir -p target/harness/profile
           { uname -srmo; lscpu; valgrind --version; } | tee target/harness/profile/runner.txt
       - run: ./blood-tsrs build
-      - run: ./blood-tsrs profile
+      - run: ./blood-tsrs profile ${{ inputs.call_policy && '--call-policy' || '' }}
       - name: Show results
         if: always()
         run: |

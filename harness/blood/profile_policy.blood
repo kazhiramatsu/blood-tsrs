@@ -1,0 +1,117 @@
+namespace harness
+
+// Diagnostic only. Build a second copy of the pinned converter in the CI
+// scratch directory. No edits to the Wasm, generated sources or runtime.
+priv fn budget_source(original: str) -> str fails { Failure } {
+    let before = "const COPIES: u64 = 600\n"
+    if original.split(before).len() != 2 || !original.contains("const INLINED: u64 = 600\n") {
+        fail Failure { message: "unexpected converter thresholds" }
+    }
+    original.replace(before, "const COPIES: u64 = 2400\n")
+}
+
+test "vary only the repeated inlining budget" {
+    let source = "const INLINED: u64 = 600\nconst COPIES: u64 = 600\nfn f() {}\n"
+    let changed = budget_source(source)?
+    assert changed == "const INLINED: u64 = 600\nconst COPIES: u64 = 2400\nfn f() {}\n"
+    assert (try budget_source(changed)) is .Err(_)
+}
+
+priv fn Tools.other_policy(t: Tools, dir: str, root: str) -> Program needs { Machine } fails { Failure } {
+    let src = t.at(".tools/wasm2blood-$WASM2BLOOD_REVISION/converter")
+    let path = "$dir/variant"
+    make_dir(path)?
+    let copied = "$path/converter"
+    remove(copied)?
+    run(program("cp", ["-R", src, copied.clone()]))?
+    let file = "$copied/calls.blood"
+    write_text(file, budget_source(read_text(file)?)?)?
+    let variant = "$path/wasm2blood"
+    if !watch(t.blood(["build", "--release", "-o", variant.clone()]).in_dir(copied))? {
+        fail Failure { message: "converter build failed" }
+    }
+    let workspace = "$path/checker"
+    t.tsrs_prepare_with(workspace, t.tsrs_module(.Published)?, variant)?
+    t.tsrs_compile_trained(workspace)?
+    let identity = ""
+    for (name, folder) in [("baseline", t.programs("npm")), ("copies2400", workspace.clone())] {
+        let annotations = output(program("grep", ["-rhoF", "@inline(always) @overflow(wrap)", "$folder/tsrs"]))?
+        identity.push("$name inline annotations on Wasm bodies ${annotations.lines().len()}\n")
+        identity.push(output(program("llvm-size", ["$folder/app/pgo-thin"]))?)
+        identity.push(output(program("sha256sum", ["$folder/app/pgo-thin", "$folder/train/typescript/lib/typescript.d.ts"]))?)
+    }
+    say(identity)?
+    write_text("$dir/build.md", "\n## Same Linux runner, same Wasm, separately trained ThinLTO builds\n\n    ${identity.replace("\n", "\n    ")}\n\n")?
+    tsrs_request("$workspace/app/pgo-thin", root, []).set("BLOOD_THREADS", "1")
+}
+
+fn Tools.profile_policy(t: Tools) needs { Machine } fails { Failure } {
+    tsrs_ci()?
+    let dir = t.programs("profile")
+    let root = "$dir/inputs"
+    make_dir(root)?
+    let x64 = std.os.host_cpu() is .X86_64
+    let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
+    let baseline = t.checked_build(.Published, commit, root)?
+    let other = t.other_policy(dir, root)?
+    native_package(dir, if x64 { "x64" } else { "arm64" })?
+    let native = program("$dir/native/tsrs", ["--singleThreaded"]).in_dir(root).set("RAYON_NUM_THREADS", "1")
+    let version = output(native.clone().with(["--version"]))?
+    t.build_usage()?
+    tsrs_inputs(root)?
+    let engines: Vec<Engine> = [
+        Engine { name: "native", program: native.clone() }
+        Engine { name: "baseline", program: baseline }
+        Engine { name: "copies2400", program: other }
+    ]
+    let cpu = tsrs_pin()?
+    tsrs_smoke(root, version, native, engines)?
+    tsrs_check_front_end(root, engines)?
+    let log = "project\tround\tposition\tengine\tms\tpeak_MB\tmillion_instructions\n"
+    let report = "# tsrs $TSRS_VERSION, ${platform()}, logical CPU $cpu\n\nCOPIES 600 to 2400 in the converter. INLINED stays at 600. $SINGLE_ROUNDS rounds, all six orders. TSRS_FAST=0. ARM64 uses retired user instructions and x64 uses separate Cachegrind runs for the instruction ratios.\n\n"
+    let cases: Vec<ProfileCase> = []
+    for disabled in [false, true] {
+        let mode = if disabled { "frontend" } else { "full" }
+        report.push("## $mode\n\n| Project | Engine | Median ms | Min ms | Max ms | Peak MB | M retired instructions |\n|---|---|---:|---:|---:|---:|---:|\n")
+        let ratios = "\nCandidate / baseline, ratios of medians. Geometric mean over four inputs.\n\n| Project | Time | Instructions | Peak RSS | Faster rounds | Baseline M instructions | Candidate M instructions |\n|---|---:|---:|---:|---:|---:|---:|\n"
+        let sums = [0.0f64, 0.0, 0.0]
+        let projects = 0u64
+        for (name, entry, minimum) in tsrs_projects() {
+            if entry.is_empty() { continue }
+            let label = "$name-$mode"
+            let flags = tsrs_task_flags(name, entry, disabled)
+            tsrs_verify(dir, name, entry, minimum, flags, engines)?
+            let samples = t.tsrs_times(label, engines, flags, SINGLE_ROUNDS, "", mut log)?
+            let ms: Vec<f64> = []
+            for j in 0..engines.len() {
+                let (line, value) = tsrs_row(label, engines[j].name, samples[j])
+                report.push(line)
+                ms.push(value)
+            }
+            write_text("$dir/times.tsv", log)?
+            let before = tsrs_instructions(dir, label, engines[1], flags, "", samples[1], x64)?
+            let after = tsrs_instructions(dir, label, engines[2], flags, "", samples[2], x64)?
+            let wins = 0u64
+            for i in 0..SINGLE_ROUNDS { if samples[2][i].ms < samples[1][i].ms { wins += 1 } }
+            ratios.push("| $label |")
+            let row = [ms[2] / ms[1], after / before, peak(samples[2]) / peak(samples[1])]
+            for i in 0..row.len() {
+                sums[i] += std.f64.ln(row[i])
+                ratios.push(" ${fixed(row[i], 5)} |")
+            }
+            ratios.push(" $wins/$SINGLE_ROUNDS | ${fixed(before, 3)} | ${fixed(after, 3)} |\n")
+            projects += 1
+            if name == "date-fns" || name == "locales" {
+                cases.push(ProfileCase { name: label, args: flags })
+            }
+        }
+        assert projects == 4
+        ratios.push("| Geometric mean |")
+        for sum in sums { ratios.push(" ${fixed(geomean(sum, projects), 5)} |") }
+        ratios.push(" | | |\n\n")
+        report.push(ratios)
+        write_text("$dir/summary.md", report)?
+        say(ratios)?
+    }
+    if !x64 { profile_events(dir, cases, engines)? }
+}

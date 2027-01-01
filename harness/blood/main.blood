@@ -45,7 +45,9 @@ priv fn dispatch(args: Vec<str>) -> u8 needs { Machine } fails { Failure } {
         "lint" => t.lint()?
         "setup" => t.build_converter()?
         "runtimes" => t.check_runtimes()?
-        "profile" => t.profile_tsrs()?
+        "profile" => {
+            if rest == ["--call-policy"] { t.profile_policy()? } else { t.profile_tsrs()? }
+        }
         "measure" => {
             if !rest.is_empty() && rest != ["--runtimes-only"] { fail Failure { message: "expected measure [--runtimes-only]" } }
             t.measure_tsrs(!rest.is_empty())?
