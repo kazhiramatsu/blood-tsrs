@@ -1,17 +1,31 @@
 namespace tsrs
 
+pub const DEFAULT_HANDLE_LIMIT: u64 = 768u64
+const MAX_STAGED_KEEP: u64 = 262144u64
+const MAX_READ_PREALLOC: u64 = 16777216u64
+const MAX_READ_BYTES: u64 = 2147483647u64
+
 // The file system protocol of @tsrs/wasm 7.1.0, npm/tsrs-wasm/core.js.
 // A request owns its project root, the reply waiting for fs_take and its directory handles.
 pub linear struct HostState {
   priv root: str
-  priv staged: Vec<u8> = []
-  priv anchors: Map<str, str> = Map.new()
+  priv root_slash: str
+  priv limit: u64 = DEFAULT_HANDLE_LIMIT
+  priv staged: std.bytes.Bytes = std.bytes.Bytes.new()
+  priv leaf_buf: str = ""
+  priv anchors: Map<str, i32> = Map.new()
   priv handles: Vec<std.os.Fd> = []
 }
 
 pub fn HostState.new(root: str) -> HostState {
-  assert root.starts_with("/") && root.len() > 1
-  HostState { root: root.clone() }
+  HostState.with_limit(root, DEFAULT_HANDLE_LIMIT)
+}
+
+pub fn HostState.with_limit(root: str, limit: u64) -> HostState {
+  assert root.starts_with("/") && root.len() > 1 && limit > 0
+  let root_slash = root.clone()
+  root_slash.push("/")
+  HostState { root: root.clone(), root_slash, limit }
 }
 
 pub fn HostState.close(move state: HostState) needs { std.sys.Fs } {
@@ -19,40 +33,118 @@ pub fn HostState.close(move state: HostState) needs { std.sys.Fs } {
   std.Vec.drain_with(move handles) { move fd => std.sys.Fs.close_quiet(move fd) }
 }
 
-priv fn file_tag(kind: std.sys.FileKind) -> str {
-  match kind { .File => "f", .Dir => "d", .Symlink => "l", .Other => "o" }
+priv fn flush_anchors(mut state: HostState) needs { std.sys.Fs } {
+  let stale: Vec<std.os.Fd> = std.mem.take(mut state.handles)
+  state.anchors.clear()
+  std.Vec.drain_with(move stale) { move fd => std.sys.Fs.close_quiet(move fd) }
+}
+
+priv fn file_tag_byte(kind: std.sys.FileKind) -> u8 {
+  match kind { .File => 'f', .Dir => 'd', .Symlink => 'l', .Other => 'o' }
+}
+
+priv fn stage_stat(mut staged: std.bytes.Bytes, info: std.sys.Stat) {
+  staged.clear()
+  staged.push_byte(file_tag_byte(info.kind))
+  staged.push_byte(' ')
+  staged.push_u64(info.len)
+  staged.push_byte(' ')
+  staged.push_i64(info.modified.ns)
+}
+
+priv fn read_regular_fd_into(fd: std.os.Fd, mut staged: std.bytes.Bytes) needs { std.sys.Fs } fails { std.sys.IoError } {
+  let st = std.sys.Fs.stat_fd(fd)?
+  if !(st.kind is .File) {
+    let kind: std.sys.IoKind = if st.kind is .Dir { .IsDir } else { .Invalid }
+    fail std.sys.io(kind, "")
+  }
+  if st.len > MAX_READ_BYTES { fail std.sys.io(.Invalid, "") }
+  staged.clear()
+  // Ask for `st.len + 1` so an unchanged regular file completes and confirms EOF in one Fs.read_at call.
+  let hint = st.len
+  if hint > 0u64 && hint < MAX_READ_BYTES {
+    let need = std.num.min(hint + 1u64, MAX_READ_PREALLOC)
+    if staged.cap() < need { staged.reserve(need) }
+  }
+  let total = 0u64
+  while true {
+    if total == MAX_READ_BYTES {
+      let probe = std.bytes.Bytes.with_capacity(1u64)
+      let extra = std.sys.Fs.read_at(fd, total, 1u64, mut probe)?
+      if extra == 0u64 { break }
+      fail std.sys.io(.Invalid, "")
+    }
+    let rem = MAX_READ_BYTES - total
+    let want: u64 = if total < hint {
+      let left = hint - total
+      if left < rem { left + 1u64 } else { rem }
+    } else if total == 0u64 {
+      1u64
+    } else if rem < 65536u64 {
+      rem + 1u64
+    } else {
+      65536u64
+    }
+    let n = std.sys.Fs.read_at(fd, total, want, mut staged)?
+    if n == 0u64 { break }
+    total += n
+    if total > MAX_READ_BYTES { fail std.sys.io(.Invalid, "") }
+    if total >= hint && n < want { break }
+  }
+}
+
+priv fn read_regular_nofollow_into(path: str, mut staged: std.bytes.Bytes) needs { std.sys.Fs } fails { std.sys.IoError } {
+  let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+  let res: Result<(), std.sys.IoError> = try read_regular_fd_into(fd, mut staged)
+  std.sys.Fs.close_quiet(move fd)
+  res?
 }
 
 priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {
   if op < 0 || op > 3 {
-    state.staged = std.bytes.of_str("Read-only file system (os error 30)")
+    state.staged.clear()
+    state.staged.push_str("Read-only file system (os error 30)")
     return -2i32 - state.staged.len().to_i32()
   }
-  if state.root.is_empty() || !(path == state.root || path.starts_with("${state.root}/")) { return -1i32 }
+  if state.root.is_empty() || !(path == state.root || path.starts_with(state.root_slash)) { return -1i32 }
   let here = state.root.clone()
-  let suffix = path[state.root.len()..path.len()].clone()
-  for part in suffix.split("/") {
-    if part.is_empty() || part == "." { continue }
+  let bytes: [u8] = path
+  let pos = state.root.len()
+  let end = path.len()
+  while pos < end {
+    while pos < end && bytes[pos] == '/' { pos += 1u64 }
+    if pos >= end { break }
+    let start = pos
+    while pos < end && bytes[pos] != '/' { pos += 1u64 }
+    let part: view str = path[start..pos]
+    if part == "." { continue }
     if part == ".." || part.contains("\x00") { return -1i32 }
-    here.push("/$part")
+    here.push("/")
+    here.push(part)
     if std.sys.Fs.lstat(here)?.kind == .Symlink { return -1i32 }
   }
   match op {
-    0i32 => { state.staged = std.sys.Fs.read(here)? }
+    0i32 => {
+      state.staged.clear()
+      std.sys.Fs.read_into(here, mut state.staged)?
+    }
     1i32 => {
       let info = std.sys.Fs.stat(here)?
-      state.staged = std.bytes.of_str("${file_tag(info.kind)} ${info.len} ${info.modified.ns}")
+      stage_stat(mut state.staged, info)
     }
     2i32 => {
-      let data: Vec<u8> = []
+      state.staged.clear()
       for entry in std.sys.Fs.list(here)? {
         if entry.name == "." || entry.name == ".." { continue }
-        data.push_bytes("${file_tag(entry.kind)}${entry.name}")
-        data.push(0u8)
+        state.staged.push_byte(file_tag_byte(entry.kind))
+        state.staged.push_str(entry.name)
+        state.staged.push_byte(0u8)
       }
-      state.staged = move data
     }
-    3i32 => { state.staged = std.bytes.of_str(here) }
+    3i32 => {
+      state.staged.clear()
+      state.staged.push_str(here)
+    }
     _ => { assert false }
   }
   state.staged.len().to_i32()
@@ -67,69 +159,141 @@ priv fn import_tsrs_host_fs(mut m: [u8], mut g: G, op: i32, ptr: i32, len: i32) 
       .NotFound => -1i32
       .NotDir => -1i32
       _ => {
-        g.host.staged = std.bytes.of_str("$path: ${e.kind}")
+        g.host.staged.clear()
+        g.host.staged.push_str("$path: ${e.kind}")
         -2i32 - g.host.staged.len().to_i32()
       }
     }
   }
 }
 
+@derive(Copy, Eq)
+priv enum Anchor { Root, Fd(i32), Fallback, FlushRetry }
+
+priv fn format_fd_path(mut buf: str, fd: i32, part: view str) {
+  buf.clear()
+  buf.push("/proc/self/fd/")
+  std.text.push_i64(mut buf, fd.to_i64())
+  buf.push("/")
+  buf.push(part)
+}
+
+priv fn is_fd_limit(kind: std.sys.IoKind) -> bool {
+  match kind {
+    .Other { code } => code == std.os.EMFILE || code == std.os.ENFILE
+    _ => false
+  }
+}
+
 // Keep a bounded set of directory handles for a single compilation. The
 // cache names an open directory, never a pathname believed to be safe on an
 // earlier walk. Each lookup crosses at most one untrusted component at a time.
-priv fn anchor(mut state: HostState, parent: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
-  if parent == state.root { return parent.clone() }
-  if state.anchors.get_cloned_str(parent) is .Some(cached) { return cached }
+priv fn anchor_fd(mut state: HostState, parent: view str) -> Anchor needs { std.sys.Fs } fails { std.sys.IoError } {
+  if parent == state.root { return .Root }
+  if state.anchors.lookup_bytes(parent) is .Some(fd) { return .Fd(fd) }
   // A full cache must not force every remaining lookup back to the root.
   // Release between walks only, while no path uses any of these handles.
-  if state.handles.len() == 128 {
-    let stale: Vec<std.os.Fd> = std.mem.take(mut state.handles)
-    state.anchors = Map.new()
-    std.Vec.drain_with(move stale) { move fd => std.sys.Fs.close_quiet(move fd) }
-  }
-  let here = state.root.clone()
+  if state.handles.len() >= state.limit { flush_anchors(mut state) }
+  let cur_fd = -1i32
   let prefix = state.root.clone()
-  let suffix = parent[state.root.len()..parent.len()].clone()
-  for part in suffix.split("/") {
-    if part.is_empty() || part == "." { continue }
-    if part == ".." { return "" }
-    prefix.push("/$part")
-    if state.anchors.get_cloned_str(prefix) is .Some(cached) { here = cached; continue }
-    if state.handles.len() == 128 { return "" }
-    let next = "$here/$part"
-    if std.sys.Fs.lstat(next)?.kind != .Dir { return "" }
-    let fd = std.sys.Fs.open(next, .ReadNonBlockNoFollow)?
-    here = "/proc/self/fd/${fd.borrow().raw_fd()}"
+  let bytes: [u8] = parent
+  let pos = state.root.len()
+  let end = parent.len()
+  while pos < end {
+    while pos < end && bytes[pos] == '/' { pos += 1u64 }
+    if pos >= end { break }
+    let start = pos
+    while pos < end && bytes[pos] != '/' { pos += 1u64 }
+    let part: view str = parent[start..pos]
+    if part == "." { continue }
+    if part == ".." { return .Fallback }
+    prefix.push("/")
+    prefix.push(part)
+    if state.anchors.lookup_bytes(prefix) is .Some(cached) {
+      cur_fd = cached
+      continue
+    }
+    if state.handles.len() >= state.limit { return .Fallback }
+    if cur_fd < 0i32 {
+      state.leaf_buf.clear()
+      state.leaf_buf.push(state.root_slash)
+      state.leaf_buf.push(part)
+    } else {
+      format_fd_path(mut state.leaf_buf, cur_fd, part)
+    }
+    let fd = std.sys.Fs.open(state.leaf_buf, .ReadNonBlockNoFollow) catch {
+      e => match e.kind {
+        .NotFound => fail e
+        .NotDir => fail e
+        _ => {
+          if is_fd_limit(e.kind) && !state.handles.is_empty() { return .FlushRetry }
+          return .Fallback
+        }
+      }
+    }
+    let st = std.sys.Fs.stat_fd(fd) catch {
+      std.sys.IoError { .. } => { std.sys.Fs.close_quiet(move fd); return .Fallback }
+    }
+    if !(st.kind is .Dir) {
+      std.sys.Fs.close_quiet(move fd)
+      return .Fallback
+    }
+    let raw = fd.borrow().raw_fd()
     state.handles.push(move fd)
-    state.anchors.insert(prefix.clone(), here.clone())
+    state.anchors.insert(prefix.clone(), raw)
+    cur_fd = raw
   }
-  here
+  if cur_fd < 0i32 { .Root } else { .Fd(cur_fd) }
 }
 
 priv fn lookup_anchored(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {
   if !std.os.linux() || (op != 0 && op != 1) || path == state.root { return lookup_file(mut state, op, path)? }
-  if state.root.is_empty() || !path.starts_with("${state.root}/") || path.contains("\x00") { return -1i32 }
+  if state.root.is_empty() || !path.starts_with(state.root_slash) || path.contains("\x00") { return -1i32 }
   let last = std.text.rfind(path, "/") catch { _ => return -1i32 }
-  let name = path[last+1..path.len()].clone()
+  let name: view str = path[last + 1..path.len()]
   if name == ".." { return -1i32 }
   if name.is_empty() || name == "." { return lookup_file(mut state, op, path)? }
-  let parent = anchor(mut state, path[0..last].clone())?
-  if parent.is_empty() { return lookup_file(mut state, op, path)? }
-  let leaf = "$parent/$name"
+  let parent: view str = path[0..last]
+  let base = anchor_fd(mut state, parent)?
+  if base is .FlushRetry {
+    flush_anchors(mut state)
+    base = anchor_fd(mut state, parent)?
+  }
+  match base {
+    .Root => {
+      state.leaf_buf.clear()
+      state.leaf_buf.push(state.root_slash)
+      state.leaf_buf.push(name)
+    }
+    .Fd(fd) => format_fd_path(mut state.leaf_buf, fd, name)
+    .Fallback | .FlushRetry => return lookup_file(mut state, op, path)?
+  }
   if op == 1 {
-    let info = std.sys.Fs.lstat(leaf)?
+    let info = std.sys.Fs.lstat(state.leaf_buf)?
     if info.kind == .Symlink { return -1i32 }
-    state.staged = std.bytes.of_str("${file_tag(info.kind)} ${info.len} ${info.modified.ns}")
+    stage_stat(mut state.staged, info)
   } else {
-    let bytes = std.sys.Fs.read_regular_bounded_nofollow(leaf, 2147483647u64)?
-    state.staged = bytes.into_vec()
+    read_regular_nofollow_into(state.leaf_buf, mut state.staged) catch {
+      e => {
+        if is_fd_limit(e.kind) && !state.handles.is_empty() {
+          flush_anchors(mut state)
+          return lookup_file(mut state, op, path)?
+        }
+        fail e
+      }
+    }
   }
   state.staged.len().to_i32()
 }
 
 priv fn import_tsrs_host_fs_take(mut m: [u8], mut g: G, ptr: i32) {
   let to = ptr.to_u32().to_u64()
-  assert to + g.host.staged.len() <= g.pages.to_u32().to_u64() << 16u64
-  let _ = std.slice.copy_from(mut m[to..to + g.host.staged.len()], g.host.staged)
-  g.host.staged = []
+  let view = g.host.staged.view_of()
+  assert to + view.len() <= g.pages.to_u32().to_u64() << 16u64
+  let _ = std.slice.copy_from(mut m[to..to + view.len()], view)
+  if g.host.staged.cap() > MAX_STAGED_KEEP {
+    g.host.staged = std.bytes.Bytes.new()
+  } else {
+    g.host.staged.clear()
+  }
 }
