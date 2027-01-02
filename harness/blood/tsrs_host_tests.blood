@@ -82,7 +82,7 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
     let probe = "$root/lib/src/file.ts"
     wat.push("\n(func $$init (if (i32.ne (call 1 (i32.const 0) (i32.const $at) (i32.const ${probe.len()})) (i32.const 1)) (then unreachable))")
     wat.push("\n(call 2 (i32.const 1024)) (if (i32.ne (i32.load8_u (i32.const 1024)) (i32.const 65)) (then unreachable))) (start $$init)")
-    // byte > 0: expect positive length and first byte == byte; byte == 0: expect exact length 0; byte < 0: expect ret <= byte.
+    // byte > 0: expect positive length and first byte == byte; byte == 0: expect exact length 0; byte == -1: expect exact -1; byte < -1: expect ret <= byte.
     let requests: Vec<(str, i32, i32)> = [
         (probe, 1i32, 102i32)
         ("$root/top.ts", 0i32, 84i32)
@@ -97,11 +97,14 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
         ("$root/missing/file.ts", 0i32, -1i32)
         ("$root/missing/file.ts", 1i32, -1i32)
         ("$root/lib/src/file.ts/child", 0i32, -1i32)
+        ("$root/lib/src/file.ts/", 0i32, -1i32)
+        ("$root/lib/src/file.ts/", 1i32, -1i32)
+        ("$root/lib/src/file.ts/.", 0i32, -1i32)
         ("$root/lib/src/../src/file.ts", 0i32, -1i32)
         ("$root/lib/link/file.ts", 0i32, -1i32)
         ("$root/lib/link/file.ts", 1i32, -1i32)
         ("$root/lib/src/link.ts", 1i32, -1i32)
-        ("$root/lib/src/link.ts", 0i32, -2i32)
+        ("$root/lib/src/link.ts", 0i32, -1i32)
         ("$dir/input/file.ts", 0i32, -1i32)
         ("$root/lib/src/file.ts\x00more", 1i32, -1i32)
         ("$root/lib/src/file.ts", 6i32, -2i32)
@@ -120,7 +123,9 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
         for b in std.bytes.of_str(path) { wat.push("\\${std.enc.hex_str([b])}") }
         wat.push("\")")
         checks.push("\n(local.set 0 (call 1 (i32.const $op) (i32.const $at) (i32.const ${path.len()})))")
-        if byte < 0 {
+        if byte == -1 {
+            checks.push("\n(if (i32.ne (local.get 0) (i32.const -1)) (then unreachable))")
+        } else if byte < 0 {
             checks.push("\n(if (i32.gt_s (local.get 0) (i32.const $byte)) (then unreachable))")
         } else if byte == 0 {
             checks.push("\n(if (i32.ne (local.get 0) (i32.const 0)) (then unreachable)) (call 2 (i32.const 1024))")
@@ -135,6 +140,11 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
     t.tsrs_prepare(dir, wasm)?
     if !watch(t.blood(["build", "app.main", "-o", "app"]).in_dir("$dir/app"))? { fail Failure { message: "building tsrs path test failed" } }
     run(tsrs_request("$dir/app/app", root, ["--noEmit"]))?
+    run(tsrs_request("$dir/app/app", "$root/", ["--noEmit"]))?
+    let slashes = finish(tsrs_request("$dir/app/app", "///", ["--noEmit"]))?
+    if slashes.code != .Some(1u8) || !slashes.err.contains("TSRS_BENCH_ROOT") {
+        fail Failure { message: "root of only slashes must fail: ${slashes.code} ${slashes.err}" }
+    }
     assert read_text("$root/lib/src/file.ts")? == "A"
 }
 

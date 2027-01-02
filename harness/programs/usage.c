@@ -43,8 +43,10 @@ int main(int words, char **word) {
     if (child == 0) {
         // Its messages are dropped.
         int nowhere = open("/dev/null", O_WRONLY);
-        dup2(nowhere, 2);
-        close(nowhere);
+        if (nowhere >= 0 && nowhere != 2) {
+            dup2(nowhere, 2);
+            close(nowhere);
+        }
         execvp(word[2], word + 2);
         _exit(127);
     }

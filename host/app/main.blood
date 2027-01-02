@@ -22,7 +22,7 @@ priv fn check(root: str, args: Vec<str>, limit: u64) -> u8 needs { std.sys.Clock
 priv struct Reply { code: u8, out: Vec<u8>, err: Vec<u8>, thread: u64 }
 
 // The Env service is local to the caller. Seed each request from its snapshot.
-priv fn captured(root: str, flags: Vec<str>, env: Vec<(str, str)>, limit: u64) -> Reply needs { std.sys.Clock, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
+priv fn captured(root: str, flags: Vec<str>, env: Vec<(str, str)>, limit: u64) -> Reply needs { std.sys.Clock, std.sys.Process, std.sys.Random, std.sys.Fs } {
   provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
     for (key, value) in env { std.sys.Env.Test.set(key, value) }
     let code = check(root, flags, limit)
@@ -40,11 +40,14 @@ priv fn replay(reply: Reply) -> bool needs { std.sys.Stdio } {
 }
 
 pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Stdio, std.sys.Fs } {
-  let root = std.sys.Env.var("TSRS_BENCH_ROOT") ?? ""
-  if !root.starts_with("/") || root.len() < 2 {
+  let raw_root = std.sys.Env.var("TSRS_BENCH_ROOT") ?? ""
+  let end = raw_root.len()
+  while end > 1u64 && raw_root.byte(end - 1u64) == '/' { end -= 1u64 }
+  if !raw_root.starts_with("/") || end < 2u64 {
     std.sys.Stdio.eprintln("TSRS_BENCH_ROOT must be an absolute project directory")
     return 1
   }
+  let root = raw_root[0u64..end].clone()
   let args = std.os.args()
   let env = std.sys.Env.vars()
   // Use the same service providers for both paths. Blood specializes the
@@ -69,8 +72,8 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
     }
   }
   provide { std.tasks.PoolTasks } {
-    let workers = std.tasks.Tasks.width()
-    let limit = if workers <= 1u64 { tsrs.DEFAULT_HANDLE_LIMIT } else { std.num.max(32u64, tsrs.DEFAULT_HANDLE_LIMIT / workers) }
+    let active = std.num.min(std.tasks.Tasks.width(), jobs.len())
+    let limit = if active <= 1u64 { tsrs.DEFAULT_HANDLE_LIMIT } else { std.num.max(32u64, tsrs.DEFAULT_HANDLE_LIMIT / active) }
     let replies = std.tasks.par_map_dynamic(jobs, 1u64) { flags =>
       captured(root, flags, env, limit)
     }

@@ -22,10 +22,13 @@ pub fn HostState.new(root: str) -> HostState {
 }
 
 pub fn HostState.with_limit(root: str, limit: u64) -> HostState {
-  assert root.starts_with("/") && root.len() > 1 && limit > 0
-  let root_slash = root.clone()
+  let end = root.len()
+  while end > 1u64 && root.byte(end - 1u64) == '/' { end -= 1u64 }
+  assert root.starts_with("/") && end > 1u64 && limit > 0u64
+  let clean = root[0u64..end].clone()
+  let root_slash = clean.clone()
   root_slash.push("/")
-  HostState { root: root.clone(), root_slash, limit }
+  HostState { root: clean, root_slash, limit }
 }
 
 pub fn HostState.close(move state: HostState) needs { std.sys.Fs } {
@@ -100,6 +103,13 @@ priv fn read_regular_nofollow_into(path: str, mut staged: std.bytes.Bytes) needs
   res?
 }
 
+priv fn is_symlink_loop(kind: std.sys.IoKind) -> bool {
+  match kind {
+    .Other { code } => code == std.os.ELOOP
+    _ => false
+  }
+}
+
 priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std.sys.Fs } fails { std.sys.IoError } {
   if op < 0 || op > 3 {
     state.staged.clear()
@@ -111,25 +121,41 @@ priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std
   let bytes: [u8] = path
   let pos = state.root.len()
   let end = path.len()
+  let last_stat: Option<std.sys.Stat> = .None
+  let need_dir = end > pos && bytes[end - 1u64] == '/'
   while pos < end {
     while pos < end && bytes[pos] == '/' { pos += 1u64 }
     if pos >= end { break }
     let start = pos
     while pos < end && bytes[pos] != '/' { pos += 1u64 }
     let part: view str = path[start..pos]
-    if part == "." { continue }
+    if part == "." {
+      if last_stat is .Some(st) && st.kind != .Dir { return -1i32 }
+      continue
+    }
     if part == ".." || part.contains("\x00") { return -1i32 }
     here.push("/")
     here.push(part)
-    if std.sys.Fs.lstat(here)?.kind == .Symlink { return -1i32 }
+    let st = std.sys.Fs.lstat(here)?
+    if st.kind == .Symlink { return -1i32 }
+    last_stat = .Some(st)
   }
+  if need_dir && last_stat is .Some(st) && st.kind != .Dir { return -1i32 }
   match op {
     0i32 => {
-      state.staged.clear()
-      std.sys.Fs.read_into(here, mut state.staged)?
+      read_regular_nofollow_into(here, mut state.staged) catch {
+        e => {
+          if is_symlink_loop(e.kind) { return -1i32 }
+          fail e
+        }
+      }
     }
     1i32 => {
-      let info = std.sys.Fs.stat(here)?
+      let info = match last_stat {
+        .Some(st) => st
+        .None => std.sys.Fs.lstat(here)?
+      }
+      if info.kind == .Symlink { return -1i32 }
       stage_stat(mut state.staged, info)
     }
     2i32 => {
@@ -147,17 +173,19 @@ priv fn lookup_file(mut state: HostState, op: i32, path: str) -> i32 needs { std
     }
     _ => { assert false }
   }
+  if state.staged.len() > MAX_READ_BYTES { fail std.sys.io(.Invalid, "") }
   state.staged.len().to_i32()
 }
 
 priv fn import_tsrs_host_fs(mut m: [u8], mut g: G, op: i32, ptr: i32, len: i32) -> i32 needs { std.sys.Fs } {
   let (from, size) = (ptr.to_u32().to_u64(), len.to_u32().to_u64())
   assert from + size <= g.pages.to_u32().to_u64() << 16u64
+  g.host.staged.clear()
   let path = std.text.from_utf8_slice(m[from..from + size]) catch { _ => return -1i32 }
   lookup_anchored(mut g.host, op, path) catch {
     e => match e.kind {
-      .NotFound => -1i32
-      .NotDir => -1i32
+      .NotFound => { g.host.staged.clear(); -1i32 }
+      .NotDir => { g.host.staged.clear(); -1i32 }
       _ => {
         g.host.staged.clear()
         g.host.staged.push_str("$path: ${e.kind}")
@@ -266,7 +294,11 @@ priv fn lookup_anchored(mut state: HostState, op: i32, path: str) -> i32 needs {
       state.leaf_buf.push(name)
     }
     .Fd(fd) => format_fd_path(mut state.leaf_buf, fd, name)
-    .Fallback | .FlushRetry => return lookup_file(mut state, op, path)?
+    .FlushRetry => {
+      flush_anchors(mut state)
+      return lookup_file(mut state, op, path)?
+    }
+    .Fallback => return lookup_file(mut state, op, path)?
   }
   if op == 1 {
     let info = std.sys.Fs.lstat(state.leaf_buf)?
@@ -275,6 +307,7 @@ priv fn lookup_anchored(mut state: HostState, op: i32, path: str) -> i32 needs {
   } else {
     read_regular_nofollow_into(state.leaf_buf, mut state.staged) catch {
       e => {
+        if is_symlink_loop(e.kind) { return -1i32 }
         if is_fd_limit(e.kind) && !state.handles.is_empty() {
           flush_anchors(mut state)
           return lookup_file(mut state, op, path)?

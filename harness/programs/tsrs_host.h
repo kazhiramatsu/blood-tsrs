@@ -2,6 +2,7 @@
 // @tsrs/wasm 7.1.0 reactor against a read-only Linux project tree.
 #pragma once
 
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -51,6 +52,7 @@ static int32_t request(int32_t op, uint32_t ptr, uint32_t len)
         staged.resize(info.st_size);
         for (size_t at = 0; at < staged.size();) {
             ssize_t got = read(fd, staged.data() + at, staged.size() - at);
+            if (got < 0 && errno == EINTR) { continue; }
             if (got <= 0) { staged.clear(); close(fd); return -1; }
             at += got;
         }
