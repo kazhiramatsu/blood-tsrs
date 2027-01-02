@@ -1,29 +1,29 @@
 metric	ratio
-Full check time / published native	1.529625
-Full check SIMD time / published native	1.530538
-Full check peak RSS / published native	1.078597
-Full check SIMD instructions / npm	0.973800
-Full check time / Cargo release	1.305917
---noCheck time / published native	1.508409
---noCheck SIMD time / published native	1.482287
---noCheck peak RSS / published native	1.272006
---noCheck SIMD instructions / npm	0.947930
---noCheck time / Cargo release	1.415073
-TSRS_FAST=1 time / default	1.009192
-TSRS_FAST=1 time / native fast	1.545972
-mixed batch, 1 worker time / 4 workers	1.382383
-mixed batch, 4 workers peak RSS / 1 worker	1.220384
-balanced batch, 1 worker time / 4 workers	1.797433
-balanced batch, 4 workers peak RSS / 1 worker	1.887378
-Full check time / Wasmer	0.587935
-Full check time / Wasmtime	0.734086
-Full check peak RSS / Wasmer	0.517258
-Full check peak RSS / Wasmtime	0.806084
-TSRS_FAST=1 time / Wasmer	0.594892
-TSRS_FAST=1 time / Wasmtime	0.753028
-TSRS_FAST=1 peak RSS / Wasmer	0.503232
-TSRS_FAST=1 peak RSS / Wasmtime	0.796137
---noCheck time / Wasmer	0.507685
---noCheck time / Wasmtime	0.814123
---noCheck peak RSS / Wasmer	0.492915
---noCheck peak RSS / Wasmtime	0.812800
+Full check time / published native	1.470288
+Full check SIMD time / published native	1.457075
+Full check peak RSS / published native	1.078909
+Full check SIMD instructions / npm	0.972743
+Full check time / Cargo release	1.325398
+--noCheck time / published native	1.418709
+--noCheck SIMD time / published native	1.382891
+--noCheck peak RSS / published native	1.262647
+--noCheck SIMD instructions / npm	0.945736
+--noCheck time / Cargo release	1.387150
+TSRS_FAST=1 time / default	0.993076
+TSRS_FAST=1 time / native fast	1.499747
+mixed batch, 1 worker time / 4 workers	1.364717
+mixed batch, 4 workers peak RSS / 1 worker	1.229104
+balanced batch, 1 worker time / 4 workers	1.783387
+balanced batch, 4 workers peak RSS / 1 worker	1.870424
+Full check time / Wasmer	0.563139
+Full check time / Wasmtime	0.754341
+Full check peak RSS / Wasmer	0.516407
+Full check peak RSS / Wasmtime	0.831732
+TSRS_FAST=1 time / Wasmer	0.566894
+TSRS_FAST=1 time / Wasmtime	0.777313
+TSRS_FAST=1 peak RSS / Wasmer	0.503187
+TSRS_FAST=1 peak RSS / Wasmtime	0.812218
+--noCheck time / Wasmer	0.457901
+--noCheck time / Wasmtime	0.816101
+--noCheck peak RSS / Wasmer	0.500498
+--noCheck peak RSS / Wasmtime	0.845919
