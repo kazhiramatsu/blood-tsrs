@@ -41,8 +41,8 @@ fn Tools.bench_host(t: Tools) needs { Machine } fails { Failure } {
     let commit = output(program("git", ["rev-parse", "HEAD"]).in_dir(t.root))?.trim().clone()
     let candidate = t.checked_build(.Published, commit, root)?
     let baseline = t.build_baseline_host(dir, root)?
+    native_package(dir, if x64 { "x64" } else { "arm64" })?
     tsrs_inputs(root)?
-    make_dir("$dir/native")?
     let cargo = tsrs_plain_native(dir)?
     let version = output(cargo.clone().with(["--version"]))?
     t.build_usage()?
