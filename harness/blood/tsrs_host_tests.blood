@@ -74,7 +74,7 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
         (import "wasi_snapshot_preview1" "fd_write" (func $write (param i32 i32 i32 i32) (result i32)))
         (import "tsrs_host" "fs" (func $fs (param i32 i32 i32) (result i32)))
         (import "tsrs_host" "fs_take" (func $take (param i32)))
-        (memory 2)
+        (memory 3)
         (func (export "tsrs_input") (param i32) (result i32) (i32.const 32))"#
     let checks = ""
     let at = 8192u64
@@ -106,9 +106,9 @@ priv fn Tools.tsrs_paths_test(t: Tools) needs { Machine } fails { Failure } {
         ("$root/lib/src/file.ts\x00more", 1i32, -1i32)
         ("$root/lib/src/file.ts", 6i32, -2i32)
     ]
-    // After rotating the directory cache past its 512-handle cap, a recycled file
+    // After rotating the directory cache past its 768-handle cap, a recycled file
     // descriptor must never make a stale directory name point at a different file.
-    for i in 0u64..520u64 {
+    for i in 0u64..780u64 {
         make_dir("$root/other/$i")?
         write_text("$root/other/$i/file.ts", "C")?
         requests.push(("$root/other/$i/file.ts", 0i32, 67i32))

@@ -1,7 +1,8 @@
 namespace tsrs
 
-const DEFAULT_HANDLE_LIMIT: u64 = 512u64
+pub const DEFAULT_HANDLE_LIMIT: u64 = 768u64
 const MAX_STAGED_KEEP: u64 = 262144u64
+const MAX_READ_PREALLOC: u64 = 16777216u64
 const MAX_READ_BYTES: u64 = 2147483647u64
 
 // The file system protocol of @tsrs/wasm 7.1.0, npm/tsrs-wasm/core.js.
@@ -59,10 +60,10 @@ priv fn read_regular_fd_into(fd: std.os.Fd, mut staged: std.bytes.Bytes) needs {
   }
   if st.len > MAX_READ_BYTES { fail std.sys.io(.Invalid, "") }
   staged.clear()
-  // Ask for `st.len + 1` so an unchanged regular file completes and confirms EOF in one pread64.
+  // Ask for `st.len + 1` so an unchanged regular file completes and confirms EOF in one Fs.read_at call.
   let hint = st.len
   if hint > 0u64 && hint < MAX_READ_BYTES {
-    let need = hint + 1u64
+    let need = std.num.min(hint + 1u64, MAX_READ_PREALLOC)
     if staged.cap() < need { staged.reserve(need) }
   }
   let total = 0u64

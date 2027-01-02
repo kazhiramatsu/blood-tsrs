@@ -50,7 +50,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
   // Use the same service providers for both paths. Blood specializes the
   // guest for its providers, so the single check also trains the worker code.
   if args.is_empty() || args[0] != "--blood-batch" {
-    let reply = captured(root, args, env, 512u64)
+    let reply = captured(root, args, env, tsrs.DEFAULT_HANDLE_LIMIT)
     return if replay(reply) { reply.code } else { 1u8 }
   }
   let trace = std.sys.Env.var("TSRS_BENCH_TRACE") == .Some("1")
@@ -70,7 +70,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
   }
   provide { std.tasks.PoolTasks } {
     let workers = std.tasks.Tasks.width()
-    let limit = if workers <= 1u64 { 512u64 } else { std.num.max(64u64, 512u64 / workers) }
+    let limit = if workers <= 1u64 { tsrs.DEFAULT_HANDLE_LIMIT } else { std.num.max(32u64, tsrs.DEFAULT_HANDLE_LIMIT / workers) }
     let replies = std.tasks.par_map_dynamic(jobs, 1u64) { flags =>
       captured(root, flags, env, limit)
     }
