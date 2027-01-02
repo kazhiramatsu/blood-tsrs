@@ -8,66 +8,66 @@ npm and simd128 are the two Blood executables. Both use ThinLTO and training on 
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| startup | native | 2.600 | 2.194 | 4.495 | 7.38 | 1.04 |
-| startup | npm | 3.977 | 3.619 | 5.939 | 15.09 | 3.99 |
-| startup | simd128 | 3.965 | 3.671 | 4.274 | 15.27 | 4.00 |
-| jsonc | native | 7.852 | 7.148 | 13.762 | 15.29 | 24.97 |
-| jsonc | npm | 10.122 | 9.669 | 10.534 | 23.97 | 45.33 |
-| jsonc | simd128 | 9.907 | 9.340 | 10.440 | 24.34 | 43.13 |
-| tsdoc | native | 11.204 | 9.571 | 12.055 | 15.71 | 41.10 |
-| tsdoc | npm | 14.849 | 13.931 | 15.248 | 25.54 | 74.24 |
-| tsdoc | simd128 | 14.487 | 14.108 | 15.177 | 25.82 | 71.18 |
-| date-fns | native | 32.413 | 29.518 | 34.762 | 36.61 | 159.68 |
-| date-fns | npm | 47.150 | 46.471 | 47.935 | 35.63 | 288.90 |
-| date-fns | simd128 | 45.832 | 45.259 | 46.778 | 35.79 | 276.31 |
-| locales | native | 44.223 | 41.983 | 48.173 | 45.79 | 239.48 |
-| locales | npm | 69.193 | 68.585 | 70.081 | 42.05 | 435.88 |
-| locales | simd128 | 67.870 | 66.759 | 68.897 | 42.21 | 421.09 |
+| startup | native | 1.333 | 1.169 | 1.476 | 7.38 | 1.04 |
+| startup | npm | 2.150 | 2.011 | 2.240 | 15.03 | 3.99 |
+| startup | simd128 | 2.166 | 2.030 | 2.382 | 15.08 | 4.00 |
+| jsonc | native | 4.712 | 4.267 | 6.414 | 15.42 | 25.03 |
+| jsonc | npm | 6.228 | 5.947 | 6.631 | 22.10 | 45.29 |
+| jsonc | simd128 | 6.089 | 5.766 | 6.404 | 22.28 | 43.12 |
+| tsdoc | native | 6.559 | 6.057 | 8.308 | 15.84 | 41.17 |
+| tsdoc | npm | 9.075 | 8.850 | 9.891 | 25.61 | 74.05 |
+| tsdoc | simd128 | 8.872 | 8.698 | 9.347 | 26.02 | 71.03 |
+| date-fns | native | 19.885 | 19.093 | 24.446 | 36.86 | 159.81 |
+| date-fns | npm | 29.291 | 28.977 | 29.990 | 35.76 | 285.97 |
+| date-fns | simd128 | 28.327 | 27.976 | 29.192 | 35.92 | 273.50 |
+| locales | native | 27.104 | 25.885 | 31.624 | 43.95 | 239.61 |
+| locales | npm | 43.806 | 43.379 | 45.762 | 42.18 | 431.44 |
+| locales | simd128 | 42.666 | 41.835 | 44.086 | 42.46 | 416.83 |
 
 Ratios of median elapsed times. Lower is faster for the numerator.
 
 | Project | simd128 / npm | npm / native | simd128 / native |
 |---|---:|---:|---:|
-| startup | 0.997× | 1.530× | 1.525× |
-| jsonc | 0.979× | 1.289× | 1.262× |
-| tsdoc | 0.976× | 1.325× | 1.293× |
-| date-fns | 0.972× | 1.455× | 1.414× |
-| locales | 0.981× | 1.565× | 1.535× |
-| Geometric mean | 0.977× | 1.404× | 1.372× |
+| startup | 1.007× | 1.614× | 1.625× |
+| jsonc | 0.978× | 1.322× | 1.292× |
+| tsdoc | 0.978× | 1.384× | 1.353× |
+| date-fns | 0.967× | 1.473× | 1.425× |
+| locales | 0.974× | 1.616× | 1.574× |
+| Geometric mean | 0.974× | 1.444× | 1.407× |
 
 Paired rounds for simd128 against npm.
 
 | Project | Faster rounds | Median paired ratio | Peak MB ratio |
 |---|---:|---:|---:|
-| startup | 21/36 | 0.9761× | 1.0119× |
-| jsonc | 28/36 | 0.9852× | 1.0157× |
-| tsdoc | 28/36 | 0.9801× | 1.0111× |
-| date-fns | 36/36 | 0.9740× | 1.0044× |
-| locales | 36/36 | 0.9801× | 1.0036× |
+| startup | 12/36 | 1.0171× | 1.0030× |
+| jsonc | 27/36 | 0.9777× | 1.0081× |
+| tsdoc | 30/36 | 0.9768× | 1.0162× |
+| date-fns | 36/36 | 0.9658× | 1.0044× |
+| locales | 34/36 | 0.9676× | 1.0067× |
 
 Median retired user instructions, in millions.
 
 | Project | npm | simd128 | simd128 / npm |
 |---|---:|---:|---:|
-| startup | 3.99 | 4.00 | 1.003× |
-| jsonc | 45.33 | 43.13 | 0.951× |
-| tsdoc | 74.24 | 71.18 | 0.959× |
-| date-fns | 288.90 | 276.31 | 0.956× |
-| locales | 435.88 | 421.09 | 0.966× |
+| startup | 3.99 | 4.00 | 1.002× |
+| jsonc | 45.29 | 43.12 | 0.952× |
+| tsdoc | 74.05 | 71.03 | 0.959× |
+| date-fns | 285.97 | 273.50 | 0.956× |
+| locales | 431.44 | 416.83 | 0.966× |
 
 Separate --diagnostics runs. Median milliseconds.
 
 | Project | Engine | Parse | Bind | Parse + bind | Check |
 |---|---|---:|---:|---:|---:|
-| jsonc | native | 3.0 | 1.0 | 4.0 | 0.0 |
-| jsonc | npm | 4.0 | 1.0 | 5.0 | 0.0 |
-| jsonc | simd128 | 4.0 | 1.0 | 5.0 | 0.0 |
-| tsdoc | native | 6.0 | 1.0 | 7.0 | 0.0 |
-| tsdoc | npm | 8.0 | 2.0 | 10.0 | 0.0 |
-| tsdoc | simd128 | 7.0 | 2.0 | 9.0 | 0.0 |
-| date-fns | native | 21.0 | 5.0 | 26.0 | 0.0 |
-| date-fns | npm | 32.0 | 8.0 | 40.0 | 0.0 |
-| date-fns | simd128 | 31.0 | 8.0 | 39.0 | 0.0 |
-| locales | native | 31.0 | 8.0 | 39.0 | 0.0 |
-| locales | npm | 50.0 | 12.0 | 62.0 | 0.0 |
-| locales | simd128 | 48.0 | 12.0 | 60.0 | 0.0 |
+| jsonc | native | 2.0 | 1.0 | 3.0 | 0.0 |
+| jsonc | npm | 3.0 | 1.0 | 4.0 | 0.0 |
+| jsonc | simd128 | 2.0 | 1.0 | 3.0 | 0.0 |
+| tsdoc | native | 4.0 | 1.0 | 5.0 | 0.0 |
+| tsdoc | npm | 5.0 | 1.0 | 6.0 | 0.0 |
+| tsdoc | simd128 | 5.0 | 1.0 | 6.0 | 0.0 |
+| date-fns | native | 14.0 | 4.0 | 18.0 | 0.0 |
+| date-fns | npm | 20.0 | 5.0 | 25.0 | 0.0 |
+| date-fns | simd128 | 19.0 | 5.0 | 24.0 | 0.0 |
+| locales | native | 20.0 | 5.0 | 25.0 | 0.0 |
+| locales | npm | 32.0 | 8.0 | 40.0 | 0.0 |
+| locales | simd128 | 30.0 | 8.0 | 38.0 | 0.0 |

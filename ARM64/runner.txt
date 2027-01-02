@@ -1,22 +1,22 @@
 Linux 7.0.0-1020-azure aarch64 GNU/Linux
 Architecture:                            aarch64
-CPU op-mode(s):                          32-bit, 64-bit
+CPU op-mode(s):                          64-bit
 Byte Order:                              Little Endian
 CPU(s):                                  4
 On-line CPU(s) list:                     0-3
 Vendor ID:                               ARM
-Model name:                              Neoverse-N2
-Model:                                   0
+Model name:                              Neoverse-V3
+Model:                                   1
 Thread(s) per core:                      1
 Core(s) per socket:                      4
 Socket(s):                               1
-Stepping:                                r0p0
+Stepping:                                r0p1
 BogoMIPS:                                2000.00
-Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 rng ecv afp
 L1d cache:                               256 KiB (4 instances)
 L1i cache:                               256 KiB (4 instances)
-L2 cache:                                4 MiB (4 instances)
-L3 cache:                                128 MiB (1 instance)
+L2 cache:                                12 MiB (4 instances)
+L3 cache:                                96 MiB (1 instance)
 NUMA node(s):                            1
 NUMA node0 CPU(s):                       0-3
 Vulnerability Gather data sampling:      Not affected
@@ -33,7 +33,7 @@ Vulnerability Retbleed:                  Not affected
 Vulnerability Spec rstack overflow:      Not affected
 Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
 Vulnerability Spectre v1:                Mitigation; __user pointer sanitization
-Vulnerability Spectre v2:                Mitigation; CSV2, BHB
+Vulnerability Spectre v2:                Mitigation; CSV2, but not BHB
 Vulnerability Srbds:                     Not affected
 Vulnerability Tsa:                       Not affected
 Vulnerability Tsx async abort:           Not affected
@@ -41,9 +41,9 @@ Vulnerability Vmscape:                   Not affected
 v22.24.0
 valgrind-3.22.0
 7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f  tsrs-input-npm/tsrs.wasm
-156c24dbb669ae587dee6b64ab6c345cf16b0de00ff0237d485d64f224c7eb6c  npm/app/pgo-thin
+a005cb3f96fe7c1e32537e295c2ef7e37199d2326228e1538eef79091254dc93  npm/app/pgo-thin
 21843c6658a0a5517047348df3dd861320246ec63ab1aea4020981fffbe2395f  tsrs-input-simd128/tsrs.wasm
-2c7509fe91479695f810138689558d87715fd656da7b1cd89c38ebfe59a15ad9  simd128/app/pgo-thin
+e09070e9462452e4fa17f432326a04a5c54796c3ec222a79f2d04f5971d2e55c  simd128/app/pgo-thin
 7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/tsrs-input-npm/tsrs.wasm
 wasmer 7.6.0 e9371a45b30661c78810119b2a130f76762b52562f5a50881d1096e6eb3f0f10 https://github.com/wasmerio/wasmer/releases/download/v7.6.0/wasmer-linux-aarch64.tar.gz
 31c6e92e705f9043fc8011f6419089af31832b53bc28a246aafe847f8de3b3d5  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmer

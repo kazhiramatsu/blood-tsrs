@@ -1,27 +1,27 @@
-Linux 7.0.0-1018-aws x86_64 GNU/Linux
+Linux 7.0.0-1020-azure x86_64 GNU/Linux
 Architecture:                            x86_64
 CPU op-mode(s):                          32-bit, 64-bit
 Address sizes:                           48 bits physical, 48 bits virtual
 Byte Order:                              Little Endian
 CPU(s):                                  4
 On-line CPU(s) list:                     0-3
-Vendor ID:                               GenuineIntel
-Model name:                              Intel(R) Xeon(R) 6975P-C
-CPU family:                              6
-Model:                                   173
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD EPYC 9V74 80-Core Processor
+CPU family:                              25
+Model:                                   17
 Thread(s) per core:                      2
 Core(s) per socket:                      2
 Socket(s):                               1
 Stepping:                                1
-BogoMIPS:                                5400.00
-Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities
-Virtualization:                          VT-x
-Hypervisor vendor:                       KVM
+BogoMIPS:                                5192.27
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves user_shstk avx512_bf16 clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm
+Virtualization:                          AMD-V
+Hypervisor vendor:                       Microsoft
 Virtualization type:                     full
-L1d cache:                               96 KiB (2 instances)
-L1i cache:                               128 KiB (2 instances)
-L2 cache:                                4 MiB (2 instances)
-L3 cache:                                480 MiB (1 instance)
+L1d cache:                               64 KiB (2 instances)
+L1i cache:                               64 KiB (2 instances)
+L2 cache:                                2 MiB (2 instances)
+L3 cache:                                32 MiB (1 instance)
 NUMA node(s):                            1
 NUMA node0 CPU(s):                       0-3
 Vulnerability Gather data sampling:      Not affected
@@ -35,24 +35,24 @@ Vulnerability Mmio stale data:           Not affected
 Vulnerability Old microcode:             Not affected
 Vulnerability Reg file data sampling:    Not affected
 Vulnerability Retbleed:                  Not affected
-Vulnerability Spec rstack overflow:      Not affected
-Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode
+Vulnerability Spec store bypass:         Vulnerable
 Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
-Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S
+Vulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
 Vulnerability Srbds:                     Not affected
-Vulnerability Tsa:                       Not affected
+Vulnerability Tsa:                       Vulnerable: No microcode
 Vulnerability Tsx async abort:           Not affected
 Vulnerability Vmscape:                   Not affected
 v22.23.5
 valgrind-3.22.0
 7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f  tsrs-input-npm/tsrs.wasm
-36b64aaf55b4b8d5dedeabe9e2c37dde5928c04b371005c6bd8041d35d9ba52a  npm/app/pgo-thin
+fbf3273ddbeead8b56fc9da62c46a9e6f642505cece93e9a889c0b54688b8bf7  npm/app/pgo-thin
 16b2ec4e179774fdb269941290e7c9e32cfe4b7d2ea93fc2e10c8c5ea7eaadea  tsrs-input-simd128/tsrs.wasm
-df81cac6d3e66251b6dd58263c7cbb6c8ab1bc06876f1b015fd622c609b6398b  simd128/app/pgo-thin
+7277b0c0ca12958393d7de853a729b5763284a139bae6f90a32b7dafd0013d2c  simd128/app/pgo-thin
 7fe978aa6c8af729e6cf65372693ae385daffd872d0351d13fd0c130f611149f  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/tsrs-input-npm/tsrs.wasm
 wasmer 7.6.0 82f7efcd2af16a79498d2edde4ea1b6588440c88e7ec82560feea92f6fd5c417 https://github.com/wasmerio/wasmer/releases/download/v7.6.0/wasmer-linux-amd64.tar.gz
 28ed4957221d872f839053ca4e89402d5e531d47bf4fffd13e6d1f1fecd15134  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmer
 aa0aa85b088c1951faf04fb3ad4ccd40c3a92e22ef584efe18adc13fc4410c13  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmer.wasmu
 wasmtime 52.0.1 a700878350b2bd6ac51396504acb7c5ef89817dd8e72f9e8a7be5888396c65e2 https://github.com/bytecodealliance/wasmtime/releases/download/v52.0.1/wasmtime-v52.0.1-x86_64-linux-c-api.tar.xz
 bb5c3a9a4f93e8bed85d5e911c3e726114e290a2bc344d3f9378026744de95e6  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmtime
-ae0b4e2533751e795551d2c36340f4f8e2146a362b36669057de7ad64e9b1333  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmtime.cwasm
+ed7b36205774b1656f16d5e8b355da7541a14699f570caeb7a972966a7ea880f  /home/runner/work/blood-tsrs/blood-tsrs/target/harness/runtimes/wasmtime.cwasm

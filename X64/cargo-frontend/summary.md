@@ -8,56 +8,56 @@ Cargo release uses the upstream GNU CLI without PGO or BOLT. Both native command
 
 | Project | Engine | Median ms | Min ms | Max ms | Median peak MB | Median M instructions |
 |---|---|---:|---:|---:|---:|---:|
-| startup | native | 1.702 | 1.429 | 2.479 | 8.35 | 1.43 |
-| startup | cargo | 1.615 | 1.349 | 2.121 | 9.34 | 1.43 |
-| startup | npm | 2.902 | 2.336 | 3.785 | 17.38 | 4.10 |
-| jsonc | native | 5.756 | 5.076 | 7.668 | 16.04 | 27.13 |
-| jsonc | cargo | 6.590 | 5.383 | 10.656 | 18.83 | 32.66 |
-| jsonc | npm | 8.142 | 7.404 | 10.669 | 26.18 | 48.86 |
-| tsdoc | native | 8.178 | 7.138 | 10.020 | 16.52 | 44.24 |
-| tsdoc | cargo | 8.496 | 7.945 | 10.871 | 19.44 | 52.60 |
-| tsdoc | npm | 12.044 | 10.621 | 15.678 | 28.27 | 80.34 |
-| date-fns | native | 24.426 | 22.257 | 31.787 | 31.03 | 170.05 |
-| date-fns | cargo | 27.025 | 24.711 | 35.874 | 36.19 | 206.40 |
-| date-fns | npm | 36.918 | 34.110 | 45.275 | 37.97 | 313.14 |
-| locales | native | 32.167 | 30.523 | 43.594 | 44.66 | 254.78 |
-| locales | cargo | 37.458 | 35.128 | 49.085 | 41.65 | 309.71 |
-| locales | npm | 54.691 | 49.682 | 62.868 | 44.43 | 473.60 |
+| startup | native | 2.605 | 2.056 | 3.283 | 8.38 | n/a |
+| startup | cargo | 2.299 | 1.931 | 2.927 | 9.31 | n/a |
+| startup | npm | 4.641 | 3.781 | 5.438 | 17.62 | n/a |
+| jsonc | native | 8.703 | 7.455 | 11.674 | 16.04 | n/a |
+| jsonc | cargo | 8.907 | 7.435 | 10.765 | 18.76 | n/a |
+| jsonc | npm | 12.252 | 10.017 | 14.272 | 26.80 | n/a |
+| tsdoc | native | 11.896 | 10.314 | 21.699 | 16.51 | n/a |
+| tsdoc | cargo | 12.282 | 10.803 | 22.918 | 19.36 | n/a |
+| tsdoc | npm | 17.624 | 15.018 | 23.941 | 28.42 | n/a |
+| date-fns | native | 32.322 | 29.570 | 40.420 | 39.12 | n/a |
+| date-fns | cargo | 36.659 | 34.057 | 48.141 | 36.26 | n/a |
+| date-fns | npm | 50.894 | 49.022 | 60.944 | 38.04 | n/a |
+| locales | native | 46.955 | 44.920 | 55.417 | 48.14 | n/a |
+| locales | cargo | 52.849 | 50.280 | 61.902 | 42.09 | n/a |
+| locales | npm | 77.339 | 75.078 | 86.214 | 44.62 | n/a |
 
 Ratios of median elapsed times. Lower is faster for the numerator.
 
 | Project | npm / cargo | cargo / native | npm / native |
 |---|---:|---:|---:|
-| startup | 1.797× | 0.949× | 1.705× |
-| jsonc | 1.236× | 1.145× | 1.415× |
-| tsdoc | 1.418× | 1.039× | 1.473× |
-| date-fns | 1.366× | 1.106× | 1.511× |
-| locales | 1.460× | 1.164× | 1.700× |
-| Geometric mean | 1.367× | 1.113× | 1.521× |
+| startup | 2.019× | 0.882× | 1.782× |
+| jsonc | 1.375× | 1.024× | 1.408× |
+| tsdoc | 1.435× | 1.032× | 1.482× |
+| date-fns | 1.388× | 1.134× | 1.575× |
+| locales | 1.463× | 1.126× | 1.647× |
+| Geometric mean | 1.415× | 1.078× | 1.525× |
 
 Paired rounds for npm against cargo.
 
 | Project | Faster rounds | Median paired ratio | Peak MB ratio |
 |---|---:|---:|---:|
-| startup | 0/36 | 1.8141× | 1.8597× |
-| jsonc | 3/36 | 1.3326× | 1.3904× |
-| tsdoc | 0/36 | 1.3793× | 1.4548× |
-| date-fns | 0/36 | 1.3616× | 1.0492× |
-| locales | 0/36 | 1.4317× | 1.0667× |
+| startup | 0/36 | 1.9495× | 1.8920× |
+| jsonc | 0/36 | 1.3679× | 1.4282× |
+| tsdoc | 1/36 | 1.3649× | 1.4677× |
+| date-fns | 0/36 | 1.3806× | 1.0490× |
+| locales | 0/36 | 1.4631× | 1.0603× |
 
 Separate --diagnostics runs. Median milliseconds.
 
 | Project | Engine | Parse | Bind | Parse + bind | Check |
 |---|---|---:|---:|---:|---:|
-| jsonc | native | 3.0 | 1.0 | 4.0 | 0.0 |
-| jsonc | cargo | 3.0 | 1.0 | 4.0 | 0.0 |
-| jsonc | npm | 4.0 | 1.0 | 5.0 | 0.0 |
-| tsdoc | native | 5.0 | 1.0 | 6.0 | 0.0 |
-| tsdoc | cargo | 5.0 | 2.0 | 7.0 | 0.0 |
-| tsdoc | npm | 7.0 | 2.0 | 9.0 | 0.0 |
-| date-fns | native | 16.0 | 5.0 | 21.0 | 0.0 |
-| date-fns | cargo | 18.0 | 6.0 | 24.0 | 0.0 |
-| date-fns | npm | 26.0 | 7.0 | 33.0 | 0.0 |
-| locales | native | 24.0 | 7.0 | 31.0 | 0.0 |
-| locales | cargo | 27.0 | 9.0 | 36.0 | 0.0 |
-| locales | npm | 39.5 | 11.0 | 50.5 | 0.0 |
+| jsonc | native | 4.0 | 1.0 | 5.0 | 0.0 |
+| jsonc | cargo | 4.0 | 1.0 | 6.0 | 0.0 |
+| jsonc | npm | 5.0 | 2.0 | 7.0 | 0.0 |
+| tsdoc | native | 7.0 | 2.0 | 9.0 | 0.0 |
+| tsdoc | cargo | 8.0 | 2.0 | 10.5 | 0.0 |
+| tsdoc | npm | 9.0 | 3.0 | 12.5 | 0.0 |
+| date-fns | native | 22.0 | 6.0 | 28.0 | 0.0 |
+| date-fns | cargo | 25.0 | 8.0 | 33.0 | 0.0 |
+| date-fns | npm | 35.0 | 10.0 | 45.0 | 0.0 |
+| locales | native | 31.0 | 10.0 | 40.0 | 0.0 |
+| locales | cargo | 36.0 | 12.0 | 48.0 | 0.0 |
+| locales | npm | 53.0 | 15.0 | 68.0 | 0.0 |
